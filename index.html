@@ -1,1 +1,592 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Western Lands of Middle-earth</title>
+
+  <!-- Leaflet map styling -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  >
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #171918;
+      color: #eee5d0;
+      font-family: Georgia, serif;
+    }
+
+    header {
+      height: 92px;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: #202521;
+      border-bottom: 1px solid #8d784d;
+    }
+
+    .eyebrow {
+      color: #c9aa69;
+      font-size: 11px;
+      letter-spacing: 2px;
+      margin-bottom: 5px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(19px, 3vw, 29px);
+      font-weight: normal;
+    }
+
+    #mapSubtitle {
+      color: #bdb6a5;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid #9b8250;
+      background: #343b34;
+      color: #f1e6cf;
+      padding: 10px 14px;
+      font-family: Georgia, serif;
+      font-size: 14px;
+      border-radius: 4px;
+    }
+
+    button:hover {
+      background: #515943;
+    }
+
+    #backButton[hidden] {
+      display: none;
+    }
+
+    #mapShell {
+      position: relative;
+      height: calc(100vh - 92px);
+      width: 100%;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #141716;
+    }
+
+    .leaflet-container {
+      background: #141716;
+      font-family: Georgia, serif;
+    }
+
+    #infoPanel {
+      position: absolute;
+      z-index: 1000;
+      top: 18px;
+      right: 18px;
+      width: 350px;
+      max-width: calc(100% - 36px);
+      max-height: calc(100% - 75px);
+      overflow-y: auto;
+      padding: 20px;
+      background: rgba(31, 36, 31, 0.96);
+      border: 1px solid #9b8250;
+      border-radius: 5px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.5);
+    }
+
+    #infoCategory {
+      color: #c9aa69;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 9px;
+    }
+
+    #infoTitle {
+      font-size: 25px;
+      font-weight: normal;
+      margin: 0 0 12px;
+      line-height: 1.2;
+    }
+
+    #infoText {
+      color: #e0d8c7;
+      font-size: 15px;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+
+    #infoActions {
+      margin-top: 18px;
+    }
+
+    #coordinateReadout {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      z-index: 1000;
+      padding: 9px 12px;
+      color: #eee5d0;
+      background: rgba(31, 36, 31, .94);
+      border: 1px solid #776747;
+      border-radius: 4px;
+      font: 12px Arial, sans-serif;
+    }
+
+    .map-pin {
+      color: #f1d18a;
+    }
+
+    @media (max-width: 650px) {
+      header {
+        height: auto;
+        min-height: 92px;
+      }
+
+      #mapShell {
+        height: calc(100vh - 92px);
+      }
+
+      #infoPanel {
+        top: 10px;
+        right: 10px;
+        width: 290px;
+        padding: 14px;
+      }
+
+      #infoTitle {
+        font-size: 21px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <div class="eyebrow">ADVENTURES OF THE SILVER PILGRIMS</div>
+    <h1 id="mapTitle">The Western Lands of Middle-earth</h1>
+    <div id="mapSubtitle">A Map of the Known Realms</div>
+  </div>
+
+  <button id="backButton" hidden>
+    ← Return to the World Map
+  </button>
+</header>
+
+<main id="mapShell">
+
+  <div id="map"></div>
+
+  <aside id="infoPanel">
+    <div id="infoCategory">World Atlas</div>
+    <h2 id="infoTitle">The Western Lands</h2>
+    <div id="infoText">
+      Welcome to the Western Lands of Middle-earth.
+
+      Select a marked location on the map to explore its history,
+      notable places, and inhabitants.
+
+      You can drag the map to move around and use your mouse wheel
+      to zoom in and out.
+    </div>
+    <div id="infoActions"></div>
+  </aside>
+
+  <div id="coordinateReadout">
+    Click the map to find a location's coordinates.
+  </div>
+
+</main>
+
+<!-- Leaflet mapping library -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// ==================================================
+// 1. MAP INFORMATION
+// ==================================================
+
+// Coordinates are measured in image pixels.
+// Leave x and y as null until you measure each place.
+
+const maps = {
+
+  world: {
+    title: "The Western Lands of Middle-earth",
+    subtitle: "A Map of the Known Realms",
+    image: "maps/middle-earth.jpg",
+
+    intro:
+      "The Western Lands of Middle-earth stretch from the northern wastes of Forodwaith to the southern reaches of Harondor. They encompass the kingdoms, wildernesses, mountains, forests, and ancient roads of the known West.",
+
+    places: [
+
+      {
+        name: "Dol Amroth",
+        category: "City of Gondor",
+        x: null,
+        y: null,
+
+        description:
+          "The Jewel of Belfalas. A coastal city of white stone, blue banners, and silver swans overlooking the Bay of Belfalas. It is the seat of Prince Imrahil and a great harbor of southern Gondor.",
+
+        targetMap: "dolAmroth"
+      },
+
+      {
+        name: "Minas Tirith",
+        category: "Capital of Gondor",
+        x: null,
+        y: null,
+
+        description:
+          "The White City, standing beneath the shadow of Mount Mindolluin. It is the seat of King Elessar and the renewed Kingdom of Gondor."
+      },
+
+      {
+        name: "Edoras",
+        category: "Capital of Rohan",
+        x: null,
+        y: null,
+
+        description:
+          "The hilltop seat of the Kings of the Mark, crowned by Meduseld, the Golden Hall. It overlooks the broad plains of Rohan."
+      },
+
+      {
+        name: "Rivendell",
+        category: "Elven refuge",
+        x: null,
+        y: null,
+
+        description:
+          "The Last Homely House east of the Sea, hidden in a sheltered valley of the Misty Mountains. It is a place of learning, refuge, and ancient Elven lore."
+      }
+
+    ]
+  },
+
+  dolAmroth: {
+    title: "Dol Amroth",
+    subtitle: "The Jewel of Belfalas",
+
+    image: "maps/dol-amroth.jpg",
+
+    intro:
+      "Dol Amroth rises upon a rocky headland above the Bay of Belfalas. Its white stone buildings, harbor, towers, and blue-and-silver banners mark it as one of Gondor's great southern cities.",
+
+    places: [
+
+      {
+        name: "The Harbor",
+        category: "Trade and seafaring",
+        x: null,
+        y: null,
+
+        description:
+          "A busy harbor filled with merchant vessels, fishing boats, sailors, dockworkers, and harbor guards. It connects Dol Amroth with settlements throughout the Bay of Belfalas."
+      },
+
+      {
+        name: "The Prince's Citadel",
+        category: "Seat of the Prince",
+        x: null,
+        y: null,
+
+        description:
+          "The great fortress and residence of Prince Imrahil, overlooking the city and the bay. Its halls house the Prince's court, retainers, guards, and visiting dignitaries."
+      },
+
+      {
+        name: "The Great Market",
+        category: "Commerce and crafts",
+        x: null,
+        y: null,
+
+        description:
+          "A lively collection of stalls, workshops, merchants, and traders. Visitors can purchase provisions, travel equipment, maps, clothing, and other necessities."
+      },
+
+      {
+        name: "The Swan Knights' Hall",
+        category: "Military and tradition",
+        x: null,
+        y: null,
+
+        description:
+          "The gathering place of the Swan Knights, the renowned knights of Dol Amroth. Their blue-and-silver heraldry represents the martial traditions of the Prince's household."
+      },
+
+      {
+        name: "The Archives and House of Lore",
+        category: "History and scholarship",
+        x: null,
+        y: null,
+
+        description:
+          "A quiet place of scrolls, records, genealogies, maps, and old histories. Scholars preserve knowledge of Gondor, Númenor, and the ancient peoples of Middle-earth."
+      },
+
+      {
+        name: "The Sea-ward Tower",
+        category: "Coastal lookout",
+        x: null,
+        y: null,
+
+        description:
+          "An old coastal tower overlooking the harbor and open sea. Its watchers keep an eye on approaching ships, changing weather, and dangers along the coast."
+      },
+
+      {
+        name: "The Harbor Inns",
+        category: "Food and lodging",
+        x: null,
+        y: null,
+
+        description:
+          "Taverns and inns serving sailors, merchants, travelers, and local residents. News travels quickly here, along with songs, rumors, and stories from distant lands."
+      }
+
+    ]
+  }
+
+};
+
+
+// ==================================================
+// 2. CREATE THE INTERACTIVE MAP
+// ==================================================
+
+const map = L.map("map", {
+  crs: L.CRS.Simple,
+  minZoom: -3,
+  maxZoom: 3,
+  zoomSnap: 0.25,
+  zoomDelta: 0.5
+});
+
+let imageOverlay = null;
+let markerLayer = L.layerGroup().addTo(map);
+let activeMapId = null;
+let activeImageSize = null;
+
+
+// ==================================================
+// 3. DISPLAY LOCATION INFORMATION
+// ==================================================
+
+function showInfo(place) {
+
+  document.getElementById("infoCategory").textContent =
+    place.category || "Location";
+
+  document.getElementById("infoTitle").textContent =
+    place.name;
+
+  document.getElementById("infoText").textContent =
+    place.description;
+
+  const actions = document.getElementById("infoActions");
+
+  actions.replaceChildren();
+
+  if (place.targetMap) {
+
+    const button = document.createElement("button");
+
+    button.textContent = "Explore Detailed Map →";
+
+    button.addEventListener("click", function () {
+      showMap(place.targetMap);
+    });
+
+    actions.appendChild(button);
+  }
+}
+
+
+// ==================================================
+// 4. SWITCH BETWEEN WORLD AND CITY MAPS
+// ==================================================
+
+function showMap(mapId) {
+
+  const config = maps[mapId];
+
+  if (!config) {
+    return;
+  }
+
+  activeMapId = mapId;
+
+  document.getElementById("mapTitle").textContent =
+    config.title;
+
+  document.getElementById("mapSubtitle").textContent =
+    config.subtitle;
+
+  document.getElementById("backButton").hidden =
+    mapId === "world";
+
+  markerLayer.clearLayers();
+
+  if (imageOverlay) {
+    map.removeLayer(imageOverlay);
+    imageOverlay = null;
+  }
+
+  activeImageSize = null;
+
+  showInfo({
+    name: config.title,
+    category: mapId === "world" ? "World Atlas" : "Settlement Map",
+    description: config.intro
+  });
+
+  const image = new Image();
+
+  image.onload = function () {
+
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+
+    activeImageSize = {
+      width: width,
+      height: height
+    };
+
+    const bounds = [
+      [0, 0],
+      [height, width]
+    ];
+
+    imageOverlay = L.imageOverlay(
+      config.image,
+      bounds
+    ).addTo(map);
+
+    map.setMaxBounds(bounds);
+
+    map.fitBounds(bounds, {
+      padding: [12, 12]
+    });
+
+    markerLayer.clearLayers();
+
+    config.places.forEach(function (place) {
+
+      // Do not display a marker until its coordinates
+      // have been entered.
+
+      if (
+        !Number.isFinite(place.x) ||
+        !Number.isFinite(place.y)
+      ) {
+        return;
+      }
+
+      // Image coordinates start at the top-left.
+      // Leaflet's vertical coordinate is reversed.
+
+      const markerPosition = [
+        height - place.y,
+        place.x
+      ];
+
+      const marker = L.circleMarker(
+        markerPosition,
+        {
+          radius: 8,
+          color: "#f0d18c",
+          weight: 2,
+          fillColor: "#39463b",
+          fillOpacity: 0.95
+        }
+      );
+
+      marker.addTo(markerLayer);
+
+      marker.bindTooltip(place.name);
+
+      marker.on("click", function () {
+        showInfo(place);
+      });
+
+    });
+
+  };
+
+  image.onerror = function () {
+
+    showInfo({
+      name: "Map image not found",
+      category: "File error",
+      description:
+        "Check that the image exists in the maps folder and that its filename and capitalization match the code."
+    });
+
+  };
+
+  image.src = config.image;
+}
+
+
+// ==================================================
+// 5. FIND COORDINATES BY CLICKING THE MAP
+// ==================================================
+
+map.on("click", function (event) {
+
+  if (!activeImageSize) {
+    return;
+  }
+
+  const x = Math.round(event.latlng.lng);
+
+  const y = Math.round(
+    activeImageSize.height - event.latlng.lat
+  );
+
+  document.getElementById("coordinateReadout").textContent =
+    "Image coordinates — X: " + x + " | Y: " + y;
+
+});
+
+
+// ==================================================
+// 6. RETURN TO THE WORLD MAP
+// ==================================================
+
+document.getElementById("backButton")
+  .addEventListener("click", function () {
+
+    showMap("world");
+
+  });
+
+
+// ==================================================
+// 7. START THE ATLAS
+// ==================================================
+
+showMap("world");
+
+</script>
+
+</body>
+</html>
