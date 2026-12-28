@@ -235,6 +235,20 @@
       marker.addTo(markerLayer);
     });
   }
+  // LayerGroup itself has no bringToFront() method. Bring forward the
+  // individual vector layers it contains, and raise markers with their own
+  // z-index API. This prevents one unsupported group call from aborting the
+  // entire Table Display render.
+  function bringGroupToFront(group, markerZIndex){
+    if(!group || typeof group.eachLayer !== "function") return;
+    group.eachLayer(function(layer){
+      if(layer && typeof layer.bringToFront === "function"){
+        layer.bringToFront();
+      }else if(layer && typeof layer.setZIndexOffset === "function" && Number.isFinite(markerZIndex)){
+        layer.setZIndexOffset(markerZIndex);
+      }
+    });
+  }
   function hexCorners(center,geometry){
     const corners=[],radius=Number(geometry.radius)||12.2,rotation=Number(geometry.rotationDegrees)||0;
     for(let i=0;i<6;i++){const a=(-90+rotation+i*60)*Math.PI/180;corners.push([currentMapHeight-(center.y+radius*Math.sin(a)),center.x+radius*Math.cos(a)]);}
@@ -272,7 +286,7 @@
       });
       polygon.addTo(hexLayer);
     });
-    hexLayer.bringToFront();
+    bringGroupToFront(hexLayer);
   }
   function setRouteMessage(message,warning){const el=document.getElementById("tableRouteProposalStatus");el.textContent=message;el.style.borderLeftColor=warning?"#b65d43":"var(--gold)";}
   function routeAdjacent(a,b){const p=a.split(",").map(Number),q=b.split(",").map(Number),dq=q[0]-p[0],dr=q[1]-p[1];return [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]].some(function(v){return v[0]===dq&&v[1]===dr;});}
@@ -292,7 +306,9 @@
     const points=proposedHexRoute.map(function(key){const rec=hexRecords.get(key);return rec?[currentMapHeight-Number(rec.y),Number(rec.x)]:null;}).filter(Boolean);
     if(points.length>1)L.polyline(points,{color:"#7db5d1",weight:5,opacity:.96,dashArray:"9 6",lineCap:"round"}).addTo(proposalLayer);
     points.forEach(function(point,index){L.circleMarker(point,{radius:index===0?7:4,color:"#e9dfc8",weight:1.5,fillColor:index===0?"#739a78":"#83b4cd",fillOpacity:1}).addTo(proposalLayer);});
-    proposalLayer.bringToFront();companyLayer.bringToFront();markerLayer.bringToFront();
+    bringGroupToFront(proposalLayer);
+    bringGroupToFront(companyLayer,2000);
+    bringGroupToFront(markerLayer,1000);
   }
   function updateRoutePlanner(){
     document.getElementById("tableUndoRouteHexButton").disabled=!routeDrawing||proposedHexRoute.length<=1;
