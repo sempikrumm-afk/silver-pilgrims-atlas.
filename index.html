@@ -750,6 +750,17 @@
     .journey-fatigue-feeling { color:#e4d09e;font:italic 14px Georgia,serif !important; }
     .journey-fatigue-roll { color:#c7baa0; }
     .journey-fatigue-mechanics { color:#b9c5b8; }
+
+.geo-workbench{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:14px 0}
+.geo-editor-card,.geo-painter-card{border:1px solid var(--line,#c8b78d);border-radius:8px;padding:12px;background:rgba(20,27,22,.34);min-width:0}
+.geo-area-tree-item{display:block;width:100%;text-align:left;border:1px solid rgba(184,159,111,.25);background:rgba(0,0,0,.12);color:inherit;padding:7px 9px;margin:4px 0;border-radius:5px;font:13px Georgia,serif;cursor:pointer}
+.geo-area-tree-item[aria-pressed="true"]{border-color:var(--gold,#c7a568);background:rgba(157,132,82,.16)}
+.geo-area-tree-item small{display:block;color:var(--muted,#b9ad98);font-size:10px;margin-top:3px}
+.geo-assignment-summary{max-height:240px;overflow:auto;font:11px/1.55 Georgia,serif;color:var(--muted,#b9ad98);margin-top:9px}
+.geo-assign-row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(184,159,111,.14)}
+.geo-assign-row strong{color:var(--text,#efe4ce);font-weight:normal}
+#geoRealmMusicFields[hidden]{display:none}
+
 </style>
 </head>
 <body>
@@ -955,17 +966,18 @@
 <div class="workshop-inline-status" id="workshopPoiStatus">Places are saved locally in this browser. Export a backup before changing devices or clearing browser data.</div>
 </section>
 <section class="workshop-tab-panel" hidden="" id="workshopTabEvents">
-<h3>Regional Event Library</h3>
-<p>Create reusable narrative scenes for specific regions and landmarks. Journey Mode reads this library when the Loremaster selects a matching regional scene. Mechanical Journey Events remain governed by the rules table.</p>
+<h3>Journey Event Compendium</h3>
+<p>Create reusable narrative scenes for the entire world, a Realm, Region, or Local Area. The Journey Engine selects an eligible scene after the mechanical Journey Event is resolved. Geographic scope determines where a scene can occur; category and trigger determine which events can select it.</p>
 <button class="workshop-primary-button" id="workshopOpenEventLibraryButton" type="button">Open Event Library</button>
-<div class="workshop-inline-status">Event records include player-facing narration, private Loremaster notes, category, trigger guidance, frequency, and an optional illustration. Trigger and frequency are currently reference tags, not automatic scheduling rules.</div>
+<div class="workshop-inline-status">Events are selected automatically when their geographic scope, category, trigger, and frequency permit. Realm and broader events remain eligible alongside more specific events. Optional YouTube event music temporarily overrides the Realm theme.</div>
 <div aria-labelledby="journeyEventLibraryHeading" class="workshop-event-library" hidden="True" id="journeyEventLibraryPanel" role="dialog">
 <div class="journey-event-library-card">
-<div class="journey-event-library-topline"><div><div class="journey-wizard-kicker">LOREKEEPER'S ATLAS</div><h2 id="journeyEventLibraryHeading">Regional Event Library</h2></div><button class="journey-library-close" id="closeJourneyEventLibraryButton" type="button">Close</button></div>
-<p class="journey-muted-note">Create reusable encounters and scenes for the regions on the map. Events are stored in this browser. Matching regional scenes are offered for manual selection during Journey Event resolution. Trigger and frequency are Loremaster reference tags in this version; they do not yet automatically schedule events or weight random selection.</p>
+<div class="journey-event-library-topline"><div><div class="journey-wizard-kicker">LOREKEEPER'S ATLAS</div><h2 id="journeyEventLibraryHeading">Journey Event Compendium</h2></div><button class="journey-library-close" id="closeJourneyEventLibraryButton" type="button">Close</button></div>
+<p class="journey-muted-note">Associate each encounter with the whole world, a Realm, Region, or Local Area. Geographic assignments are inherited: a Realm event can occur in any of its regions. Category compatibility, trigger, and frequency guide automatic selection. Event music temporarily replaces the Realm theme while the scene is active.</p>
+<p class="journey-muted-note" style="border-left:2px solid #b45d4b;padding-left:9px">Privacy note: player-facing narration is filtered for the Table Display, but the current live-world JSON includes Loremaster notes and is publicly retrievable when the GitHub repository is public. Do not store campaign secrets in these notes until protected storage is added.</p>
 <div class="journey-event-library-layout">
 <div class="journey-event-library-list-column">
-<label class="journey-field-label" for="journeyEventLibraryFilterRegion">Filter by region</label>
+<label class="journey-field-label" for="journeyEventLibraryFilterRegion">Filter by geographic scope</label>
 <select class="journey-field" id="journeyEventLibraryFilterRegion"><option value="">All regions</option></select>
 <div class="journey-event-library-list" id="journeyEventLibraryList"></div>
 <button class="journey-engine-button" id="newJourneyLibraryEventButton" type="button">+ New Event</button>
@@ -977,7 +989,7 @@
 <label class="journey-field-label" for="journeyLibraryEventTitle">Event title</label>
 <input class="journey-field" id="journeyLibraryEventTitle" maxlength="100" placeholder="e.g. Riders beneath the Hills"/>
 <div class="journey-engine-grid">
-<div><label class="journey-field-label" for="journeyLibraryEventRegion">Region</label><select class="journey-field" id="journeyLibraryEventRegion"><option value="">Select region</option><option value="Any Region">Any Region</option></select></div>
+<div><label class="journey-field-label" for="journeyLibraryEventRegion">Geographic scope</label><select class="journey-field" id="journeyLibraryEventRegion"><option value="">Select region</option><option value="Any Region">Any Region</option></select></div>
 <div><label class="journey-field-label" for="journeyLibraryEventCategory">Category</label><select class="journey-field" id="journeyLibraryEventCategory"><option value="combat">Combat</option><option value="favorable">Favorable</option><option value="adverse">Adverse</option><option value="discovery">Discovery</option><option value="social">Social</option><option value="environmental">Environmental</option><option value="hazard">Travel hazard</option><option value="roleplay">Roleplaying scene</option></select></div>
 <div><label class="journey-field-label" for="journeyLibraryEventTrigger">Trigger guidance (Loremaster tag)</label><select class="journey-field" id="journeyLibraryEventTrigger"><option value="journey">Journey event</option><option value="entry">Entering region</option><option value="landmark">Specific landmark</option><option value="peril">Perilous area</option><option value="manual">Loremaster chooses</option></select></div>
 <div><label class="journey-field-label" for="journeyLibraryEventFrequency">Frequency guidance (Loremaster tag)</label><select class="journey-field" id="journeyLibraryEventFrequency"><option value="common">Common</option><option selected="" value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="once">One-time</option></select></div>
@@ -986,6 +998,11 @@
 <input class="journey-field" id="journeyLibraryEventLandmark" maxlength="100" placeholder="e.g. The Argonath"/>
 <label class="journey-field-label" for="journeyLibraryEventImage">Illustration URL (optional, direct image link)</label>
 <input class="journey-field" id="journeyLibraryEventImage" placeholder="https://…" type="url"/>
+<div class="journey-boat-heading">Event music (optional)</div>
+<label class="journey-field-label" for="journeyLibraryEventMusicTitle">Music label</label>
+<input class="journey-field" id="journeyLibraryEventMusicTitle" maxlength="100" placeholder="e.g. Goblin Ambush"/>
+<label class="journey-field-label" for="journeyLibraryEventMusicUrl">YouTube video or playlist URL</label>
+<input class="journey-field" id="journeyLibraryEventMusicUrl" maxlength="500" placeholder="https://www.youtube.com/watch?v=..."/>
 <label class="journey-field-label" for="journeyLibraryEventDescription">Narrative shown to the table</label>
 <textarea class="journey-field journey-library-textarea" id="journeyLibraryEventDescription" maxlength="3000" placeholder="Describe what the Company sees, hears, or encounters." rows="4"></textarea>
 <label class="journey-field-label" for="journeyLibraryEventNotes">Loremaster notes (not shown in the player-facing narration)</label>
@@ -1001,16 +1018,58 @@
 </div>
 </section>
 <section class="workshop-tab-panel" hidden="" id="workshopTabRegions">
-<h3>Regional Index</h3>
-<p>Regions are represented by map places whose category is <em>Region</em>. Create or edit these entries in Points of Interest, then associate settlements and events with them.</p>
-<div class="workshop-region-list" id="workshopRegionList"></div>
-<div class="workshop-inline-status">Current region association is explicit: the Loremaster selects the principal region for each Journey leg. Hex-by-hex regional boundaries and automatic border detection are not yet implemented.</div>
+<h3>Geographic Index &amp; Hex Painter</h3>
+<p>Define the geographic hierarchy independently of Points of Interest. Assign mapped hexes to the smallest appropriate area; parent realms and regions are inherited automatically. These assignments appear in hex information, drive regional Journey Events, and select realm music. No territorial overlay is shown on the Atlas.</p>
+<div class="geo-workbench">
+  <div class="geo-editor-card">
+    <div class="journey-boat-heading">Geographic areas</div>
+    <label class="journey-field-label" for="geoAreaSelect">Select an area to edit</label>
+    <select class="journey-field" id="geoAreaSelect"><option value="">New geographic area</option></select>
+    <label class="journey-field-label" for="geoAreaName">Area name</label>
+    <input class="journey-field" id="geoAreaName" maxlength="100" placeholder="e.g. Gondor, Anórien, Westfold"/>
+    <div class="journey-engine-grid">
+      <div><label class="journey-field-label" for="geoAreaType">Geographic level</label><select class="journey-field" id="geoAreaType"><option value="realm">Realm / Kingdom / Land</option><option value="region">Region / Province</option><option value="local">Local Area</option></select></div>
+      <div><label class="journey-field-label" for="geoAreaParent">Parent area</label><select class="journey-field" id="geoAreaParent"><option value="">No parent</option></select></div>
+    </div>
+    <label class="journey-field-label" for="geoAreaDescription">Area description (optional)</label>
+    <textarea class="journey-field journey-library-textarea" id="geoAreaDescription" maxlength="1200" rows="2" placeholder="Geographic context, boundaries, history..."></textarea>
+    <p class="journey-muted-note">Area descriptions are included in the shared world-data file. Avoid private campaign secrets when the GitHub repository is public.</p>
+    <div id="geoRealmMusicFields">
+      <div class="journey-boat-heading">Realm music</div>
+      <label class="journey-field-label" for="geoRealmMusicTitle">Music label</label>
+      <input class="journey-field" id="geoRealmMusicTitle" maxlength="100" placeholder="e.g. The White City"/>
+      <label class="journey-field-label" for="geoRealmMusicUrl">YouTube video or playlist URL</label>
+      <input class="journey-field" id="geoRealmMusicUrl" maxlength="500" placeholder="https://www.youtube.com/watch?v=..."/>
+      <p class="journey-muted-note">Realm music applies throughout this realm. Smaller regions and local areas inherit it; they do not have separate geographic music settings.</p>
+    </div>
+    <div class="journey-engine-grid">
+      <button class="journey-engine-button" id="geoSaveAreaButton" type="button">Save area</button>
+      <button class="journey-engine-button" id="geoNewAreaButton" type="button">New area</button>
+      <button class="journey-engine-button" id="geoDeleteAreaButton" type="button" disabled>Delete area</button>
+    </div>
+    <div class="journey-engine-status" id="geoAreaStatus">Create a realm, then add its regions and local areas beneath it.</div>
+    <div class="workshop-region-list" id="geoAreaTree"></div>
+  </div>
+  <div class="geo-painter-card">
+    <div class="journey-boat-heading">Assign map hexes</div>
+    <p class="journey-muted-note">Choose an area, enable painting, then click hexes on the Western Lands map. Each click assigns that hex to the selected area. Click Erase Assignment to remove the selected hex's direct assignment. There is no coloured territory overlay.</p>
+    <label class="journey-field-label" for="geoPaintAreaSelect">Area to paint</label>
+    <select class="journey-field" id="geoPaintAreaSelect"><option value="">Select a geographic area</option></select>
+    <div class="journey-engine-grid">
+      <button class="journey-engine-button" id="geoPaintToggleButton" type="button" aria-pressed="false">Start painting</button>
+      <button class="journey-engine-button" id="geoEraseToggleButton" type="button" aria-pressed="false">Erase assignments</button>
+    </div>
+    <div class="journey-engine-status" id="geoPaintStatus">Painting is off. Select an area and start painting to assign hexes.</div>
+    <div class="geo-assignment-summary" id="geoAssignmentSummary"></div>
+  </div>
+</div>
+<div class="workshop-inline-status" id="workshopRegionList">Geographic assignments are stored with the shared Workshop data and included in full backups.</div>
 </section>
 </aside>
 <aside aria-live="polite" hidden="" id="journeyPanel">
 <div class="journey-eyebrow">Loremaster's Travel Tools</div>
 <h2>Journey Mode</h2>
-<p>Use the prepared map, places, and regional event library to guide the Company through its travels. Journey Mode is for running the journey, not editing the world.</p>
+<p>Use the prepared map, places, and geographic Journey Event Compendium to guide the Company through its travels. Journey Mode is for running the journey, not editing the world.</p>
 <div class="journey-status">
 <span class="journey-status-dot"></span>
 <strong id="journeyGridStatusText">Preparing the hex grid...</strong>
@@ -1099,8 +1158,8 @@
   </div>
 </div>
 <button class="journey-engine-button" id="addJourneyCharacterButton" type="button">Add Player-hero manually</button>
-<div class="journey-classification-title" style="margin-top:11px">Assign the four Journey roles</div>
-<p class="journey-muted-note"><strong>Why assign both?</strong> The Guide (one hero) handles navigation between events. Their DC 15 pathfinding check sets how many hexes the Company travels before the next event. Separately, assign at least one Scout, Look-out, and Hunter: when an event is reached, a d3 selects which specialist duty responds. Those specialist duties do not move the Company. One hero may hold several duties, but normally takes −5 on checks for those duties; a helper must have only the selected specialist duty.</p>
+<div class="journey-classification-title" style="margin-top:11px">Journey Duties — assign the Company</div>
+<p class="journey-muted-note">Choose one Guide and assign one or more heroes to each specialist duty. These assignments are saved with the Company and carried into later Journeys, so you do not need to reselect them each time. When you begin a Journey, the assignments lock for that Journey. Before starting, you can adjust them here.</p>
 <div id="journeyRoleAssignments"></div>
 <p class="journey-muted-note"><strong>At the table:</strong> first ask the Guide, “How do you lead the Company through this stretch of country?” When the Company reaches an event, roll the d3 and bring the selected specialist into focus. The event d20 determines what happens; that hero then makes the relevant ability check. The Guide is not checked again unless the d3 selects a duty that hero also holds.</p>
 </div>
@@ -1145,9 +1204,9 @@
 <label class="journey-engine-inline"><input id="journeyNavigatorProficient" type="checkbox"/> The Guide is proficient with Navigator's tools</label>
 <div class="journey-roll-guidance"><strong>Boat travel — first-pass campaign rules</strong><br/>Travel time uses the selected water hexes per day. The Company must meet the vessel's minimum crew and passenger capacity. When Navigator's tools are selected, the Guide must be proficient. These speed and crew fields are Loremaster-set campaign assumptions, not a complete official vessel-rules module. River and sea route geometry still requires manual geographic judgment.</div>
 </div>
-<label class="journey-field-label" for="journeyRegionContext">Region for this Journey leg</label>
-<select class="journey-field" id="journeyRegionContext"><option value="">Select a region (for regional events)</option></select>
-<p class="journey-muted-note">Choose the region the Company is primarily traveling through on this leg. The event library uses this selection to offer matching scenes. The map does not yet detect region boundaries along individual hexes; for a route through several regions, split it into legs or update this selection between legs.</p>
+<label class="journey-field-label" for="journeyRegionContext">Manual geographic fallback (optional)</label>
+<select class="journey-field" id="journeyRegionContext"><option value="">Use painted hex geography</option></select>
+<p class="journey-muted-note">Painted hex assignments take priority and determine the Realm, Region, and Local Area for each Journey Event. Use this fallback only when the route has not yet been painted; it supplies one broad geographic context for the whole Journey leg.</p>
 <label class="journey-field-label" for="journeyForcedMarchDaysPlan">Planned forced-march days</label>
 <input class="journey-field" id="journeyForcedMarchDaysPlan" max="100" min="0" step="1" type="number" value="0"/>
 <p class="journey-muted-note" id="journeyTravelModeNote">Difficult-ground hexes count as twice the travel effort and cannot be crossed on horseback. On a forced-march day, the Company's speed is doubled before the travel-rate band is calculated; every hero then makes a DC 15 Constitution fatigue save. Forced march applies only to land travel in this version.</p>
@@ -2435,7 +2494,8 @@ async function importFullWorkshopBackup(file) {
       return item && typeof item.id === "string" && typeof item.name === "string" && typeof item.originName === "string" && typeof item.destinationName === "string" && Array.isArray(item.route) && item.route.length >= 2 && item.route.every(function (key) { return typeof key === "string" && /^-?\d+,-?\d+$/.test(key); });
     }) : [];
     const nextContinuity = normalizeCompanyContinuityState(payload.companyContinuity || companyContinuityState);
-    if (!window.confirm("Import this Workshop backup? It will replace the current local Workshop places, terrain edits, Perilous Areas, regional events, and saved routes. Your active Journey character sheet and journey state will not be replaced.")) return;
+    const nextGeography = payload.geography && typeof window.silverPilgrimsNormalizeGeoData === "function" ? window.silverPilgrimsNormalizeGeoData(payload.geography) : null;
+    if (!window.confirm("Import this Workshop backup? It will replace the current local Workshop places, terrain edits, Perilous Areas, geographic assignments, regional events, and saved routes. Your active Journey character sheet and journey state will not be replaced.")) return;
 
     const storageWrites = [
       [WORLD_DATA_STORAGE_KEY, JSON.stringify(nextWorldData)],
@@ -2447,6 +2507,7 @@ async function importFullWorkshopBackup(file) {
       [JOURNEY_ROUTE_LIBRARY_KEY, JSON.stringify(nextRoutes)],
       [COMPANY_CONTINUITY_STORAGE_KEY, JSON.stringify(nextContinuity)]
     ];
+    if (nextGeography) storageWrites.push(["silverPilgrimsGeographicIndexV1", JSON.stringify(nextGeography)]);
     const priorValues = storageWrites.map(function (entry) { return localStorage.getItem(entry[0]); });
     try {
       storageWrites.forEach(function (entry) { localStorage.setItem(entry[0], entry[1]); });
@@ -2465,6 +2526,7 @@ async function importFullWorkshopBackup(file) {
     rebuildJourneyPerilHexIndex();
     journeyLoreEvents = nextEvents;
     journeySavedRoutes = nextRoutes;
+    if (nextGeography && typeof window.silverPilgrimsSetGeoData === "function") window.silverPilgrimsSetGeoData(nextGeography, false);
     fillJourneyRegionSelects();
     renderWorkshopPoiList();
     renderWorkshopRegionList();
@@ -3912,7 +3974,7 @@ function showInfo(place) {
 function isJourneyGridVisible() {
   // In the Atlas the hexes are transparent hit-targets: clicking one reveals its
   // geography and journey classifications without displaying a grid overlay.
-  return activeMapId === "world" && (activeWorkspace === "atlas" || activeWorkspace === "journey" || (activeWorkspace === "workshop" && workshopActiveTab === "terrain"));
+  return activeMapId === "world" && (activeWorkspace === "atlas" || activeWorkspace === "journey" || (activeWorkspace === "workshop" && ["terrain", "regions"].includes(workshopActiveTab)));
 }
 function setWorkspaceMode(mode) {
   if (!["atlas", "workshop", "journey"].includes(mode)) return;
@@ -3990,7 +4052,7 @@ function setWorkshopTab(tab) {
   const picker = document.getElementById("workshopPoiPickMapButton");
   if (picker) picker.setAttribute("aria-pressed", "false");
   if (tab !== "terrain") closeJourneyMapEditors(false);
-  if (tab === "terrain" && activeMapId === "world" && activeImageSize && activeLandSampler) {
+  if ((tab === "terrain" || tab === "regions") && activeMapId === "world" && activeImageSize && activeLandSampler) {
     drawJourneyHexGrid();
   } else {
     journeyOverlayLayer.clearLayers();
@@ -4433,6 +4495,7 @@ function drawJourneyHexGrid() {
         document.getElementById("coordinateReadout").textContent = "Relocation target: hex " + hexKey;
         return;
       }
+      if (activeWorkspace === "workshop" && workshopActiveTab === "regions" && window.silverPilgrimsGeoPaintClick && window.silverPilgrimsGeoPaintClick(hexKey)) return;
       if (journeyMapEditMode && journeyMapEditMode !== "peril") {
         applyJourneyMapEditorClick(q, r, hexKey);
         return;
@@ -6107,8 +6170,9 @@ function beginJourney() {
   }
   const selectedRegion = document.getElementById("journeyRegionContext").value || "";
   const hasNamedRegionalEvents = journeyLoreEvents.some(function (item) { return item.region && item.region !== "Any Region" && item.trigger !== "manual"; });
-  if (!selectedRegion && hasNamedRegionalEvents) {
-    showJourneyEngineStatus("Choose the principal region for this Journey leg. Regional scenes are drawn from that region after the dice are resolved.", true);
+  const routeHasGeographicScope = typeof window.silverPilgrimsHasGeoForRoute === "function" && window.silverPilgrimsHasGeoForRoute(journeyEngineState.route);
+  if (!selectedRegion && hasNamedRegionalEvents && !routeHasGeographicScope) {
+    showJourneyEngineStatus("Choose the principal region for this Journey leg or paint geographic areas onto its route. Regional scenes are drawn from the mapped area when the dice are resolved.", true);
     document.getElementById("journeyRegionContext").focus();
     return;
   }
@@ -6647,6 +6711,8 @@ function resolveJourneyEventCheck() {
     checkTotal: checkTotal,
     success: checkSuccess,
     hexKey: journeyEngineState.pendingEvent.hexKey,
+    routeIndex: Number(journeyEngineState.pendingEvent.routeIndex),
+    perilEvent: Boolean(journeyEngineState.pendingEvent.perilEvent),
     perilArea: journeyEngineState.perilEncounter ? journeyEngineState.perilEncounter.areaName : null,
     fatigueIncrease: 0,
     dayChange: 0,
@@ -8224,6 +8290,507 @@ startSilverPilgrimsApplication().catch(function (error) {
   console.error("Application startup failed:", error);
   showMap("world");
 });
+
+</script>
+<script>
+/* Geographic Index, geographic Journey Events, and realm/event music extension. */
+(function () {
+  "use strict";
+  const GEO_STORAGE_KEY = "silverPilgrimsGeographicIndexV1";
+  const legacySaveEventHandler = window.saveJourneyLibraryEvent;
+  const legacyClearEventHandler = window.clearJourneyLibraryEventForm;
+  const legacyRenderEventListHandler = window.renderJourneyEventLibraryList;
+  const geoTypes = ["realm", "region", "local"];
+  let geoData = loadGeoData();
+  let geoPaintMode = "off";
+  let geoSelectedId = "";
+
+  function loadGeoData() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(GEO_STORAGE_KEY) || "null");
+      return normalizeGeoData(saved || { areas:[], hexAssignments:{} });
+    } catch (_) { return { areas:[], hexAssignments:{} }; }
+  }
+  function normalizeGeoData(value) {
+    const raw = value && typeof value === "object" ? value : {};
+    const source = Array.isArray(raw.areas) ? raw.areas : [];
+    const seen = new Set();
+    const areas = source.filter(function (area) {
+      if (!area || typeof area.id !== "string" || !area.id || typeof area.name !== "string" || !area.name.trim() || seen.has(area.id)) return false;
+      seen.add(area.id); return true;
+    }).map(function (area) {
+      return {
+        id:area.id, name:area.name.trim().slice(0,100), type:geoTypes.includes(area.type) ? area.type : "region",
+        parentId:typeof area.parentId === "string" ? area.parentId : "",
+        description:String(area.description || "").slice(0,1200),
+        musicTitle:String(area.musicTitle || "").slice(0,100), musicUrl:validYoutubeUrl(area.musicUrl) ? String(area.musicUrl).slice(0,500) : "",
+        updatedAt:String(area.updatedAt || "")
+      };
+    });
+    const validIds = new Set(areas.map(function (area) { return area.id; }));
+    areas.forEach(function (area) {
+      if (!validIds.has(area.parentId) || area.parentId === area.id) area.parentId = "";
+    });
+    const assignments = {};
+    if (raw.hexAssignments && typeof raw.hexAssignments === "object" && !Array.isArray(raw.hexAssignments)) {
+      Object.entries(raw.hexAssignments).forEach(function (entry) {
+        if (/^-?\d+,-?\d+$/.test(entry[0]) && validIds.has(entry[1])) assignments[entry[0]] = entry[1];
+      });
+    }
+    return { areas:areas, hexAssignments:assignments };
+  }
+  function migrateLegacyRegions() {
+    const names = typeof getRegionPlaceNames === "function" ? getRegionPlaceNames().slice() : [];
+    // Preserve event scopes too, including legacy region names that were never
+    // represented by a Region point of interest on the map.
+    if (Array.isArray(journeyLoreEvents)) journeyLoreEvents.forEach(function (event) {
+      const name = String(event && event.region || "").trim();
+      if (name && name !== "Any Region" && !names.some(function (known) { return String(known).toLowerCase() === name.toLowerCase(); })) names.push(name);
+    });
+    let changed = false;
+    names.forEach(function (name) {
+      if (!geoData.areas.some(function (area) { return area.name.toLowerCase() === String(name).toLowerCase(); })) {
+        geoData.areas.push({id:makeGeoId(name), name:name, type:"region", parentId:"", description:"Migrated from an existing Region point of interest or saved Journey Event. Set its parent Realm and paint its hexes.", musicTitle:"", musicUrl:"", updatedAt:new Date().toISOString()});
+        changed = true;
+      }
+    });
+    if (changed) persistGeoData(false);
+  }
+  function makeGeoId(name) {
+    return "geo-" + String(name).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48) + "-" + Math.random().toString(36).slice(2,7);
+  }
+  function validYoutubeUrl(value) {
+    if (!value) return true;
+    try { const url = new URL(String(value)); return url.protocol === "https:" && /(^|\.)((youtube\.com)|(youtu\.be)|(youtube-nocookie\.com))$/i.test(url.hostname); }
+    catch (_) { return false; }
+  }
+  function persistGeoData(markDirty) {
+    geoData = normalizeGeoData(geoData);
+    localStorage.setItem(GEO_STORAGE_KEY, JSON.stringify(geoData));
+    if (markDirty !== false && typeof markWorkshopDataDirty === "function") markWorkshopDataDirty("geographic index changes");
+    renderGeoIndex();
+    if (typeof fillJourneyRegionSelects === "function") fillJourneyRegionSelects();
+    if (typeof publishSilverPilgrimsTableDisplay === "function") publishSilverPilgrimsTableDisplay(true);
+  }
+  function getGeoArea(id) { return geoData.areas.find(function (area) { return area.id === id; }) || null; }
+  function getGeoPath(areaId) {
+    const path = [], seen = new Set();
+    let area = getGeoArea(areaId);
+    while (area && !seen.has(area.id) && path.length < 12) {
+      seen.add(area.id); path.unshift(area); area = area.parentId ? getGeoArea(area.parentId) : null;
+    }
+    return path;
+  }
+  function getGeoPathForHex(hexKey) {
+    const id = geoData.hexAssignments[hexKey];
+    return id ? getGeoPath(id) : [];
+  }
+  function getGeoRealm(areaId) {
+    const path = getGeoPath(areaId);
+    return path.find(function (area) { return area.type === "realm"; }) || null;
+  }
+  function getGeoScopeLabel(areaId) {
+    if (!areaId || areaId === "world") return "Entire World";
+    const area = getGeoArea(areaId);
+    return area ? area.name + " · " + ({realm:"Realm",region:"Region",local:"Local Area"}[area.type]) : "Unassigned area";
+  }
+  function getHexGeographyText(hexKey) {
+    const path = getGeoPathForHex(hexKey);
+    return path.length ? path.map(function (area) { return area.name; }).join(" → ") : "";
+  }
+  function getAreaNameFallback(name) {
+    if (!name) return null;
+    return geoData.areas.find(function (area) { return area.name.toLowerCase() === String(name).toLowerCase(); }) || null;
+  }
+  function isDescendant(candidateId, ancestorId) {
+    let current = getGeoArea(candidateId), guard = 0;
+    while (current && guard++ < 30) { if (current.parentId === ancestorId) return true; current = current.parentId ? getGeoArea(current.parentId) : null; }
+    return false;
+  }
+  function setGeoStatus(id, text, warning) {
+    const node = document.getElementById(id); if (!node) return;
+    node.textContent = text; node.classList.toggle("is-warning", Boolean(warning));
+  }
+  function fillGeoSelect(select, includeWorld, emptyLabel, selected) {
+    if (!select) return;
+    select.replaceChildren();
+    if (emptyLabel !== null) select.add(new Option(emptyLabel, ""));
+    if (includeWorld) select.add(new Option("Entire World", "world"));
+    geoData.areas.slice().sort(function (a,b) { return (a.type === b.type ? a.name.localeCompare(b.name) : geoTypes.indexOf(a.type)-geoTypes.indexOf(b.type)); }).forEach(function (area) {
+      const prefix = area.type === "realm" ? "Realm" : area.type === "region" ? "Region" : "Local";
+      const option = new Option(prefix + " · " + area.name, "geo:" + area.id);
+      select.add(option);
+    });
+    if (selected && Array.from(select.options).some(function (option) { return option.value === selected; })) select.value = selected;
+  }
+  function renderGeoIndex() {
+    const select = document.getElementById("geoAreaSelect");
+    const parent = document.getElementById("geoAreaParent");
+    const paint = document.getElementById("geoPaintAreaSelect");
+    if (!select || !parent || !paint) return;
+    const previous = select.value || (geoSelectedId ? "geo:" + geoSelectedId : "");
+    fillGeoSelect(select, false, "New geographic area", previous);
+    const selectedId = select.value.startsWith("geo:") ? select.value.slice(4) : "";
+    geoSelectedId = selectedId;
+    const currentParent = parent.value;
+    parent.replaceChildren(new Option("No parent", ""));
+    geoData.areas.filter(function (area) { return area.id !== selectedId && !isDescendant(area.id, selectedId); }).forEach(function (area) {
+      parent.add(new Option((area.type === "realm" ? "Realm" : area.type === "region" ? "Region" : "Local") + " · " + area.name, area.id));
+    });
+    if (currentParent && Array.from(parent.options).some(function (option) { return option.value === currentParent; })) parent.value = currentParent;
+    fillGeoSelect(paint, false, "Select a geographic area", paint.value || (selectedId ? "geo:" + selectedId : ""));
+    const tree = document.getElementById("geoAreaTree");
+    if (tree) {
+      tree.replaceChildren();
+      const roots = geoData.areas.filter(function (area) { return !area.parentId; }).sort(function (a,b) { return a.name.localeCompare(b.name); });
+      function appendArea(area, depth) {
+        const button = document.createElement("button"); button.type = "button"; button.className = "geo-area-tree-item"; button.setAttribute("aria-pressed", String(area.id === geoSelectedId));
+        button.style.marginLeft = Math.min(depth,5)*13 + "px";
+        button.textContent = (area.type === "realm" ? "◈ " : area.type === "region" ? "◇ " : "· ") + area.name;
+        const meta = document.createElement("small");
+        const count = Object.values(geoData.hexAssignments).filter(function (id) { return id === area.id; }).length;
+        meta.textContent = ({realm:"Realm / Kingdom / Land",region:"Region / Province",local:"Local Area"}[area.type]) + " · " + count + " assigned hexes" + (area.type === "realm" && area.musicUrl ? " · music configured" : "");
+        button.appendChild(meta);
+        button.addEventListener("click", function () { select.value = "geo:" + area.id; loadGeoArea(area.id); });
+        tree.appendChild(button);
+        geoData.areas.filter(function (child) { return child.parentId === area.id; }).sort(function (a,b) { return a.name.localeCompare(b.name); }).forEach(function (child) { appendArea(child, depth+1); });
+      }
+      roots.forEach(function (area) { appendArea(area,0); });
+      if (!geoData.areas.length) { const empty = document.createElement("p"); empty.className = "journey-muted-note"; empty.textContent = "No geographic areas yet. Create a Realm first, then add Regions and Local Areas."; tree.appendChild(empty); }
+    }
+    const summary = document.getElementById("geoAssignmentSummary");
+    if (summary) {
+      summary.replaceChildren();
+      const counts = {};
+      Object.values(geoData.hexAssignments).forEach(function (id) { counts[id] = (counts[id] || 0)+1; });
+      geoData.areas.filter(function (area) { return counts[area.id]; }).sort(function (a,b) { return a.name.localeCompare(b.name); }).forEach(function (area) {
+        const row = document.createElement("div"); row.className="geo-assign-row";
+        const name = document.createElement("strong"); name.textContent=area.name;
+        const value = document.createElement("span"); value.textContent=counts[area.id]+" hexes";
+        row.append(name,value); summary.appendChild(row);
+      });
+      if (!summary.children.length) summary.textContent = "No hexes have been assigned yet.";
+    }
+    const type = document.getElementById("geoAreaType");
+    const music = document.getElementById("geoRealmMusicFields");
+    if (music && type) music.hidden = type.value !== "realm";
+    const del = document.getElementById("geoDeleteAreaButton"); if (del) del.disabled = !selectedId;
+  }
+  function loadGeoArea(id) {
+    const area = getGeoArea(id); if (!area) return;
+    geoSelectedId = id;
+    document.getElementById("geoAreaSelect").value = "geo:" + id;
+    document.getElementById("geoAreaName").value = area.name;
+    document.getElementById("geoAreaType").value = area.type;
+    document.getElementById("geoRealmMusicFields").hidden = area.type !== "realm";
+    renderGeoIndex();
+    document.getElementById("geoAreaParent").value = area.parentId || "";
+    document.getElementById("geoAreaDescription").value = area.description || "";
+    document.getElementById("geoRealmMusicTitle").value = area.musicTitle || "";
+    document.getElementById("geoRealmMusicUrl").value = area.musicUrl || "";
+    document.getElementById("geoDeleteAreaButton").disabled = false;
+    setGeoStatus("geoAreaStatus", "Editing " + area.name + ". Save changes when finished.", false);
+  }
+  function clearGeoForm() {
+    geoSelectedId = "";
+    document.getElementById("geoAreaSelect").value = "";
+    document.getElementById("geoAreaName").value = "";
+    document.getElementById("geoAreaType").value = "realm";
+    document.getElementById("geoAreaParent").value = "";
+    document.getElementById("geoAreaDescription").value = "";
+    document.getElementById("geoRealmMusicTitle").value = "";
+    document.getElementById("geoRealmMusicUrl").value = "";
+    document.getElementById("geoDeleteAreaButton").disabled = true;
+    renderGeoIndex();
+    setGeoStatus("geoAreaStatus", "New area. Create a Realm first, then add Regions and Local Areas beneath it.", false);
+  }
+  function saveGeoArea() {
+    if (journeyEngineState.active || journeyEngineState.routePlanning) { setGeoStatus("geoAreaStatus","Finish the active Journey or route planning before editing geographic data.",true); return; }
+    const name = document.getElementById("geoAreaName").value.trim();
+    const type = document.getElementById("geoAreaType").value;
+    const parentId = document.getElementById("geoAreaParent").value;
+    const musicUrl = document.getElementById("geoRealmMusicUrl").value.trim();
+    if (!name) { setGeoStatus("geoAreaStatus","Enter an area name.",true); return; }
+    if (!geoTypes.includes(type)) { setGeoStatus("geoAreaStatus","Choose a valid geographic level.",true); return; }
+    if (parentId && !getGeoArea(parentId)) { setGeoStatus("geoAreaStatus","The selected parent area no longer exists.",true); return; }
+    if (geoSelectedId && isDescendant(parentId, geoSelectedId)) { setGeoStatus("geoAreaStatus","An area cannot be its own parent or be placed beneath one of its descendants.",true); return; }
+    if (type === "realm" && parentId) { setGeoStatus("geoAreaStatus","Realm / Kingdom / Land records must be top-level areas.",true); return; }
+    if (type !== "realm" && parentId && getGeoArea(parentId).type === "local") { setGeoStatus("geoAreaStatus","A Local Area cannot contain another geographic area in this version.",true); return; }
+    if (type === "local" && !parentId) { setGeoStatus("geoAreaStatus","A Local Area needs a parent Region or Realm.",true); return; }
+    if (type === "region" && parentId && getGeoArea(parentId).type !== "realm") { setGeoStatus("geoAreaStatus","A Region must belong directly to a Realm.",true); return; }
+    if (type === "local" && parentId && !["region","realm"].includes(getGeoArea(parentId).type)) { setGeoStatus("geoAreaStatus","A Local Area must belong to a Region or Realm.",true); return; }
+    const children = geoData.areas.filter(function (area) { return area.parentId === geoSelectedId; });
+    if (type === "region" && children.some(function (child) { return child.type !== "local"; })) { setGeoStatus("geoAreaStatus","A Region can contain Local Areas only. Reassign its child Regions before changing this level.",true); return; }
+    if (type === "local" && children.length) { setGeoStatus("geoAreaStatus","A Local Area cannot contain child areas. Move its children first.",true); return; }
+    if (type === "realm" && !validYoutubeUrl(musicUrl)) { setGeoStatus("geoAreaStatus","Use a valid YouTube video, short link, or playlist URL over HTTPS.",true); return; }
+    const existing = geoSelectedId ? getGeoArea(geoSelectedId) : null;
+    const duplicate = geoData.areas.find(function (area) { return area.id !== geoSelectedId && area.name.toLowerCase() === name.toLowerCase() && area.parentId === parentId; });
+    if (duplicate) { setGeoStatus("geoAreaStatus","An area with that name already exists under the selected parent.",true); return; }
+    const record = {id:existing ? existing.id : makeGeoId(name),name:name,type:type,parentId:parentId,description:document.getElementById("geoAreaDescription").value.trim(),musicTitle:type === "realm" ? document.getElementById("geoRealmMusicTitle").value.trim() : "",musicUrl:type === "realm" ? musicUrl : "",updatedAt:new Date().toISOString()};
+    if (existing) Object.assign(existing,record); else geoData.areas.push(record);
+    geoSelectedId = record.id;
+    persistGeoData(true);
+    document.getElementById("geoAreaSelect").value = "geo:" + record.id;
+    document.getElementById("geoPaintAreaSelect").value = "geo:" + record.id;
+    loadGeoArea(record.id);
+    setGeoStatus("geoAreaStatus","Saved " + name + ". Geographic music is only used for Realm-level areas.",false);
+  }
+  function deleteGeoArea() {
+    if (!geoSelectedId) return;
+    const area = getGeoArea(geoSelectedId);
+    const children = geoData.areas.filter(function (item) { return item.parentId === geoSelectedId; });
+    if (children.length) { setGeoStatus("geoAreaStatus","Move or delete its child areas before deleting " + area.name + ".",true); return; }
+    if (!window.confirm("Delete " + area.name + "? Its direct hex assignments will also be removed.")) return;
+    geoData.areas = geoData.areas.filter(function (item) { return item.id !== geoSelectedId; });
+    Object.keys(geoData.hexAssignments).forEach(function (key) { if (geoData.hexAssignments[key] === geoSelectedId) delete geoData.hexAssignments[key]; });
+    clearGeoForm(); persistGeoData(true); setGeoStatus("geoAreaStatus","Area deleted.",false);
+  }
+  function setGeoPaintMode(mode) {
+    geoPaintMode = mode;
+    const paint = document.getElementById("geoPaintToggleButton"), erase = document.getElementById("geoEraseToggleButton");
+    paint.setAttribute("aria-pressed",String(mode === "paint")); erase.setAttribute("aria-pressed",String(mode === "erase"));
+    paint.textContent = mode === "paint" ? "Stop painting" : "Start painting";
+    erase.textContent = mode === "erase" ? "Stop erasing" : "Erase assignments";
+    const selected = document.getElementById("geoPaintAreaSelect").value;
+    if (mode === "paint" && !selected) { geoPaintMode="off"; paint.setAttribute("aria-pressed","false"); paint.textContent="Start painting"; setGeoStatus("geoPaintStatus","Select an area before starting to paint.",true); return; }
+    setGeoStatus("geoPaintStatus", mode === "paint" ? "Painting " + getGeoScopeLabel(selected.slice(4)) + ". Click map hexes to assign them." : mode === "erase" ? "Erasing direct geographic assignments. Click assigned map hexes to clear them." : "Painting is off.", false);
+    if (activeMapId !== "world") showMap("world");
+    if (activeWorkspace !== "workshop") setWorkspaceMode("workshop");
+    if (workshopActiveTab !== "regions") setWorkshopTab("regions");
+    if (typeof drawJourneyHexGrid === "function" && activeImageSize && activeLandSampler) drawJourneyHexGrid();
+  }
+  function assignGeoHex(hexKey) {
+    if (geoPaintMode === "off") return false;
+    if (geoPaintMode === "paint") {
+      const select = document.getElementById("geoPaintAreaSelect").value;
+      if (!select || !select.startsWith("geo:")) { setGeoStatus("geoPaintStatus","Select an area before painting.",true); return true; }
+      const id = select.slice(4);
+      if (!getGeoArea(id)) { setGeoStatus("geoPaintStatus","The selected area no longer exists.",true); return true; }
+      if (geoData.hexAssignments[hexKey] === id) setGeoStatus("geoPaintStatus","Hex " + hexKey + " already belongs to " + getGeoArea(id).name + ".",false);
+      else { geoData.hexAssignments[hexKey] = id; persistGeoData(true); setGeoStatus("geoPaintStatus","Assigned hex " + hexKey + " to " + getGeoArea(id).name + ".",false); }
+    } else {
+      const previous = geoData.hexAssignments[hexKey];
+      if (!previous) setGeoStatus("geoPaintStatus","Hex " + hexKey + " has no direct geographic assignment.",false);
+      else { const name=getGeoArea(previous)?.name || "area"; delete geoData.hexAssignments[hexKey]; persistGeoData(true); setGeoStatus("geoPaintStatus","Removed hex " + hexKey + " from " + name + ".",false); }
+    }
+    return true;
+  }
+  window.silverPilgrimsGeoPaintClick = assignGeoHex;
+  function getScopeForEvent(item) {
+    if (item.geographyId) return item.geographyId;
+    if (item.region === "Any Region" || !item.region) return "world";
+    const legacy = getAreaNameFallback(item.region); return legacy ? legacy.id : "legacy:" + item.region;
+  }
+  function areaPathForEvent(event) {
+    let path = event && event.hexKey ? getGeoPathForHex(event.hexKey) : [];
+    if (!path.length) {
+      const name = String(event && (event.regionName || journeyEngineState.regionName) || "").trim();
+      const area = getAreaNameFallback(name);
+      if (area) path = getGeoPath(area.id);
+    }
+    return path;
+  }
+  function scopeSpecificity(scope, path) {
+    if (!scope || scope === "world") return 0;
+    if (scope.indexOf("legacy:") === 0) {
+      const name = scope.slice(7);
+      const index = path.findIndex(function (area) { return area.name.toLowerCase() === name.toLowerCase(); });
+      return index < 0 ? -1 : index + 1;
+    }
+    const id = scope.indexOf("geo:") === 0 ? scope.slice(4) : scope;
+    const index = path.findIndex(function (area) { return area.id === id; });
+    return index < 0 ? -1 : index + 1;
+  }
+  function fillJourneyRegionSelects() {
+    const context = document.getElementById("journeyRegionContext");
+    if (context) {
+      const current=context.value || journeyEngineState.regionName || "";
+      context.replaceChildren(new Option("Use painted hex geography", ""));
+      geoData.areas.filter(function (area) { return area.type !== "local"; }).forEach(function (area) { context.add(new Option(area.name,area.name)); });
+      if (Array.from(context.options).some(function (o) { return o.value === current; })) context.value=current;
+    }
+    const filter=document.getElementById("journeyEventLibraryFilterRegion");
+    const eventScope=document.getElementById("journeyLibraryEventRegion");
+    const filterCurrent=filter ? filter.value : "";
+    const eventCurrent=eventScope ? eventScope.value : "";
+    fillGeoSelect(filter,true,"All geographic scopes",filterCurrent);
+    fillGeoSelect(eventScope,true,"Choose geographic scope",eventCurrent);
+    renderJourneyEventLibraryList();
+  }
+  function renderJourneyEventLibraryList() {
+    const container=document.getElementById("journeyEventLibraryList"); if (!container) return;
+    const filter=document.getElementById("journeyEventLibraryFilterRegion").value;
+    const selectedId=document.getElementById("journeyLibraryEventId").value;
+    container.replaceChildren();
+    const list=journeyLoreEvents.filter(function (item) {
+      if (!filter) return true;
+      const scope=getScopeForEvent(item);
+      if (filter === "world") return scope === "world";
+      if (scope === "world") return false;
+      const selected=filter.slice(4);
+      const scopeId=scope.indexOf("geo:")===0?scope.slice(4):scope;
+      return scopeId===selected || isDescendant(scopeId,selected);
+    }).sort(function (a,b) { return getScopeForEvent(a).localeCompare(getScopeForEvent(b)) || a.title.localeCompare(b.title); });
+    if (!list.length) { const empty=document.createElement("p"); empty.className="journey-muted-note"; empty.textContent="No saved events for this geographic scope yet."; container.appendChild(empty); }
+    list.forEach(function (item) {
+      const button=document.createElement("button"); button.type="button"; button.className="journey-event-library-item"; button.setAttribute("aria-pressed",String(item.id===selectedId));
+      button.textContent=item.title;
+      const meta=document.createElement("small"); const scope=getScopeForEvent(item); const label=scope==="world"?"Entire World":getGeoArea(scope.replace(/^geo:/,""))?.name || item.region || "Legacy scope";
+      meta.textContent=label+" · "+String(item.category||"scene").replace(/-/g," ")+" · "+(item.frequency||"uncommon")+(item.musicUrl?" · music":""); button.appendChild(meta);
+      button.addEventListener("click",function(){loadJourneyLibraryEvent(item.id);}); container.appendChild(button);
+    });
+  }
+  function clearJourneyLibraryEventForm() {
+    ["journeyLibraryEventId","journeyLibraryEventTitle","journeyLibraryEventLandmark","journeyLibraryEventImage","journeyLibraryEventDescription","journeyLibraryEventNotes","journeyLibraryEventMusicTitle","journeyLibraryEventMusicUrl"].forEach(function(id){const node=document.getElementById(id);if(node)node.value="";});
+    const scope=document.getElementById("journeyLibraryEventRegion"); if(scope)scope.value="";
+    document.getElementById("journeyLibraryEventCategory").value="combat";
+    document.getElementById("journeyLibraryEventTrigger").value="journey";
+    document.getElementById("journeyLibraryEventFrequency").value="uncommon";
+    document.getElementById("deleteJourneyLibraryEventButton").disabled=true;
+    setJourneyLibraryStatus("New event. Choose its geographic scope, category, narrative, and optional event music.",false);
+  }
+  function loadJourneyLibraryEvent(id) {
+    const item=journeyLoreEvents.find(function(entry){return entry.id===id;}); if(!item)return;
+    document.getElementById("journeyLibraryEventId").value=item.id;
+    document.getElementById("journeyLibraryEventTitle").value=item.title||"";
+    const scope=getScopeForEvent(item); document.getElementById("journeyLibraryEventRegion").value=scope==="world"?"world":"geo:"+scope.replace(/^geo:/,"");
+    document.getElementById("journeyLibraryEventCategory").value=item.category||"combat";
+    document.getElementById("journeyLibraryEventTrigger").value=item.trigger||"journey";
+    document.getElementById("journeyLibraryEventFrequency").value=item.frequency||"uncommon";
+    document.getElementById("journeyLibraryEventLandmark").value=item.landmark||"";
+    document.getElementById("journeyLibraryEventImage").value=item.imageUrl||"";
+    document.getElementById("journeyLibraryEventDescription").value=item.description||"";
+    document.getElementById("journeyLibraryEventNotes").value=item.loremasterNotes||"";
+    document.getElementById("journeyLibraryEventMusicTitle").value=item.musicTitle||"";
+    document.getElementById("journeyLibraryEventMusicUrl").value=item.musicUrl||"";
+    document.getElementById("deleteJourneyLibraryEventButton").disabled=false;
+    setJourneyLibraryStatus("Editing: "+item.title+". Changes are not saved until you press Save Event.",false);
+    renderJourneyEventLibraryList();
+  }
+  function saveJourneyLibraryEvent() {
+    if(journeyEngineState.active||journeyEngineState.routePlanning){setJourneyLibraryStatus("Event records are locked while a Journey is underway or a route is being traced. Finish the Journey first.",true);return;}
+    const title=document.getElementById("journeyLibraryEventTitle").value.trim();
+    const scope=document.getElementById("journeyLibraryEventRegion").value;
+    const description=document.getElementById("journeyLibraryEventDescription").value.trim();
+    const imageUrl=document.getElementById("journeyLibraryEventImage").value.trim();
+    const musicUrl=document.getElementById("journeyLibraryEventMusicUrl").value.trim();
+    if(!title||!scope||!description){setJourneyLibraryStatus("Enter an event title, geographic scope, and player-facing description before saving.",true);return;}
+    if(imageUrl&&!/^https?:\/\//i.test(imageUrl)){setJourneyLibraryStatus("Illustration URL must begin with http:// or https://.",true);return;}
+    if(!validYoutubeUrl(musicUrl)){setJourneyLibraryStatus("Use a valid YouTube video, short link, or playlist URL over HTTPS for event music.",true);return;}
+    const geographyId=scope==="world"?"world":scope.slice(4);
+    const area=geographyId==="world"?null:getGeoArea(geographyId);
+    if(geographyId!=="world"&&!area){setJourneyLibraryStatus("That geographic area no longer exists. Select another scope.",true);return;}
+    const id=document.getElementById("journeyLibraryEventId").value||("lore-event-"+Date.now()+"-"+Math.random().toString(36).slice(2,7));
+    const record={id:id,title:title,region:area?area.name:"Any Region",geographyId:geographyId,category:document.getElementById("journeyLibraryEventCategory").value,trigger:document.getElementById("journeyLibraryEventTrigger").value,frequency:document.getElementById("journeyLibraryEventFrequency").value,landmark:document.getElementById("journeyLibraryEventLandmark").value.trim(),imageUrl:imageUrl,musicTitle:document.getElementById("journeyLibraryEventMusicTitle").value.trim(),musicUrl:musicUrl,description:description,loremasterNotes:document.getElementById("journeyLibraryEventNotes").value.trim(),updatedAt:new Date().toISOString()};
+    const index=journeyLoreEvents.findIndex(function(item){return item.id===id;}); if(index>=0)journeyLoreEvents[index]=record;else journeyLoreEvents.push(record);
+    saveJourneyLoreEvents(); document.getElementById("journeyLibraryEventId").value=id; document.getElementById("deleteJourneyLibraryEventButton").disabled=false;
+    renderJourneyEventLibraryList(); setJourneyLibraryStatus("Saved "+title+" for "+(area?area.name:"the entire world")+". It is eligible in matching geographic areas and compatible Journey Events.",false);
+  }
+  function selectRegionalLoreEventForOutcome(event) {
+    if(!event||event.regionalScene)return event&&event.regionalScene?event.regionalScene:null;
+    const compatible=getJourneyLoreCompatibleCategories(event); if(!compatible.length)return null;
+    const path=areaPathForEvent(event);
+    const prior=Array.isArray(journeyEngineState.events)?journeyEngineState.events:[];
+    const used=new Set(prior.map(function(e){return e&&e.loreEventId;}).filter(Boolean));
+    const recent=new Set(prior.slice(-3).map(function(e){return e&&e.loreEventId;}).filter(Boolean));
+    const candidates=[];
+    journeyLoreEvents.forEach(function(item){
+      if(!item||!compatible.includes(item.category)||!journeyEventTriggerMatches(item,event)||(item.frequency==="once"&&used.has(item.id)))return;
+      let specificity=scopeSpecificity(getScopeForEvent(item),path);
+      if(specificity<0)return;
+      // Legacy region labels remain eligible before a painted map exists.
+      if(String(item.region||"")!=="Any Region"&&!item.geographyId&&path.length===0&&String(item.region)===String(event.regionName||journeyEngineState.regionName||""))specificity=1;
+      if(specificity<0)return;
+      candidates.push({item:item,specificity:specificity});
+    });
+    if(!candidates.length)return null;
+    let eligible=candidates.filter(function(c){return !recent.has(c.item.id);}); if(!eligible.length)eligible=candidates;
+    const role=event.targetRole;
+    const roleBias={scout:["discovery","environmental","hazard"],lookout:["combat","hazard","adverse","social"],hunter:["combat","hazard","favorable","environmental"]};
+    const weighted=eligible.map(function(c){let weight=getJourneyLoreEventFrequencyWeight(c.item.frequency); weight*=1+Math.min(c.specificity,4)*0.45; if((roleBias[role]||[]).includes(c.item.category))weight*=1.35; return {item:c.item,weight:weight};});
+    const total=weighted.reduce(function(sum,c){return sum+c.weight;},0); let roll=Math.random()*total; let chosen=weighted[weighted.length-1].item;
+    for(const candidate of weighted){roll-=candidate.weight;if(roll<0){chosen=candidate.item;break;}}
+    const scope=getScopeForEvent(chosen);
+    return {id:chosen.id,title:chosen.title,region:scope==="world"?"Entire World":(getGeoArea(scope.replace(/^geo:/,""))?.name||chosen.region||"The road"),geographyId:scope,imageUrl:chosen.imageUrl||"",musicTitle:chosen.musicTitle||"",musicUrl:chosen.musicUrl||"",category:chosen.category,trigger:chosen.trigger||"journey",frequency:chosen.frequency||"uncommon",landmark:chosen.landmark||"",description:chosen.description||"",loremasterNotes:chosen.loremasterNotes||""};
+  }
+  function renderWorkshopRegionList() { renderGeoIndex(); }
+  window.fillJourneyRegionSelects = fillJourneyRegionSelects;
+  window.renderJourneyEventLibraryList = renderJourneyEventLibraryList;
+  window.clearJourneyLibraryEventForm = clearJourneyLibraryEventForm;
+  window.loadJourneyLibraryEvent = loadJourneyLibraryEvent;
+  window.saveJourneyLibraryEvent = saveJourneyLibraryEvent;
+  window.selectRegionalLoreEventForOutcome = selectRegionalLoreEventForOutcome;
+  window.renderWorkshopRegionList = renderWorkshopRegionList;
+  window.silverPilgrimsNormalizeGeoData = normalizeGeoData;
+  window.silverPilgrimsSetGeoData = function(value, markDirty){geoData=normalizeGeoData(value);localStorage.setItem(GEO_STORAGE_KEY,JSON.stringify(geoData));renderGeoIndex();fillJourneyRegionSelects();if(markDirty)markWorkshopDataDirty("geographic data import");};
+  window.silverPilgrimsHasGeoForRoute = function(route){return Array.isArray(route)&&route.some(function(key){return Boolean(geoData.hexAssignments[key]);});};
+
+  // Include the new data in the same shared live-world file as the existing Workshop data.
+  const oldCreateSnapshot=createWorkshopLiveSnapshot;
+  createWorkshopLiveSnapshot=function(){const result=oldCreateSnapshot();result.geography=JSON.parse(JSON.stringify(geoData));return result;};
+  const oldValidateSnapshot=validateWorkshopLiveSnapshot;
+  validateWorkshopLiveSnapshot=function(payload){const result=oldValidateSnapshot(payload);result.geography=normalizeGeoData(payload&&payload.geography?payload.geography:geoData);return result;};
+  const oldApplySnapshot=applyWorkshopLiveSnapshot;
+  applyWorkshopLiveSnapshot=function(payload){oldApplySnapshot(payload);geoData=normalizeGeoData(payload&&payload.geography?payload.geography:geoData);localStorage.setItem(GEO_STORAGE_KEY,JSON.stringify(geoData));migrateLegacyRegions();renderGeoIndex();fillJourneyRegionSelects();};
+  const oldExportBackup=exportFullWorkshopBackup;
+  exportFullWorkshopBackup=function(){
+    const payload={format:"silver-pilgrims-workshop-backup-v1",exportedAt:new Date().toISOString(),worldData:worldDataStore,terrain:{land:Object.fromEntries(journeyManualOverrides),eventTerrain:Object.fromEntries(journeyTerrainOverrides),difficultGround:Object.fromEntries(journeyDifficultOverrides),perilAreas:journeyPerilAreas},regionalEvents:journeyLoreEvents,savedRoutes:journeySavedRoutes,companyContinuity:companyContinuityState,geography:geoData};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="silver-pilgrims-full-workshop-backup.json";link.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  };
+
+
+  // Add geography and audio cues to the existing, filtered player-facing snapshot.
+  const oldCreateTablePayload=createSilverPilgrimsTablePayload;
+  createSilverPilgrimsTablePayload=function(){
+    const payload=oldCreateTablePayload();
+    if(payload.grid&&Array.isArray(payload.grid.hexes))payload.grid.hexes=payload.grid.hexes.map(function(record){const path=getGeoPathForHex(record.q+","+record.r);return Object.assign({},record,{geographyPath:path.map(function(a){return a.name;}).join(" → "),realmName:(path.find(function(a){return a.type==="realm";})||{}).name||""});});
+    const position=companyContinuityState&&companyContinuityState.position;
+    let path=position&&position.hexKey?getGeoPathForHex(position.hexKey):[];
+    if(!path.length&&journeyEngineState.regionName){const area=getAreaNameFallback(journeyEngineState.regionName);if(area)path=getGeoPath(area.id);}
+    const realm=path.find(function(area){return area.type==="realm";})||null;
+    const scene=journeyEngineState&&journeyEngineState.eventReview&&journeyEngineState.eventReview.regionalScene?journeyEngineState.eventReview.regionalScene:null;
+    const eventCue=scene&&scene.musicUrl?{key:"event:"+String(scene.id||scene.title)+":"+scene.musicUrl,title:scene.musicTitle||scene.title||"Journey Event",url:scene.musicUrl,kind:"event",realmName:realm?realm.name:""}:null;
+    const realmCue=realm&&realm.musicUrl?{key:"realm:"+realm.id+":"+realm.musicUrl,title:realm.musicTitle||realm.name,url:realm.musicUrl,kind:"realm",realmName:realm.name}:null;
+    payload.soundtrack={realm:realm?{name:realm.name,musicTitle:realm.musicTitle||realm.name,musicUrl:realm.musicUrl||""}:null,event:eventCue,active:eventCue||realmCue};
+    payload.geographicContext={path:path.map(function(area){return {id:area.id,name:area.name,type:area.type};}),realmName:realm?realm.name:""};
+    if(payload.journey)payload.journey.rolesLocked=Boolean(journeyEngineState.active||journeyEngineState.arrived);
+    return payload;
+  };
+
+  // Extend the hit-target grid to the new painter tab without displaying territory overlays.
+  const baseGridVisible=isJourneyGridVisible;
+  isJourneyGridVisible=function(){return baseGridVisible()||(activeMapId==="world"&&activeWorkspace==="workshop"&&workshopActiveTab==="regions");};
+  const oldHexDescription=getJourneyHexDetailDescription;
+  getJourneyHexDetailDescription=function(hexData){
+    const base=oldHexDescription(hexData);const key=hexData.q+","+hexData.r;const path=getHexGeographyText(key);
+    if(!path)return base;
+    return "Hex "+hexData.q+", "+hexData.r+" · "+path+"\n"+base.split("\n").slice(1).join("\n");
+  };
+  // Paint handling is inserted before the existing terrain/peril/Atlas click behaviours.
+  // Painting is activated through the existing map-hex click handler.
+  function initializeGeoUI() {
+    migrateLegacyRegions();
+    renderGeoIndex();
+    fillJourneyRegionSelects();
+    const selectors=["journeyEventLibraryFilterRegion","journeyLibraryEventRegion"];
+    selectors.forEach(function(id){const node=document.getElementById(id);if(node)node.addEventListener("change",renderJourneyEventLibraryList);});
+    document.getElementById("geoAreaSelect").addEventListener("change",function(){if(this.value.startsWith("geo:"))loadGeoArea(this.value.slice(4));else clearGeoForm();});
+    document.getElementById("geoAreaType").addEventListener("change",function(){document.getElementById("geoRealmMusicFields").hidden=this.value!=="realm";});
+    document.getElementById("geoSaveAreaButton").addEventListener("click",saveGeoArea);
+    document.getElementById("geoNewAreaButton").addEventListener("click",clearGeoForm);
+    document.getElementById("geoDeleteAreaButton").addEventListener("click",deleteGeoArea);
+    document.getElementById("geoPaintToggleButton").addEventListener("click",function(){setGeoPaintMode(geoPaintMode==="paint"?"off":"paint");});
+    document.getElementById("geoEraseToggleButton").addEventListener("click",function(){setGeoPaintMode(geoPaintMode==="erase"?"off":"erase");});
+    document.getElementById("geoPaintAreaSelect").addEventListener("change",function(){if(geoPaintMode==="paint")setGeoStatus("geoPaintStatus","Painting "+getGeoScopeLabel(this.value.slice(4))+". Click map hexes to assign them.",false);});
+    const saveButton=document.getElementById("saveJourneyLibraryEventButton");if(legacySaveEventHandler)saveButton.removeEventListener("click",legacySaveEventHandler);saveButton.addEventListener("click",saveJourneyLibraryEvent);
+    const oldClearButton=document.getElementById("newJourneyLibraryEventButton");if(legacyClearEventHandler)oldClearButton.removeEventListener("click",legacyClearEventHandler);oldClearButton.addEventListener("click",clearJourneyLibraryEventForm);
+    const oldFilter=document.getElementById("journeyEventLibraryFilterRegion");if(oldFilter&&legacyRenderEventListHandler)oldFilter.removeEventListener("change",legacyRenderEventListHandler);
+    renderGeoIndex();
+  }
+  document.addEventListener("DOMContentLoaded",initializeGeoUI);
+  // If this script is loaded after DOMContentLoaded (for local development), initialize immediately.
+  if(document.readyState!=="loading")initializeGeoUI();
+})();
 
 </script>
 </body>

@@ -46,6 +46,14 @@
   .company-seal{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#52664f,#1e2b21 65%,#111713);border:2px solid #d1b678;box-shadow:0 0 0 3px rgba(208,182,120,.18),0 0 22px rgba(215,188,126,.45);color:#f2e3bc;font:26px Georgia,serif;text-shadow:0 1px 5px #000}
   .table-tooltip{background:#18211a!important;border:1px solid #a88c56!important;color:#efe2c6!important;font:11px Georgia,serif!important;box-shadow:0 2px 8px #0008!important}
   @media(max-width:700px){.topbar{left:8px;right:8px;top:8px;padding:9px 11px}.journey-status{font-size:10px;max-width:43%}.info-panel{left:8px;bottom:8px}.toolbar{right:8px;bottom:8px}.card{padding:15px}}
+
+.table-music-panel{bottom:110px;left:18px;right:auto;width:min(300px,calc(100% - 36px))}
+.table-music-controls{display:flex;gap:7px;margin:8px 0;flex-wrap:wrap}
+.table-music-controls button{background:#2b352c;border:1px solid var(--gold);color:#f0e4cb;padding:7px 10px;font:12px Georgia,serif;cursor:pointer}
+.table-youtube-frame-wrap{position:relative;width:100%;min-height:132px;background:#080b09;border:1px solid var(--line);overflow:hidden}
+.table-youtube-frame-wrap iframe{display:block;width:100%;height:132px;border:0}
+#tableMusicPanel[hidden]{display:none}
+
 </style>
 </head>
 <body>
@@ -69,24 +77,37 @@
   <div class="map-tools">
     <button id="tableMapKeyButton" type="button" aria-expanded="false">Map Key &amp; Terrain</button>
     <button id="tableCompanyButton" type="button" aria-expanded="false">The Company</button>
+    <button id="tableJourneyDutiesButton" type="button" aria-expanded="false">Journey Duties</button>
+    <button id="tableMusicButton" type="button" aria-expanded="false">Music</button>
     <button id="tableProposeRouteButton" type="button">Propose a Journey</button>
   </div>
   <div class="route-hex-info" id="tableHexInfo" hidden></div>
   <section class="company-panel" id="tableCompanyPanel" hidden>
     <div class="panel-heading"><h3>The Silver Pilgrims</h3><button id="tableCloseCompanyButton" type="button">Close</button></div>
     <div class="company-grid" id="tableCompanyGrid"></div>
-    <div class="key-section">
-      <h4>Journey Duties</h4>
-      <div class="journey-role-board" id="tableJourneyRoleAssignments"><p class="key-note">Journey duties appear when the Loremaster prepares the Company.</p></div>
-    </div>
-    <div class="key-section">
-      <h4>How the Journey Uses These Duties</h4>
-      <p class="key-note"><strong>Why two kinds of role?</strong> The <strong>Guide</strong> handles navigation. Their DC 15 pathfinding check sets how many hexes the Company travels before the next event. It answers: <em>where along the route does the interruption happen?</em></p>
-      <p class="key-note"><strong>Scout / Look-out / Hunter</strong> are event duties. When the Company reaches an event, a separate d3 selects the duty: 1 Scout (Explore), 2 Look-out (Perception), 3 Hunter (Hunting). It answers: <em>whose expertise is relevant to this situation?</em> That hero makes the event ability check; the Guide is not checked again unless they also hold the selected duty.</p>
-      <p class="key-note"><strong>Sequence:</strong> Guide's pathfinding check → event duty d3 → Journey Event d20 → selected hero's ability check. The d3 chooses the specialist; the d20 determines what happens. A hero holding multiple duties normally takes −5 on their checks; a helper must have only the selected specialist duty.</p>
-      <p class="key-note"><strong>At the table:</strong> “Guide, how do you lead the Company through this stretch?” When an event appears: “Something interrupts the road. Let's see whose experience is most useful here.”</p>
-    </div>
     <p class="key-note">The travelling Company. Character statistics and private notes remain with the Loremaster.</p>
+  </section>
+  <section class="company-panel" id="tableJourneyDutiesPanel" hidden>
+    <div class="panel-heading"><h3>Journey Duties</h3><button id="tableCloseJourneyDutiesButton" type="button">Close</button></div>
+    <div class="journey-role-board" id="tableJourneyRoleAssignments"><p class="key-note">Journey duties appear when the Loremaster prepares the Company.</p></div>
+    <div class="key-section">
+      <h4>How the duties work</h4>
+      <p class="key-note"><strong>Guide:</strong> makes the pathfinding check. Its result determines how far the Company travels before the next Journey Event.</p>
+      <p class="key-note"><strong>Scout, Look-out, Hunter:</strong> one is selected by a separate d3 when an event occurs. That hero makes the ability check suited to the event: Explore, Perception, or Hunting.</p>
+      <p class="key-note"><strong>Sequence:</strong> Guide's pathfinding check → specialist d3 → Journey Event d20 → selected specialist's ability check. The Guide is not automatically checked twice.</p>
+    </div>
+    <p class="key-note" id="tableJourneyDutiesLockStatus">Assignments are set by the Loremaster before the Journey begins.</p>
+  </section>
+  <section class="company-panel table-music-panel" id="tableMusicPanel" hidden>
+    <div class="panel-heading"><h3>Road Music</h3><button id="tableCloseMusicButton" type="button">Close</button></div>
+    <strong id="tableMusicTitle">No regional music selected</strong>
+    <p class="key-note" id="tableMusicDescription">Realm music plays throughout a Realm. Event music temporarily takes priority during a Journey Event.</p>
+    <div class="table-music-controls">
+      <button id="tableEnableMusicButton" type="button">Enable Table Music</button>
+      <button id="tablePauseMusicButton" type="button" disabled>Pause</button>
+    </div>
+    <div class="table-youtube-frame-wrap"><iframe id="tableYouTubePlayer" title="Table music from YouTube" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+    <p class="key-note" id="tableMusicStatus">Choose Enable Table Music once at the start of the session. Browsers can block sound that starts without a player interaction.</p>
   </section>
   <section class="map-key" id="tableMapKeyPanel" hidden>
     <div class="panel-heading"><h3>Map Key &amp; Journey Guide</h3><button id="tableCloseMapKeyButton" type="button">Close</button></div>
@@ -287,7 +308,8 @@
     const terrain=String(record.eventTerrainLabel||"Open")+" · DC "+Number(record.eventDc||15)+(record.terrainManual?" · manual":"");
     const difficult=record.difficult?"Yes":"No";
     const peril=record.perilName?record.perilName+" ("+Number(record.perilRating||0)+" events)":"None";
-    return "Hex "+key+" · "+region+"\n"+land+" · "+terrain+"\nDifficult: "+difficult+" · Peril: "+peril;
+    const geography=String(record.geographyPath||"");
+    return "Hex "+key+(geography?" · "+geography:" · "+region)+"\n"+land+" · "+terrain+"\nDifficult: "+difficult+" · Peril: "+peril;
   }
   function renderHexGrid(grid){
     hexLayer.clearLayers();hexRecords.clear();selectedHexInfoKey="";document.getElementById("tableHexInfo").hidden=true;
@@ -478,6 +500,83 @@
     });
     overlay.hidden=false;
   }
+  let tableMusicEnabled = false;
+  let tableMusicCurrentKey = "";
+  let tableMusicCue = null;
+  function parseYouTubeCue(url) {
+    try {
+      const parsed = new URL(String(url || ""));
+      const host = parsed.hostname.toLowerCase();
+      const isShort = host === "youtu.be";
+      const isYouTube = host === "youtube.com" || host.endsWith(".youtube.com");
+      const isNoCookie = host === "youtube-nocookie.com" || host.endsWith(".youtube-nocookie.com");
+      let videoId = "", playlistId = parsed.searchParams.get("list") || "";
+      if (isShort) videoId = parsed.pathname.split("/").filter(Boolean)[0] || "";
+      else if (isYouTube || isNoCookie) {
+        if (parsed.pathname === "/watch") videoId = parsed.searchParams.get("v") || "";
+        else if (parsed.pathname.startsWith("/embed/")) videoId = parsed.pathname.split("/")[2] || "";
+        else if (parsed.pathname.startsWith("/playlist")) playlistId = playlistId || parsed.searchParams.get("list") || "";
+      } else return null;
+      if (!videoId && !playlistId) return null;
+      return {videoId:videoId,playlistId:playlistId};
+    } catch (_) { return null; }
+  }
+  function tableMusicEmbedUrl(url, autoplay) {
+    const cue = parseYouTubeCue(url); if (!cue) return "";
+    const parts=[];
+    if (autoplay) parts.push("autoplay=1");
+    parts.push("controls=1","rel=0","modestbranding=1","playsinline=1","enablejsapi=1","origin="+encodeURIComponent(window.location.origin));
+    if (cue.playlistId) { parts.push("listType=playlist","list="+encodeURIComponent(cue.playlistId)); if (cue.videoId) parts.push("start=0"); }
+    const target=cue.videoId?"https://www.youtube.com/embed/"+encodeURIComponent(cue.videoId):"https://www.youtube.com/embed/videoseries";
+    return target+"?"+parts.join("&");
+  }
+  function applyTableMusic(soundtrack) {
+    const eventCue=soundtrack&&soundtrack.event&&soundtrack.event.url?soundtrack.event:null;
+    const realmCue=soundtrack&&soundtrack.realm&&soundtrack.realm.musicUrl?{key:"realm:"+soundtrack.realm.name+":"+soundtrack.realm.musicUrl,title:soundtrack.realm.musicTitle||soundtrack.realm.name,url:soundtrack.realm.musicUrl,kind:"realm"}:null;
+    const cue=eventCue||realmCue;
+    const panel=document.getElementById("tableMusicPanel");
+    if (!cue) {
+      if (tableMusicCurrentKey) {
+        tableMusicCurrentKey="";tableMusicCue=null;
+        const frame=document.getElementById("tableYouTubePlayer");frame.removeAttribute("src");
+        document.getElementById("tableMusicTitle").textContent="No music assigned to this area";
+        document.getElementById("tableMusicDescription").textContent="Add a YouTube cue to the Realm or the specific Journey Event in the Lorekeeper's Workshop.";
+      }
+      return;
+    }
+    if (cue.key===tableMusicCurrentKey) return;
+    tableMusicCurrentKey=cue.key||cue.url;tableMusicCue=cue;
+    document.getElementById("tableMusicTitle").textContent=cue.title||"Middle-earth ambience";
+    document.getElementById("tableMusicDescription").textContent=cue.kind==="event"?"Event music · temporarily replaces the Realm theme until this scene ends.":"Realm music · the default theme for "+(cue.realmName||"this Realm")+".";
+    document.getElementById("tableMusicStatus").textContent=tableMusicEnabled?"Changing the music cue…":"Music cue ready. Enable Table Music once to allow playback.";
+    // The panel appears when a new Realm or event cue arrives. Playback still requires the player's first interaction.
+    panel.hidden=false;document.getElementById("tableMusicButton").setAttribute("aria-expanded","true");
+    if (tableMusicEnabled) {
+      const frame=document.getElementById("tableYouTubePlayer");const src=tableMusicEmbedUrl(cue.url,true);
+      if(src)frame.src=src;
+      document.getElementById("tablePauseMusicButton").disabled=false;
+      document.getElementById("tableMusicStatus").textContent="Loading the new cue. YouTube or the browser may still require a playback interaction.";
+    } else {
+      document.getElementById("tableYouTubePlayer").removeAttribute("src");
+    }
+  }
+  function enableTableMusic() {
+    tableMusicEnabled=true;
+    if (!tableMusicCue) {
+      document.getElementById("tableMusicStatus").textContent="No Realm or event music is configured for the Company's current location.";
+      return;
+    }
+    const src=tableMusicEmbedUrl(tableMusicCue.url,true);
+    if (!src) {document.getElementById("tableMusicStatus").textContent="This YouTube URL could not be read. Use a video or playlist URL.";return;}
+    document.getElementById("tableYouTubePlayer").src=src;
+    document.getElementById("tablePauseMusicButton").disabled=false;
+    document.getElementById("tableMusicStatus").textContent="Playback requested. Use the YouTube player controls if the browser blocks autoplay.";
+  }
+  function pauseTableMusic() {
+    const frame=document.getElementById("tableYouTubePlayer");
+    if(frame.contentWindow)frame.contentWindow.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}),"https://www.youtube.com");
+    document.getElementById("tableMusicStatus").textContent="Pause requested. Use the embedded player to resume.";
+  }
   let hasReceivedLorekeeperState = false;
   let renderInProgress = false;
   async function renderPayload(payload){
@@ -499,6 +598,9 @@
       if(proposalButton)proposalButton.disabled=!(payload.companyPosition&&payload.companyPosition.hexKey&&payload.grid&&Array.isArray(payload.grid.hexes)&&payload.grid.hexes.length);
       renderJourney(payload.journey,payload.companyPosition);
       renderJourneyRoles(payload.journey&&payload.journey.roles);
+      const dutyLock=document.getElementById("tableJourneyDutiesLockStatus");
+      if(dutyLock)dutyLock.textContent=payload.journey&&payload.journey.rolesLocked?"Assignments locked for the current Journey. The Loremaster can change them before the next Journey begins.":"The Loremaster's saved duty assignments are shown here. They are locked when a Journey begins.";
+      applyTableMusic(payload.soundtrack);
       renderScene(payload.journey);
       renderFatigue(payload.journey);
       lastRenderedPayload=signature;
@@ -559,8 +661,14 @@
   });
   document.getElementById("tableMapKeyButton").addEventListener("click",function(){const panel=document.getElementById("tableMapKeyPanel");panel.hidden=!panel.hidden;this.setAttribute("aria-expanded",String(!panel.hidden));});
   document.getElementById("tableCloseMapKeyButton").addEventListener("click",function(){document.getElementById("tableMapKeyPanel").hidden=true;document.getElementById("tableMapKeyButton").setAttribute("aria-expanded","false");});
-  document.getElementById("tableCompanyButton").addEventListener("click",function(){const panel=document.getElementById("tableCompanyPanel");panel.hidden=!panel.hidden;this.setAttribute("aria-expanded",String(!panel.hidden));});
+  document.getElementById("tableCompanyButton").addEventListener("click",function(){const panel=document.getElementById("tableCompanyPanel");panel.hidden=!panel.hidden;this.setAttribute("aria-expanded",String(!panel.hidden));document.getElementById("tableJourneyDutiesPanel").hidden=true;document.getElementById("tableJourneyDutiesButton").setAttribute("aria-expanded","false");document.getElementById("tableMusicPanel").hidden=true;document.getElementById("tableMusicButton").setAttribute("aria-expanded","false");});
   document.getElementById("tableCloseCompanyButton").addEventListener("click",function(){document.getElementById("tableCompanyPanel").hidden=true;document.getElementById("tableCompanyButton").setAttribute("aria-expanded","false");});
+  document.getElementById("tableJourneyDutiesButton").addEventListener("click",function(){const panel=document.getElementById("tableJourneyDutiesPanel");panel.hidden=!panel.hidden;this.setAttribute("aria-expanded",String(!panel.hidden));document.getElementById("tableCompanyPanel").hidden=true;document.getElementById("tableCompanyButton").setAttribute("aria-expanded","false");document.getElementById("tableMusicPanel").hidden=true;document.getElementById("tableMusicButton").setAttribute("aria-expanded","false");});
+  document.getElementById("tableCloseJourneyDutiesButton").addEventListener("click",function(){document.getElementById("tableJourneyDutiesPanel").hidden=true;document.getElementById("tableJourneyDutiesButton").setAttribute("aria-expanded","false");});
+  document.getElementById("tableMusicButton").addEventListener("click",function(){const panel=document.getElementById("tableMusicPanel");panel.hidden=!panel.hidden;this.setAttribute("aria-expanded",String(!panel.hidden));document.getElementById("tableCompanyPanel").hidden=true;document.getElementById("tableCompanyButton").setAttribute("aria-expanded","false");document.getElementById("tableJourneyDutiesPanel").hidden=true;document.getElementById("tableJourneyDutiesButton").setAttribute("aria-expanded","false");});
+  document.getElementById("tableCloseMusicButton").addEventListener("click",function(){document.getElementById("tableMusicPanel").hidden=true;document.getElementById("tableMusicButton").setAttribute("aria-expanded","false");});
+  document.getElementById("tableEnableMusicButton").addEventListener("click",enableTableMusic);
+  document.getElementById("tablePauseMusicButton").addEventListener("click",pauseTableMusic);
   document.getElementById("tableShowLandOverlay").addEventListener("change",function(){showLandOverlay=this.checked;if(this.checked){showEventTerrain=false;showDifficultOverlay=false;document.getElementById("tableShowEventTerrain").checked=false;document.getElementById("tableShowDifficultGround").checked=false;}setTerrainOverlay();});
   document.getElementById("tableShowEventTerrain").addEventListener("change",function(){showEventTerrain=this.checked;if(this.checked){showLandOverlay=false;showDifficultOverlay=false;document.getElementById("tableShowLandOverlay").checked=false;document.getElementById("tableShowDifficultGround").checked=false;}setTerrainOverlay();});
   document.getElementById("tableShowDifficultGround").addEventListener("change",function(){showDifficultOverlay=this.checked;if(this.checked){showLandOverlay=false;showEventTerrain=false;document.getElementById("tableShowLandOverlay").checked=false;document.getElementById("tableShowEventTerrain").checked=false;}setTerrainOverlay();});
