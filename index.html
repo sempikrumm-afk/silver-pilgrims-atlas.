@@ -229,6 +229,63 @@
     .journey-peril-area-status { margin-top:7px; color:#d5bd89; font-size:11px; white-space:pre-line; }
     .journey-peril-area-swatch { display:inline-block; width:11px; height:11px; border:1px solid rgba(255,255,255,.65); margin-right:6px; vertical-align:-1px; }
 
+    .journey-engine-section {
+      margin-top: 12px;
+      border-top: 1px solid rgba(157,132,82,.55);
+      padding-top: 10px;
+    }
+    .journey-engine-section > summary {
+      cursor: pointer;
+      color: #e7d5ad;
+      font: bold 13px Georgia,serif;
+      padding: 5px 0;
+    }
+    .journey-engine-card {
+      margin-top: 9px;
+      padding: 9px;
+      border: 1px solid rgba(157,132,82,.45);
+      background: rgba(0,0,0,.14);
+    }
+    .journey-engine-card h3 {
+      margin: 0 0 7px;
+      color: #c9aa69;
+      font: normal 10px Georgia,serif;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+    .journey-engine-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+    .journey-engine-grid .wide { grid-column:1 / -1; }
+    .journey-engine-button { width:100%; margin-top:7px; padding:7px 8px; font-size:11px; text-align:center; }
+    .journey-engine-button:disabled { opacity:.45; cursor:not-allowed; }
+    .journey-engine-status { margin-top:7px; padding:7px; color:#d8c99f; background:rgba(109,91,54,.18); border-left:2px solid #9b8250; font-size:11px; white-space:pre-line; }
+    .journey-engine-status.is-warning { color:#edc3a5; border-left-color:#b65d43; }
+    .journey-character-row { margin:7px 0; padding:8px; border:1px solid rgba(157,132,82,.35); background:rgba(0,0,0,.12); }
+    .journey-character-heading { display:flex; justify-content:space-between; align-items:center; color:#dfd0b2; font-size:11px; }
+    .journey-remove-character { padding:4px 6px; font-size:10px; }
+    .journey-character-stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:5px; }
+    .journey-character-stat-grid label { display:block; color:#bdb39f; font-size:10px; }
+    .journey-character-stat-grid .journey-field { margin-top:3px; }
+    .journey-role-group { margin-top:8px; padding-top:6px; border-top:1px solid rgba(157,132,82,.25); }
+    .journey-role-title { color:#d1bd91; font-size:11px; font-weight:bold; margin-bottom:4px; }
+    .journey-role-choice { display:flex; gap:6px; align-items:center; padding:3px 0; color:#ded4bf; font-size:11px; }
+    .journey-role-choice input { accent-color:#c4a66b; }
+    .journey-muted-note { color:#aaa18f; font-size:10px; margin-top:5px; white-space:pre-line; }
+    .journey-engine-progress { margin:7px 0; padding:8px; background:rgba(0,0,0,.22); border:1px solid rgba(157,132,82,.35); color:#e2d4b8; font-size:11px; line-height:1.5; }
+    .journey-engine-kpi { display:flex; justify-content:space-between; gap:8px; margin:2px 0; }
+    .journey-event-panel { margin-top:9px; padding:9px; border:1px solid #9b8250; background:rgba(68,54,34,.28); }
+    .journey-event-panel[hidden], .journey-save-panel[hidden] { display:none; }
+    .journey-save-panel { margin-top:8px; padding:8px; border:1px solid rgba(157,132,82,.55); }
+    .journey-save-row { margin:6px 0; padding:7px; background:rgba(0,0,0,.16); border:1px solid rgba(157,132,82,.3); }
+    .journey-save-row > strong { display:block; color:#e5d5b3; font-size:11px; margin-bottom:4px; }
+    .journey-save-row label { color:#bdb39f; font-size:10px; }
+    .journey-log-entry { margin:5px 0; padding:6px; background:rgba(0,0,0,.14); border-left:2px solid #8d784d; color:#cfc4ae; font-size:10px; white-space:pre-line; }
+    .journey-engine-inline { display:flex; align-items:center; gap:6px; color:#cfc4ae; font-size:11px; margin-top:6px; }
+    .journey-engine-inline input { accent-color:#c4a66b; }
+    @media (max-width:650px) {
+      #journeyPanel { width: min(340px, calc(100% - 20px)); }
+      .journey-character-stat-grid { grid-template-columns:1fr 1fr; }
+    }
+
     #mapShell {
       position: relative;
       height: calc(100vh - 92px);
@@ -561,6 +618,125 @@
       </div>
       <p class="journey-small-note">Peril ratings are the number of Journey Events the Company must resolve before leaving that area. Changes save in this browser. Export a backup before changing devices or clearing browser data.</p>
     </div>
+    <details id="journeyEngineSection" class="journey-engine-section">
+      <summary>Journey Engine — Book Rules</summary>
+      <p class="journey-small-note">Use the official Journey sequence. Enter physical dice results; the website applies the mapped hex data, modifiers, event outcomes, Peril requirements, travel days, and fatigue calculations. Current route plotting covers land hexes.</p>
+
+      <div class="journey-engine-card">
+        <h3>1. Set the Journey Path</h3>
+        <label class="journey-field-label" for="journeyOriginSelect">Starting location</label>
+        <select id="journeyOriginSelect" class="journey-field"><option value="">Choose a location</option></select>
+        <label class="journey-field-label" for="journeyDestinationSelect">Destination</label>
+        <select id="journeyDestinationSelect" class="journey-field"><option value="">Choose a location</option></select>
+        <div class="journey-engine-kpi"><span>Route length</span><strong id="journeyRouteCount">No route yet</strong></div>
+        <div class="journey-engine-grid">
+          <button id="journeyStartRouteButton" class="journey-engine-button" type="button">Draw route on map</button>
+          <button id="journeyConfirmRouteButton" class="journey-engine-button" type="button" disabled>Confirm route</button>
+          <button id="journeyClearRouteButton" class="journey-engine-button wide" type="button" disabled>Clear / reset route</button>
+        </div>
+        <div id="journeyRouteStatus" class="journey-engine-status">Choose an origin and destination, then draw the route on the map.</div>
+        <p class="journey-muted-note">After starting route drawing, click adjacent hexes in travel order. The starting hex is not counted. A journey over 20 hexes must be divided into separate legs.</p>
+      </div>
+
+      <div class="journey-engine-card">
+        <h3>2. Company and Journey Roles</h3>
+        <div id="journeyCharacterRows"></div>
+        <button id="addJourneyCharacterButton" class="journey-engine-button" type="button">Add Player-hero</button>
+        <div class="journey-classification-title" style="margin-top:11px">Assign all four roles</div>
+        <div id="journeyRoleAssignments"></div>
+        <p class="journey-muted-note">All four roles must be covered. The Guide is unique. Heroes may take multiple roles, but take a −5 penalty to applicable checks and cannot help companions assigned to the same role if they are covering other roles.</p>
+        <label class="journey-field-label" for="journeySeason">Season</label>
+        <select id="journeySeason" class="journey-field">
+          <option value="spring">Spring</option><option value="summer">Summer</option>
+          <option value="autumn">Autumn</option><option value="winter">Winter</option>
+        </select>
+        <label class="journey-field-label" for="journeyCompanySpeed">Company travel speed (feet)</label>
+        <input id="journeyCompanySpeed" class="journey-field" type="number" min="5" max="120" step="5" value="30">
+        <p class="journey-muted-note">Enter the movement speed that determines the Company's group pace, normally the slowest applicable speed among the travelling heroes.</p>
+        <label class="journey-field-label" for="journeyPathfindingMethod">Guide's pathfinding check</label>
+        <select id="journeyPathfindingMethod" class="journey-field">
+          <option value="cartographer" selected>Cartographer's tools (map carried)</option>
+          <option value="travel">Wisdom (Travel)</option>
+          <option value="navigator" disabled>Navigator's tools (sea routes not mapped yet)</option>
+        </select>
+        <label class="journey-field-label" for="journeyForcedMarchDaysPlan">Planned forced-march days</label>
+        <input id="journeyForcedMarchDaysPlan" class="journey-field" type="number" min="0" max="100" step="1" value="0">
+        <p class="journey-muted-note">Travel pace uses the Company's chosen speed. Difficult-ground hexes count as half speed and cannot be crossed on horseback. Each forced-march day doubles travel pace and requires DC 15 Constitution fatigue saves for every Player-hero. Sea-route hexes and navigator's tools are not yet supported by this land-map planner.</p>
+        <button id="journeyBeginButton" class="journey-engine-button" type="button" disabled>Begin Journey</button>
+        <div id="journeyEngineStatus" class="journey-engine-status">Confirm a route, add the Company, and assign all four roles.</div>
+      </div>
+
+      <div id="journeyActiveControls" hidden>
+        <div class="journey-engine-card">
+          <h3>Journey in Progress</h3>
+          <div id="journeyProgressText" class="journey-engine-progress">No active journey.</div>
+          <div class="journey-engine-kpi"><span>Journey Events resolved</span><strong id="journeyEventCount">0</strong></div>
+          <div class="journey-engine-kpi"><span>Current fatigue DC</span><strong id="journeyFatigueDCReadout">10</strong></div>
+          <div id="journeyPathfindingControls">
+            <label class="journey-field-label" for="journeyPathfindingTotal">Guide's final check total (before any −5 multiple-role penalty)</label>
+            <input id="journeyPathfindingTotal" class="journey-field" type="number" min="1" max="50" step="1" placeholder="Enter total result">
+            <p class="journey-muted-note">DC 15. A multiple-role Guide takes −5. The Guide may use cartographer's tools when carrying the itinerary map, or navigator's tools for a sea journey.</p>
+            <button id="journeyPathfindingButton" class="journey-engine-button" type="button">Resolve Pathfinding Check</button>
+          </div>
+          <div id="journeyForcedMarchSummary" class="journey-muted-note"></div>
+          <button id="journeyRecordForcedMarchButton" class="journey-engine-button" type="button" hidden>Record next forced-march day's saves</button>
+          <div id="journeyForcedMarchPanel" class="journey-save-panel" hidden>
+            <strong>Forced March — DC 15 Constitution fatigue saves</strong>
+            <p class="journey-muted-note">Enter each Player-hero's final Constitution save total, including their CON modifier. Mount bonuses do not apply to these daily forced-march saves.</p>
+            <div id="journeyForcedMarchRows"></div>
+            <button id="applyJourneyForcedMarchButton" class="journey-engine-button" type="button">Apply daily saves</button>
+          </div>
+          <button id="journeyEndEarlyButton" class="journey-engine-button" type="button" hidden>End Journey here (Loremaster decision)</button>
+        </div>
+
+        <div id="journeyEventPanel" class="journey-event-panel" hidden>
+          <h3>Resolve Journey Event</h3>
+          <p id="journeyEventLocationText" class="journey-small-note"></p>
+          <label class="journey-field-label" for="journeyEventTargetDie">Stage 1 — Target roll (d3)</label>
+          <select id="journeyEventTargetDie" class="journey-field"><option value="1">1 — Scouts (Wisdom / Explore)</option><option value="2">2 — Look-outs (Wisdom / Perception)</option><option value="3">3 — Hunters (Wisdom / Hunting)</option></select>
+          <div id="journeyEventTargetRoleText" class="journey-muted-note"></div>
+          <label class="journey-field-label" for="journeyEventTargetCharacter">Player-hero making the check</label>
+          <select id="journeyEventTargetCharacter" class="journey-field"><option value="">Choose target</option></select>
+          <label class="journey-field-label" for="journeyEventHelperCharacter">Companion helping (optional)</label>
+          <select id="journeyEventHelperCharacter" class="journey-field"><option value="">No helper</option></select>
+          <label class="journey-field-label" for="journeyEventD20A">Stage 2 — Journey Event d20, first die</label>
+          <input id="journeyEventD20A" class="journey-field" type="number" min="1" max="20" placeholder="1–20">
+          <label class="journey-field-label" for="journeyEventD20B">Journey Event d20, second die (advantage/disadvantage only)</label>
+          <input id="journeyEventD20B" class="journey-field" type="number" min="1" max="20" placeholder="Enter when required">
+          <label class="journey-field-label" for="journeyEventCheckD20A">Stage 3 — Ability check d20, first die</label>
+          <input id="journeyEventCheckD20A" class="journey-field" type="number" min="1" max="20" placeholder="1–20">
+          <label class="journey-field-label" for="journeyEventCheckD20B">Ability check d20, second die (if needed)</label>
+          <input id="journeyEventCheckD20B" class="journey-field" type="number" min="1" max="20" placeholder="Enter when required">
+          <label class="journey-field-label" for="journeyEventCheckBonus">Ability check bonus (ability + proficiency etc.)</label>
+          <input id="journeyEventCheckBonus" class="journey-field" type="number" min="-20" max="30" step="1" value="0">
+          <div id="journeyEventCheckModeText" class="journey-muted-note"></div>
+          <button id="resolveJourneyEventButton" class="journey-engine-button" type="button">Resolve Event Roll and Ability Check</button>
+          <div id="journeyEventResolutionStatus" class="journey-engine-status"></div>
+          <div id="journeyEventSavePanel" class="journey-save-panel" hidden>
+            <strong id="journeyEventSaveHeading">Additional saving throws</strong>
+            <p id="journeyEventSaveNote" class="journey-muted-note"></p>
+            <div id="journeyEventSaveRows"></div>
+            <button id="applyJourneyEventSavesButton" class="journey-engine-button" type="button">Apply saving throws and finish event</button>
+          </div>
+        </div>
+
+        <div id="journeyFatiguePanel" class="journey-save-panel" hidden>
+          <h3>End-of-Journey Fatigue Saves</h3>
+          <p class="journey-muted-note">Each Player-hero makes a DC <span id="journeyFatigueDCInline">10</span> Constitution save. Enter the raw d20 result; the site adds the character's CON modifier and any qualifying mount bonus.</p>
+          <div id="journeyFatigueRows"></div>
+          <button id="applyJourneyFatigueButton" class="journey-engine-button" type="button">Apply fatigue saves and complete Journey</button>
+        </div>
+        <button id="journeyBeginFatigueButton" class="journey-engine-button" type="button" hidden>Resolve end-of-journey fatigue</button>
+        <button id="journeyStartNewButton" class="journey-engine-button" type="button" hidden>Start a new Journey</button>
+      </div>
+
+      <div class="journey-engine-card">
+        <h3>Journey Log</h3>
+        <div id="journeyLogList"></div>
+        <button id="exportJourneyLogButton" class="journey-engine-button" type="button">Export Journey Log</button>
+      </div>
+    </details>
+
     <div id="journeyClassificationLegend" class="journey-classification-legend" hidden>
       <div class="journey-classification-title">Provisional map classification</div>
       <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#b65d43"></span>Dark Lands</span><span id="countDark" class="journey-classification-count">—</span></div>
@@ -2034,7 +2210,14 @@ function saveJourneyManualOverrides() {
 }
 function setJourneyBrush(brush) {
   journeyActiveBrush = brush;
-  document.getElementById("perilEditorButton").addEventListener("click", function () {
+  document.querySelectorAll("[data-land-brush]").forEach(function (button) {
+    button.setAttribute("aria-pressed", String(button.dataset.landBrush === brush));
+  });
+  const labels = { dark: "Dark Lands", border: "Border Lands", wild: "Wild Lands", impassable: "Impassable", auto: "Restore automatic classification", inspect: "Inspect (no painting)" };
+  document.getElementById("journeyBrushStatus").textContent = "Tool: " + labels[brush];
+}
+
+document.getElementById("perilEditorButton").addEventListener("click", function () {
   if (!journeyModeActive || activeMapId !== "world") return;
   journeyPerilPreviewActive = !journeyPerilPreviewActive;
   if (journeyPerilPreviewActive) {
@@ -2135,19 +2318,12 @@ document.getElementById("exportPerilAreasButton").addEventListener("click", func
   link.href = url;
   link.download = "silver-pilgrims-peril-areas.json";
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
 });
 
 document.querySelectorAll("[data-peril-brush]").forEach(function (button) {
   button.addEventListener("click", function () { setJourneyPerilBrush(button.dataset.perilBrush); });
 });
-
-document.querySelectorAll("[data-land-brush]").forEach(function (button) {
-    button.setAttribute("aria-pressed", String(button.dataset.landBrush === brush));
-  });
-  const labels = { dark: "Dark Lands", border: "Border Lands", wild: "Wild Lands", impassable: "Impassable", auto: "Restore automatic classification", inspect: "Inspect (no painting)" };
-  document.getElementById("journeyBrushStatus").textContent = "Tool: " + labels[brush];
-}
 
 function applyJourneyManualOverride(record) {
   const key = record.q + "," + record.r;
@@ -2304,6 +2480,7 @@ function setJourneyMode(enabled) {
 
   if (!journeyModeActive) {
     journeyOverlayLayer.clearLayers();
+    if (journeyRouteLayer) journeyRouteLayer.clearLayers();
     selectedJourneyHexLayer = null;
     journeyHexCount = 0;
     landClassificationPreviewActive = false;
@@ -2618,6 +2795,7 @@ function drawJourneyHexGrid() {
   });
   updateJourneyClassificationLegend();
   updateJourneyTerrainCounts(records);
+  if (journeyEngineState && journeyEngineState.pendingEvent) updatePendingJourneyEventLocationText();
   if (journeyPerilPreviewActive) updateJourneyPerilEditor();
 
   // Second pass: draw clickable hexes using the smoothed land and terrain data.
@@ -2685,6 +2863,10 @@ function drawJourneyHexGrid() {
     hexLayer.on("click", function (event) {
       L.DomEvent.stopPropagation(event.originalEvent);
       const hexKey = q + "," + r;
+      if (journeyEngineState && journeyEngineState.routePlanning) {
+        handleJourneyRouteHexClick(hexKey);
+        return;
+      }
       if (journeyPerilPreviewActive && journeyPerilBrush !== "inspect") {
         const activeArea = getActiveJourneyPerilArea();
         if (!activeArea) {
@@ -2817,6 +2999,7 @@ function drawJourneyHexGrid() {
   journeyOverlayLayer.bringToFront();
   document.getElementById("journeyGridStatusText").textContent =
     journeyHexCount.toLocaleString() + " interactive land hexes detected";
+  renderJourneyRoute();
 }
 
 
@@ -2851,6 +3034,7 @@ function showMap(mapId) {
   markerLayer.clearLayers();
   lineLayer.clearLayers();
   journeyOverlayLayer.clearLayers();
+  if (journeyRouteLayer) journeyRouteLayer.clearLayers();
   selectedJourneyHexLayer = null;
   activeLandSampler = null;
 
@@ -2956,6 +3140,8 @@ function showMap(mapId) {
     // draw the calibrated interactive grid now.
     if (journeyModeActive && mapId === "world") {
       drawJourneyHexGrid();
+    } else if (journeyEngineState && journeyEngineState.route.length) {
+      renderJourneyRoute();
     }
 
   };
@@ -3121,7 +3307,1280 @@ document.getElementById("clearLandEdits").addEventListener("click", function () 
 });
 
 // ==================================================
-// 8. START THE ATLAS
+// JOURNEY ENGINE — RULES FROM THE LORD OF THE RINGS ROLEPLAYING
+// ==================================================
+
+const JOURNEY_ENGINE_STORAGE_KEY = "silverPilgrimsJourneyEngineV1";
+const JOURNEY_ROLE_LABELS = {
+  guide: "Guide",
+  hunter: "Hunter",
+  lookout: "Look-out",
+  scout: "Scout"
+};
+const JOURNEY_EVENT_TARGETS = {
+  1: { role: "scout", ability: "Wisdom (Explore)" },
+  2: { role: "lookout", ability: "Wisdom (Perception)" },
+  3: { role: "hunter", ability: "Wisdom (Hunting)" }
+};
+const JOURNEY_EVENT_TABLE = [
+  { min: 1, max: 2, id: "terrible-misfortune", name: "Terrible Misfortune" },
+  { min: 3, max: 4, id: "despair", name: "Despair" },
+  { min: 5, max: 6, id: "ill-choices", name: "Ill Choices" },
+  { min: 7, max: 14, id: "mishap", name: "Mishap" },
+  { min: 15, max: 17, id: "short-cut", name: "Short Cut" },
+  { min: 18, max: 19, id: "chance-meeting", name: "Chance-meeting" },
+  { min: 20, max: 20, id: "joyful-sight", name: "Joyful Sight" }
+];
+
+function defaultJourneyEngineState() {
+  return {
+    characters: [],
+    roles: { guide: "", hunter: [], lookout: [], scout: [] },
+    route: [],
+    routeOriginName: "",
+    routeDestinationName: "",
+    routeOriginHex: "",
+    routeDestinationHex: "",
+    routePlanning: false,
+    routeConfirmed: false,
+    active: false,
+    arrived: false,
+    season: "spring",
+    companySpeed: 30,
+    pathfindingMethod: "travel",
+    plannedForcedMarchDays: 0,
+    forcedMarchDaysRecorded: 0,
+    forcedMarchExhaustion: {},
+    currentIndex: 0,
+    currentEventHexIndex: null,
+    perilEncounter: null,
+    pendingEvent: null,
+    pendingOutcome: null,
+    fatigueDC: 10,
+    journeyDays: 0,
+    baseJourneyDays: 0,
+    travelEffort: 0,
+    events: [],
+    log: [],
+    characterEffects: {},
+    fatigueResults: null,
+    startedAt: null,
+    endedAt: null
+  };
+}
+
+function loadJourneyEngineState() {
+  const fallback = defaultJourneyEngineState();
+  try {
+    const raw = localStorage.getItem(JOURNEY_ENGINE_STORAGE_KEY);
+    if (!raw) return fallback;
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== "object") return fallback;
+    return { ...fallback, ...saved,
+      roles: { ...fallback.roles, ...(saved.roles || {}) },
+      characters: Array.isArray(saved.characters) ? saved.characters : [],
+      route: Array.isArray(saved.route) ? saved.route : [],
+      events: Array.isArray(saved.events) ? saved.events : [],
+      log: Array.isArray(saved.log) ? saved.log : [],
+      characterEffects: saved.characterEffects && typeof saved.characterEffects === "object" ? saved.characterEffects : {},
+      forcedMarchExhaustion: saved.forcedMarchExhaustion && typeof saved.forcedMarchExhaustion === "object" ? saved.forcedMarchExhaustion : {}
+    };
+  } catch (error) {
+    console.warn("Could not restore the saved Journey Engine session.", error);
+    return fallback;
+  }
+}
+
+let journeyEngineState = loadJourneyEngineState();
+let journeyRouteLayer = L.featureGroup().addTo(map);
+let journeySaveRowsContext = null;
+
+function saveJourneyEngineState() {
+  try {
+    localStorage.setItem(JOURNEY_ENGINE_STORAGE_KEY, JSON.stringify(journeyEngineState));
+  } catch (error) {
+    console.warn("Could not save Journey Engine progress in this browser.", error);
+    showJourneyEngineStatus("Browser storage is full or unavailable. Export your Journey Log as a backup.", true);
+  }
+}
+
+function journeyHtmlEscape(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, function (character) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+  });
+}
+
+function showJourneyEngineStatus(message, warning) {
+  const element = document.getElementById("journeyEngineStatus");
+  if (!element) return;
+  element.textContent = message;
+  element.classList.toggle("is-warning", Boolean(warning));
+}
+
+function getJourneyCharacter(characterId) {
+  return journeyEngineState.characters.find(function (character) { return character.id === characterId; }) || null;
+}
+
+function getJourneyRoles() {
+  const guideInput = document.querySelector('input[name="journeyGuideCharacter"]:checked');
+  const roles = {
+    guide: guideInput ? guideInput.value : "",
+    hunter: [],
+    lookout: [],
+    scout: []
+  };
+  ["hunter", "lookout", "scout"].forEach(function (role) {
+    document.querySelectorAll('[data-journey-role="' + role + '"]:checked').forEach(function (input) {
+      roles[role].push(input.value);
+    });
+  });
+  journeyEngineState.roles = roles;
+  return roles;
+}
+
+function getCharacterRoleList(characterId, roles) {
+  const currentRoles = roles || journeyEngineState.roles;
+  return ["guide", "hunter", "lookout", "scout"].filter(function (role) {
+    if (role === "guide") return currentRoles.guide === characterId;
+    return Array.isArray(currentRoles[role]) && currentRoles[role].includes(characterId);
+  });
+}
+
+function getMultipleRolePenalty(characterId, roles) {
+  const character = getJourneyCharacter(characterId);
+  return getCharacterRoleList(characterId, roles).length > 1 && !(character && character.waiveRolePenalty) ? -5 : 0;
+}
+
+function renderJourneyCharacterRoster() {
+  const container = document.getElementById("journeyCharacterRows");
+  if (!container) return;
+  container.replaceChildren();
+  journeyEngineState.characters.forEach(function (character) {
+    const row = document.createElement("div");
+    row.className = "journey-character-row";
+    row.dataset.characterId = character.id;
+    row.innerHTML = `
+      <div class="journey-character-heading">
+        <strong>Player-hero</strong>
+        <button type="button" class="journey-remove-character" data-remove-character="${journeyHtmlEscape(character.id)}" aria-label="Remove character">Remove</button>
+      </div>
+      <label class="journey-field-label">Character name</label>
+      <input class="journey-field" data-character-field="name" value="${journeyHtmlEscape(character.name || "")}" maxlength="60" placeholder="Character name">
+      <div class="journey-character-stat-grid">
+        <label>Walking speed (ft)<input class="journey-field" data-character-field="speed" type="number" min="5" max="120" step="5" value="${Number(character.speed == null ? 30 : character.speed)}"></label>
+        <label>CON modifier<input class="journey-field" data-character-field="conMod" type="number" min="-5" max="15" step="1" value="${Number(character.conMod || 0)}"></label>
+        <label>Passive Perception<input class="journey-field" data-character-field="passivePerception" type="number" min="1" max="40" step="1" value="${Number(character.passivePerception == null ? 10 : character.passivePerception)}"></label>
+        <label>Mount CON modifier<input class="journey-field" data-character-field="mountConMod" type="number" min="-5" max="15" step="1" value="${Number(character.mountConMod || 0)}"></label>
+        <label>Days mounted<input class="journey-field" data-character-field="daysMounted" type="number" min="0" max="999" step="1" value="${Number(character.daysMounted || 0)}"></label>
+        <label>Maximum HP<input class="journey-field" data-character-field="maxHp" type="number" min="1" max="999" step="1" value="${character.maxHp == null ? "" : Number(character.maxHp)}" placeholder="Optional"></label>
+      </div>
+      <label class="journey-role-choice"><input type="checkbox" data-character-field="waiveRolePenalty" ${character.waiveRolePenalty ? "checked" : ""}> A feature waives the multiple-role −5 penalty</label>`;
+    container.appendChild(row);
+  });
+  renderJourneyRoleAssignments();
+  const locked = Boolean(journeyEngineState.active || journeyEngineState.arrived);
+  container.querySelectorAll("input, button").forEach(function (control) { control.disabled = locked; });
+  document.getElementById("addJourneyCharacterButton").disabled = locked;
+}
+
+function renderJourneyRoleAssignments() {
+  const container = document.getElementById("journeyRoleAssignments");
+  if (!container) return;
+  const previous = journeyEngineState.roles || { guide: "", hunter: [], lookout: [], scout: [] };
+  container.replaceChildren();
+  const roles = [
+    { id: "guide", label: "Guide", type: "radio", note: "Exactly one Guide." },
+    { id: "hunter", label: "Hunter", type: "checkbox", note: "One or more heroes." },
+    { id: "lookout", label: "Look-out", type: "checkbox", note: "One or more heroes." },
+    { id: "scout", label: "Scout", type: "checkbox", note: "One or more heroes." }
+  ];
+  roles.forEach(function (role) {
+    const group = document.createElement("div");
+    group.className = "journey-role-group";
+    const title = document.createElement("div");
+    title.className = "journey-role-title";
+    title.textContent = role.label + " — " + role.note;
+    group.appendChild(title);
+    if (!journeyEngineState.characters.length) {
+      const note = document.createElement("div");
+      note.className = "journey-muted-note";
+      note.textContent = "Add Player-heroes above first.";
+      group.appendChild(note);
+    }
+    journeyEngineState.characters.forEach(function (character) {
+      const label = document.createElement("label");
+      label.className = "journey-role-choice";
+      const input = document.createElement("input");
+      input.type = role.type;
+      input.name = role.type === "radio" ? "journeyGuideCharacter" : "journeyRole-" + role.id;
+      input.value = character.id;
+      if (role.id === "guide") input.checked = previous.guide === character.id;
+      else input.checked = Array.isArray(previous[role.id]) && previous[role.id].includes(character.id);
+      if (role.id !== "guide") input.dataset.journeyRole = role.id;
+      label.append(input, document.createTextNode(character.name || "Unnamed Player-hero"));
+      group.appendChild(label);
+    });
+    container.appendChild(group);
+  });
+  const locked = Boolean(journeyEngineState.active || journeyEngineState.arrived);
+  container.querySelectorAll("input").forEach(function (control) { control.disabled = locked; });
+}
+
+function populateJourneyLocationSelects() {
+  const origin = document.getElementById("journeyOriginSelect");
+  const destination = document.getElementById("journeyDestinationSelect");
+  if (!origin || !destination || !maps.world || !Array.isArray(maps.world.places)) return;
+  const existingOrigin = journeyEngineState.routeOriginName;
+  const existingDestination = journeyEngineState.routeDestinationName;
+  [origin, destination].forEach(function (select) {
+    select.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Choose a location";
+    select.appendChild(placeholder);
+    maps.world.places.filter(function (place) {
+      return Number.isFinite(place.x) && Number.isFinite(place.y);
+    }).sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (place) {
+      const option = document.createElement("option");
+      option.value = place.name;
+      option.textContent = place.name + (place.category ? " — " + place.category : "");
+      select.appendChild(option);
+    });
+  });
+  if (existingOrigin) origin.value = existingOrigin;
+  if (existingDestination) destination.value = existingDestination;
+}
+
+function findJourneyPlace(name) {
+  return maps.world.places.find(function (place) { return place.name === name; }) || null;
+}
+
+function findNearestJourneyHex(x, y) {
+  let nearest = null;
+  let nearestDistance = Infinity;
+  journeyClassifiedHexes.forEach(function (record, key) {
+    const dx = record.x - x;
+    const dy = record.y - y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearest = { key: key, q: record.q, r: record.r, distance: distance, record: record };
+    }
+  });
+  return nearest && nearestDistance <= 30 ? nearest : null;
+}
+
+function journeyHexIsImpassable(hexKey) {
+  const record = journeyClassifiedHexes.get(hexKey);
+  return Boolean(record && record.landClass && record.landClass.id === "impassable");
+}
+
+function journeyHexCenterLatLng(hexKey) {
+  const record = journeyClassifiedHexes.get(hexKey);
+  if (!record || !activeImageSize) return null;
+  return [activeImageSize.height - record.y, record.x];
+}
+
+function renderJourneyRoute() {
+  if (!journeyRouteLayer) return;
+  journeyRouteLayer.clearLayers();
+  if (!journeyModeActive || !Array.isArray(journeyEngineState.route) || journeyEngineState.route.length === 0 || !activeImageSize) return;
+  const positions = journeyEngineState.route.map(journeyHexCenterLatLng).filter(Boolean);
+  if (positions.length > 1) {
+    L.polyline(positions, { color: "#d7b56d", weight: 4, opacity: 0.95, lineCap: "round", lineJoin: "round" }).addTo(journeyRouteLayer);
+  }
+  const first = positions[0];
+  const last = positions[positions.length - 1];
+  if (first) L.circleMarker(first, { radius: 6, color: "#f5e6c5", weight: 2, fillColor: "#6d8e68", fillOpacity: 1 }).bindTooltip("Journey origin").addTo(journeyRouteLayer);
+  if (last && positions.length > 1) L.circleMarker(last, { radius: 6, color: "#f5e6c5", weight: 2, fillColor: "#9b5744", fillOpacity: 1 }).bindTooltip("Journey destination").addTo(journeyRouteLayer);
+  if (journeyEngineState.currentIndex != null && positions[journeyEngineState.currentIndex]) {
+    L.circleMarker(positions[journeyEngineState.currentIndex], { radius: 8, color: "#fff0c9", weight: 2, fillColor: "#c9a45f", fillOpacity: 1 }).bindTooltip("Company's current position").addTo(journeyRouteLayer);
+  }
+  journeyRouteLayer.bringToFront();
+}
+
+function updateJourneyRouteStatus(message, warning) {
+  const element = document.getElementById("journeyRouteStatus");
+  if (!element) return;
+  const routeCount = Math.max(0, journeyEngineState.route.length - 1);
+  element.textContent = message || (journeyEngineState.route.length
+    ? routeCount + " hexes after the starting hex. " + (journeyEngineState.routeConfirmed ? "Route confirmed." : "Continue selecting adjacent hexes.")
+    : "Choose an origin and destination, then draw the route on the map.");
+  element.classList.toggle("is-warning", Boolean(warning));
+  document.getElementById("journeyConfirmRouteButton").disabled = !journeyEngineState.routePlanning ||
+    journeyEngineState.route.length < 2 || journeyEngineState.route[journeyEngineState.route.length - 1] !== journeyEngineState.routeDestinationHex ||
+    routeCount > 20;
+}
+
+function startJourneyRoutePlanning() {
+  if (!journeyModeActive || activeMapId !== "world" || journeyClassifiedHexes.size === 0) {
+    showJourneyEngineStatus("Activate Journey Mode and wait for the hex grid to load before planning a route.", true);
+    return;
+  }
+  const originName = document.getElementById("journeyOriginSelect").value;
+  const destinationName = document.getElementById("journeyDestinationSelect").value;
+  if (!originName || !destinationName || originName === destinationName) {
+    showJourneyEngineStatus("Choose two different locations for the journey.", true);
+    return;
+  }
+  const originPlace = findJourneyPlace(originName);
+  const destinationPlace = findJourneyPlace(destinationName);
+  const originHex = originPlace && findNearestJourneyHex(originPlace.x, originPlace.y);
+  const destinationHex = destinationPlace && findNearestJourneyHex(destinationPlace.x, destinationPlace.y);
+  if (!originHex || !destinationHex) {
+    showJourneyEngineStatus("One of those locations does not map to a recognized land hex. Choose another location or inspect its map position.", true);
+    return;
+  }
+  if (originHex.key === destinationHex.key) {
+    showJourneyEngineStatus("The selected locations map to the same hex. Choose a different destination.", true);
+    return;
+  }
+  if (journeyHexIsImpassable(originHex.key) || journeyHexIsImpassable(destinationHex.key)) {
+    showJourneyEngineStatus("The origin or destination is marked Impassable. Correct its land classification before routing.", true);
+    return;
+  }
+  journeyEngineState.route = [originHex.key];
+  journeyEngineState.routeOriginName = originName;
+  journeyEngineState.routeDestinationName = destinationName;
+  journeyEngineState.routeOriginHex = originHex.key;
+  journeyEngineState.routeDestinationHex = destinationHex.key;
+  journeyEngineState.routePlanning = true;
+  journeyEngineState.routeConfirmed = false;
+  journeyEngineState.active = false;
+  journeyEngineState.arrived = false;
+  journeyEngineState.pendingEvent = null;
+  journeyEngineState.perilEncounter = null;
+  saveJourneyEngineState();
+  renderJourneyRoute();
+  updateJourneyRouteStatus("Route started at " + originName + " (hex " + originHex.key + "). Click adjacent hexes, one at a time, until you reach " + destinationName + ".", false);
+  showJourneyEngineStatus("Route planning is active. Click the next adjacent hex on the map.", false);
+}
+
+function areJourneyHexNeighbors(keyA, keyB) {
+  const partsA = keyA.split(",").map(Number);
+  const partsB = keyB.split(",").map(Number);
+  const dq = partsB[0] - partsA[0];
+  const dr = partsB[1] - partsA[1];
+  return [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]].some(function (direction) {
+    return direction[0] === dq && direction[1] === dr;
+  });
+}
+
+function handleJourneyRouteHexClick(hexKey) {
+  const route = journeyEngineState.route;
+  if (!journeyEngineState.routePlanning || journeyEngineState.routeConfirmed) return false;
+  const existingIndex = route.indexOf(hexKey);
+  if (existingIndex >= 0) {
+    if (existingIndex === route.length - 1) return true;
+    journeyEngineState.route = route.slice(0, existingIndex + 1);
+    saveJourneyEngineState();
+    renderJourneyRoute();
+    updateJourneyRouteStatus("Route shortened to hex " + hexKey + ". Continue from there.", false);
+    return true;
+  }
+  if (!areJourneyHexNeighbors(route[route.length - 1], hexKey)) {
+    updateJourneyRouteStatus("That hex is not adjacent to the previous hex. Choose one of the six neighboring hexes.", true);
+    return true;
+  }
+  if (journeyHexIsImpassable(hexKey)) {
+    updateJourneyRouteStatus("That hex is marked Impassable. The route cannot pass through it.", true);
+    return true;
+  }
+  if (route.length >= 22) {
+    updateJourneyRouteStatus("This leg is limited to 20 hexes after the starting hex. Divide longer itineraries into separate journeys.", true);
+    return true;
+  }
+  route.push(hexKey);
+  saveJourneyEngineState();
+  renderJourneyRoute();
+  const count = route.length - 1;
+  if (hexKey === journeyEngineState.routeDestinationHex) {
+    updateJourneyRouteStatus("Destination reached on the map. Confirm the route below. Journey length: " + count + " hexes.", count > 20);
+  } else {
+    updateJourneyRouteStatus("Route now contains " + count + " hexes after the starting hex. Continue toward " + journeyEngineState.routeDestinationName + ".", count > 20);
+  }
+  return true;
+}
+
+function confirmJourneyRoute() {
+  const route = journeyEngineState.route;
+  if (!journeyEngineState.routePlanning || route.length < 2 || route[route.length - 1] !== journeyEngineState.routeDestinationHex) {
+    updateJourneyRouteStatus("The route must connect the origin and destination before it can be confirmed.", true);
+    return;
+  }
+  const count = route.length - 1;
+  if (count > 20) {
+    updateJourneyRouteStatus("This itinerary exceeds 20 hexes. Split it into separate journeys, each no longer than 20 hexes.", true);
+    return;
+  }
+  journeyEngineState.routePlanning = false;
+  journeyEngineState.routeConfirmed = true;
+  saveJourneyEngineState();
+  updateJourneyRouteStatus("Confirmed: " + journeyEngineState.routeOriginName + " to " + journeyEngineState.routeDestinationName + " — " + count + " hexes. Assign the Company roles and begin.", false);
+  showJourneyEngineStatus("Route confirmed. The route contains " + count + " hexes, excluding the starting hex.", false);
+  updateJourneyEngineControls();
+}
+
+function clearJourneyRoute() {
+  if (journeyEngineState.active && !journeyEngineState.arrived) {
+    if (!window.confirm("Clear the route and abandon the active journey? The saved journey log will remain available only through its export if you download it first.")) return;
+  }
+  const characters = journeyEngineState.characters;
+  const roles = journeyEngineState.roles;
+  journeyEngineState = defaultJourneyEngineState();
+  journeyEngineState.characters = characters;
+  journeyEngineState.roles = roles;
+  saveJourneyEngineState();
+  journeyRouteLayer.clearLayers();
+  updateJourneyRouteStatus("Choose an origin and destination, then draw the route on the map.", false);
+  updateJourneyEngineControls();
+  renderJourneyLog();
+}
+
+function getJourneyHexesPerDay(speed) {
+  const movement = Number(speed) || 30;
+  if (movement >= 80) return 3;
+  if (movement >= 50) return 2;
+  if (movement <= 15) return 0.5;
+  return 1;
+}
+
+function calculateJourneyTravelPlan(route, companySpeed, requestedForcedDays) {
+  // The rulebook doubles movement speed on a forced-march day. Re-evaluate
+  // the speed band after doubling; do not simply double the hexes/day cap.
+  // Difficult-ground hexes count as twice the travel effort (half speed).
+  let travelEffort = 0;
+  for (let index = 1; index < route.length; index++) {
+    const parts = route[index].split(",").map(Number);
+    const terrain = getJourneyTerrainData(parts[0], parts[1]);
+    travelEffort += terrain.difficult ? 2 : 1;
+  }
+  const speed = Number(companySpeed) || 30;
+  const normalCapacity = getJourneyHexesPerDay(speed);
+  const forcedCapacity = getJourneyHexesPerDay(speed * 2);
+  const maxForcedDays = travelEffort > 0 ? Math.ceil(travelEffort / forcedCapacity) : 0;
+  const forcedDays = Math.max(0, Math.min(maxForcedDays, Math.floor(Number(requestedForcedDays) || 0)));
+  const remainingEffort = Math.max(0, travelEffort - forcedDays * forcedCapacity);
+  const normalDaysAfterForcedMarch = Math.ceil(remainingEffort / normalCapacity);
+  const journeyDays = forcedDays + normalDaysAfterForcedMarch;
+  return {
+    travelEffort: travelEffort,
+    capacity: normalCapacity,
+    forcedCapacity: forcedCapacity,
+    forcedMarchDays: forcedDays,
+    journeyDays: Math.max(1, journeyDays || 1),
+    maxForcedDays: maxForcedDays
+  };
+}
+
+function validateJourneyRoles(roles) {
+  if (!roles.guide) return "Assign one Guide.";
+  if (!roles.hunter.length) return "Assign at least one Hunter.";
+  if (!roles.lookout.length) return "Assign at least one Look-out.";
+  if (!roles.scout.length) return "Assign at least one Scout.";
+  return "";
+}
+
+function beginJourney() {
+  if (!journeyEngineState.routeConfirmed || journeyEngineState.route.length < 2) {
+    showJourneyEngineStatus("Confirm a complete route before beginning the Journey.", true);
+    return;
+  }
+  if (document.getElementById("journeyPathfindingMethod").value === "navigator") {
+    showJourneyEngineStatus("Navigator's tools applies to sea journeys. Sea-route hexes are not yet implemented in this land-map Journey Engine.", true);
+    return;
+  }
+  const roles = getJourneyRoles();
+  const roleError = validateJourneyRoles(roles);
+  if (roleError) {
+    showJourneyEngineStatus(roleError, true);
+    return;
+  }
+  const namedCharacters = journeyEngineState.characters.filter(function (character) { return character.name && character.name.trim(); });
+  if (namedCharacters.length !== journeyEngineState.characters.length || namedCharacters.length === 0) {
+    showJourneyEngineStatus("Give every Player-hero in the Company a name before beginning.", true);
+    return;
+  }
+  const duplicateNames = namedCharacters.map(function (character) { return character.name.trim().toLowerCase(); });
+  if (new Set(duplicateNames).size !== duplicateNames.length) {
+    showJourneyEngineStatus("Character names must be unique in the roster.", true);
+    return;
+  }
+  const speed = Number(document.getElementById("journeyCompanySpeed").value);
+  if (!Number.isFinite(speed) || speed < 5) {
+    showJourneyEngineStatus("Enter a valid Company movement speed in feet.", true);
+    return;
+  }
+  if (speed > 120) {
+    showJourneyEngineStatus("Enter a Company movement speed no higher than 120 feet.", true);
+    return;
+  }
+  const season = document.getElementById("journeySeason").value;
+  const method = document.getElementById("journeyPathfindingMethod").value;
+  const requestedForcedDays = Math.max(0, Math.floor(Number(document.getElementById("journeyForcedMarchDaysPlan").value) || 0));
+  const plan = calculateJourneyTravelPlan(journeyEngineState.route, speed, requestedForcedDays);
+  if (requestedForcedDays > plan.maxForcedDays) {
+    showJourneyEngineStatus("This route supports at most " + plan.maxForcedDays + " forced-march day(s) at the selected Company speed. Reduce the planned number or adjust the route.", true);
+    return;
+  }
+  journeyEngineState.active = true;
+  journeyEngineState.arrived = false;
+  journeyEngineState.season = season;
+  journeyEngineState.companySpeed = speed;
+  journeyEngineState.pathfindingMethod = method;
+  journeyEngineState.plannedForcedMarchDays = plan.forcedMarchDays;
+  journeyEngineState.forcedMarchDaysRecorded = 0;
+  journeyEngineState.forcedMarchExhaustion = {};
+  journeyEngineState.currentIndex = 0;
+  journeyEngineState.currentEventHexIndex = null;
+  journeyEngineState.perilEncounter = null;
+  journeyEngineState.pendingEvent = null;
+  journeyEngineState.pendingOutcome = null;
+  journeyEngineState.fatigueDC = 10;
+  journeyEngineState.journeyDays = plan.journeyDays;
+  journeyEngineState.baseJourneyDays = plan.journeyDays;
+  journeyEngineState.travelEffort = plan.travelEffort;
+  journeyEngineState.events = [];
+  journeyEngineState.log = [];
+  journeyEngineState.characterEffects = {};
+  journeyEngineState.fatigueResults = null;
+  journeyEngineState.startedAt = new Date().toISOString();
+  journeyEngineState.endedAt = null;
+  journeyEngineState.characters.forEach(function (character) {
+    journeyEngineState.characterEffects[character.id] = { shadow: 0, inspiration: 0, exhaustion: 0, notes: [] };
+  });
+  journeyEngineState.log.push("Journey begun: " + journeyEngineState.routeOriginName + " to " + journeyEngineState.routeDestinationName + ". " + (journeyEngineState.route.length - 1) + " hexes; estimated " + plan.journeyDays + " day(s); Company speed " + speed + " ft.");
+  journeyEngineState.characters.forEach(function (character) {
+    const rolesForCharacter = getCharacterRoleList(character.id, roles);
+    const hasRolePenalty = rolesForCharacter.length > 1 && !character.waiveRolePenalty;
+    const passivePenalty = (hasRolePenalty || plan.forcedMarchDays > 0) ? 5 : 0;
+    const effectivePassive = Number(character.passivePerception == null ? 10 : character.passivePerception) - passivePenalty;
+    journeyEngineState.log.push("Noticing threats: " + character.name + " passive Wisdom (Perception) " + effectivePassive + (passivePenalty ? " (−5 for multiple roles or forced march)." : "."));
+  });
+  if (plan.forcedMarchDays > 0) journeyEngineState.log.push("Planned forced-march days: " + plan.forcedMarchDays + ". Each requires a DC 15 Constitution fatigue save for every Player-hero; record each day's saves as it occurs.");
+  saveJourneyEngineState();
+  renderJourneyCharacterRoster();
+  updateJourneyEngineControls();
+  renderJourneyLog();
+  showJourneyEngineStatus("Journey underway. The Guide makes the first DC 15 pathfinding check.", false);
+}
+
+function getJourneyCurrentHexRecord(index) {
+  const key = journeyEngineState.route[index];
+  if (!key) return null;
+  const parts = key.split(",").map(Number);
+  return journeyClassifiedHexes.get(key) || { q: parts[0], r: parts[1], landClass: null };
+}
+
+function getJourneyPathfindingStep(adjustedTotal) {
+  if (adjustedTotal <= 10) return 1;
+  if (adjustedTotal < 15) return 2;
+  if (adjustedTotal < 20) return 3;
+  return 4;
+}
+
+function resolveJourneyPathfinding() {
+  if (!journeyEngineState.active || journeyEngineState.arrived || journeyEngineState.pendingEvent || journeyEngineState.perilEncounter) return;
+  const input = document.getElementById("journeyPathfindingTotal");
+  const enteredTotal = Number(input.value);
+  if (!Number.isInteger(enteredTotal) || enteredTotal < 1 || enteredTotal > 50) {
+    showJourneyEngineStatus("Enter the Guide's final check total before the multiple-role penalty.", true);
+    input.focus();
+    return;
+  }
+  const guideId = journeyEngineState.roles.guide;
+  const penalty = getMultipleRolePenalty(guideId, journeyEngineState.roles);
+  const adjusted = enteredTotal + penalty;
+  const distance = getJourneyPathfindingStep(adjusted);
+  const endIndex = journeyEngineState.route.length - 1;
+  const proposedIndex = Math.min(endIndex, journeyEngineState.currentIndex + distance);
+  const guide = getJourneyCharacter(guideId);
+  journeyEngineState.log.push("Pathfinding: " + guide.name + " rolled " + enteredTotal + (penalty ? " (" + penalty + " multiple-role penalty)" : "") + " = " + adjusted + " against DC 15; progress " + distance + " hex(es).");
+
+  // A Perilous Area interrupts progress at the first hex entered, even if the
+  // pathfinding result would otherwise carry the Company beyond the area.
+  for (let routeIndex = journeyEngineState.currentIndex + 1; routeIndex <= proposedIndex; routeIndex++) {
+    const area = getJourneyPerilAreaForHex.apply(null, journeyEngineState.route[routeIndex].split(",").map(Number));
+    if (area) {
+      let exitIndex = routeIndex;
+      while (exitIndex <= endIndex) {
+        const nextArea = getJourneyPerilAreaForHex.apply(null, journeyEngineState.route[exitIndex].split(",").map(Number));
+        if (!nextArea || nextArea.id !== area.id) break;
+        exitIndex++;
+      }
+      journeyEngineState.currentIndex = routeIndex;
+      journeyEngineState.perilEncounter = { areaId: area.id, areaName: area.name, rating: area.rating, eventsRemaining: area.rating, exitIndex: exitIndex };
+      journeyEngineState.log.push("Entered Perilous Area: " + area.name + " (Peril " + area.rating + "). The Company stops and must resolve " + area.rating + " Journey Event(s) before leaving.");
+      saveJourneyEngineState();
+      beginJourneyEvent(routeIndex, true);
+      updateJourneyEngineControls();
+      renderJourneyLog();
+      return;
+    }
+  }
+
+  if (proposedIndex >= endIndex) {
+    journeyEngineState.currentIndex = endIndex;
+    journeyEngineState.arrived = true;
+    journeyEngineState.active = false;
+    journeyEngineState.endedAt = new Date().toISOString();
+    journeyEngineState.log.push("The Company reached " + journeyEngineState.routeDestinationName + ". The Journey is over.");
+    saveJourneyEngineState();
+    updateJourneyEngineControls();
+    renderJourneyLog();
+    showJourneyEngineStatus("Destination reached. Resolve any outstanding forced-march saves, then make the end-of-journey fatigue saves.", false);
+    return;
+  }
+
+  journeyEngineState.currentIndex = proposedIndex;
+  saveJourneyEngineState();
+  beginJourneyEvent(proposedIndex, false);
+  updateJourneyEngineControls();
+  renderJourneyLog();
+}
+
+function updatePendingJourneyEventLocationText() {
+  const pending = journeyEngineState.pendingEvent;
+  if (!pending) return;
+  const record = getJourneyCurrentHexRecord(pending.routeIndex);
+  const land = record && record.landClass ? record.landClass.id : "wild";
+  const eventMode = land === "border" ? "advantage" : land === "dark" ? "disadvantage" : "normal";
+  const terrain = getJourneyTerrainData(pending.q, pending.r);
+  document.getElementById("journeyEventLocationText").textContent =
+    "Hex " + pending.hexKey + (pending.perilEvent && journeyEngineState.perilEncounter
+      ? " — " + journeyEngineState.perilEncounter.areaName + " (Peril " + journeyEngineState.perilEncounter.rating + ")" : "") +
+    ". Event terrain: " + terrain.label + ", ability-check DC " + terrain.dc + ". Land type: " + land + ". Event d20: " + eventMode + ".";
+}
+
+function beginJourneyEvent(routeIndex, isPerilEvent) {
+  const key = journeyEngineState.route[routeIndex];
+  const parts = key.split(",").map(Number);
+  journeyEngineState.currentEventHexIndex = routeIndex;
+  journeyEngineState.pendingEvent = {
+    hexKey: key,
+    q: parts[0],
+    r: parts[1],
+    routeIndex: routeIndex,
+    perilEvent: Boolean(isPerilEvent),
+    areaId: isPerilEvent && journeyEngineState.perilEncounter ? journeyEngineState.perilEncounter.areaId : null
+  };
+  journeyEngineState.pendingOutcome = null;
+  updatePendingJourneyEventLocationText();
+  document.getElementById("journeyEventTargetDie").value = "1";
+  document.getElementById("journeyEventD20A").value = "";
+  document.getElementById("journeyEventD20B").value = "";
+  document.getElementById("journeyEventCheckD20A").value = "";
+  document.getElementById("journeyEventCheckD20B").value = "";
+  document.getElementById("journeyEventCheckBonus").value = "0";
+  renderJourneyEventTargetOptions();
+  updateJourneyEngineControls();
+  document.getElementById("journeyEventPanel").hidden = false;
+  document.getElementById("journeyEventSavePanel").hidden = true;
+  document.getElementById("journeyEventPanel").scrollIntoView({ block: "nearest" });
+  saveJourneyEngineState();
+}
+
+function renderJourneyEventTargetOptions() {
+  const targetDie = Number(document.getElementById("journeyEventTargetDie").value);
+  const target = JOURNEY_EVENT_TARGETS[targetDie] || JOURNEY_EVENT_TARGETS[1];
+  const targetSelect = document.getElementById("journeyEventTargetCharacter");
+  const helperSelect = document.getElementById("journeyEventHelperCharacter");
+  const previousTarget = targetSelect.value;
+  const previousHelper = helperSelect.value;
+  targetSelect.replaceChildren();
+  helperSelect.replaceChildren();
+  const targetOption = document.createElement("option");
+  targetOption.value = "";
+  targetOption.textContent = "Choose target";
+  targetSelect.appendChild(targetOption);
+  const helperOption = document.createElement("option");
+  helperOption.value = "";
+  helperOption.textContent = "No helper";
+  helperSelect.appendChild(helperOption);
+  const eligible = journeyEngineState.roles[target.role] || [];
+  eligible.forEach(function (id) {
+    const character = getJourneyCharacter(id);
+    if (!character) return;
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = character.name;
+    targetSelect.appendChild(option);
+  });
+  const chosenTarget = previousTarget && eligible.includes(previousTarget) ? previousTarget : (eligible[0] || "");
+  targetSelect.value = chosenTarget;
+  eligible.forEach(function (id) {
+    if (id === chosenTarget) return;
+    const character = getJourneyCharacter(id);
+    const roles = getCharacterRoleList(id, journeyEngineState.roles);
+    // A companion can help only if assigned to this role and no other role.
+    if (!character || roles.length !== 1 || roles[0] !== target.role) return;
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = character.name;
+    helperSelect.appendChild(option);
+  });
+  helperSelect.value = previousHelper && Array.from(helperSelect.options).some(function (option) { return option.value === previousHelper; }) ? previousHelper : "";
+  document.getElementById("journeyEventTargetRoleText").textContent =
+    "d3 result " + targetDie + ": " + JOURNEY_ROLE_LABELS[target.role] + " — " + target.ability + ".";
+  updateJourneyEventCheckModeText();
+}
+
+function updateJourneyEventCheckModeText() {
+  const season = journeyEngineState.season;
+  const helper = document.getElementById("journeyEventHelperCharacter").value;
+  const seasonalDisadvantage = season === "autumn" || season === "winter";
+  let mode = "normal";
+  if (helper && !seasonalDisadvantage) mode = "advantage";
+  else if (!helper && seasonalDisadvantage) mode = "disadvantage";
+  const text = mode === "advantage" ? "Advantage (a companion is helping)" : mode === "disadvantage" ? "Disadvantage (autumn/winter)" : "Normal roll (advantage and disadvantage cancel if both apply)";
+  document.getElementById("journeyEventCheckModeText").textContent = text;
+}
+
+function chooseD20(first, second, mode) {
+  if (!Number.isInteger(first) || first < 1 || first > 20) throw new Error("Enter a d20 result between 1 and 20.");
+  if (mode === "normal") return first;
+  if (!Number.isInteger(second) || second < 1 || second > 20) throw new Error("This roll has advantage or disadvantage. Enter both d20 results.");
+  return mode === "advantage" ? Math.max(first, second) : Math.min(first, second);
+}
+
+function resolveJourneyEventCheck() {
+  if (!journeyEngineState.pendingEvent) return;
+  const d3 = Number(document.getElementById("journeyEventTargetDie").value);
+  const targetInfo = JOURNEY_EVENT_TARGETS[d3];
+  if (!targetInfo) {
+    showJourneyEngineStatus("The target roll must be 1, 2, or 3.", true);
+    return;
+  }
+  const targetId = document.getElementById("journeyEventTargetCharacter").value;
+  const targetCharacter = getJourneyCharacter(targetId);
+  if (!targetCharacter || !(journeyEngineState.roles[targetInfo.role] || []).includes(targetId)) {
+    showJourneyEngineStatus("Choose a Player-hero assigned to the role selected by the d3.", true);
+    return;
+  }
+  const helperId = document.getElementById("journeyEventHelperCharacter").value;
+  const helper = helperId ? getJourneyCharacter(helperId) : null;
+  if (helperId) {
+    const helperRoles = getCharacterRoleList(helperId, journeyEngineState.roles);
+    if (!helper || helperRoles.length !== 1 || helperRoles[0] !== targetInfo.role) {
+      showJourneyEngineStatus("That companion cannot help because they cover another role or are not assigned to the targeted role.", true);
+      return;
+    }
+  }
+
+  const currentRecord = getJourneyCurrentHexRecord(journeyEngineState.pendingEvent.routeIndex);
+  const landId = currentRecord && currentRecord.landClass ? currentRecord.landClass.id : "wild";
+  const eventMode = landId === "border" ? "advantage" : landId === "dark" ? "disadvantage" : "normal";
+  const terrain = getJourneyTerrainData(journeyEngineState.pendingEvent.q, journeyEngineState.pendingEvent.r);
+  const seasonDisadvantage = journeyEngineState.season === "autumn" || journeyEngineState.season === "winter";
+  const checkMode = helper && !seasonDisadvantage ? "advantage" : (!helper && seasonDisadvantage ? "disadvantage" : "normal");
+  let eventRoll;
+  let checkDie;
+  try {
+    eventRoll = chooseD20(
+      Number(document.getElementById("journeyEventD20A").value),
+      Number(document.getElementById("journeyEventD20B").value) || null,
+      eventMode
+    );
+    checkDie = chooseD20(
+      Number(document.getElementById("journeyEventCheckD20A").value),
+      Number(document.getElementById("journeyEventCheckD20B").value) || null,
+      checkMode
+    );
+  } catch (error) {
+    showJourneyEngineStatus(error.message, true);
+    return;
+  }
+  const eventDefinition = JOURNEY_EVENT_TABLE.find(function (entry) { return eventRoll >= entry.min && eventRoll <= entry.max; });
+  const checkBonus = Number(document.getElementById("journeyEventCheckBonus").value);
+  if (!Number.isInteger(checkBonus) || checkBonus < -20 || checkBonus > 30) {
+    showJourneyEngineStatus("Enter a valid ability-check bonus.", true);
+    return;
+  }
+  const multipleRolePenalty = getMultipleRolePenalty(targetId, journeyEngineState.roles);
+  const checkTotal = checkDie + checkBonus + multipleRolePenalty;
+  const checkSuccess = checkTotal >= terrain.dc;
+  const event = {
+    id: "journey-event-" + (journeyEngineState.events.length + 1),
+    name: eventDefinition.name,
+    eventId: eventDefinition.id,
+    tableRoll: eventRoll,
+    tableMode: eventMode,
+    targetRoll: d3,
+    targetRole: targetInfo.role,
+    targetAbility: targetInfo.ability,
+    targetId: targetId,
+    targetName: targetCharacter.name,
+    helperId: helperId || null,
+    helperName: helper ? helper.name : null,
+    checkDC: terrain.dc,
+    checkDie: checkDie,
+    checkMode: checkMode,
+    checkBonus: checkBonus,
+    multipleRolePenalty: multipleRolePenalty,
+    checkTotal: checkTotal,
+    success: checkSuccess,
+    hexKey: journeyEngineState.pendingEvent.hexKey,
+    perilArea: journeyEngineState.perilEncounter ? journeyEngineState.perilEncounter.areaName : null,
+    fatigueIncrease: 0,
+    dayChange: 0,
+    followUp: null,
+    notes: ""
+  };
+
+  switch (event.eventId) {
+    case "terrible-misfortune":
+      event.fatigueIncrease = 3;
+      if (!checkSuccess) event.followUp = { type: "dex", characterIds: helperId ? [targetId, helperId] : [targetId], dc: terrain.dc };
+      event.notes = checkSuccess ? "The target handled the misfortune; no additional injury." : "Failed ability check: the target (and any helper) must make a Dexterity save against DC " + terrain.dc + ". On a failed save they are reduced to 0 hit points; on a successful save they lose half their maximum hit points, rounded down.";
+      break;
+    case "despair":
+      event.fatigueIncrease = 2;
+      if (!checkSuccess) event.followUp = { type: "cha", characterIds: journeyEngineState.characters.map(function (character) { return character.id; }), dc: terrain.dc };
+      event.notes = checkSuccess ? "The Company resisted the despair." : "Failed ability check: every Player-hero makes a Charisma save against DC " + terrain.dc; 
+      break;
+    case "ill-choices":
+      event.fatigueIncrease = 2;
+      if (!checkSuccess) event.followUp = { type: "wis", characterIds: helperId ? [targetId, helperId] : [targetId], dc: terrain.dc };
+      event.notes = checkSuccess ? "The target avoided the ill choice." : "Failed ability check: the target (and any helper) makes a Wisdom save against DC " + terrain.dc + ". On a failed save, gain 1 Shadow point.";
+      break;
+    case "mishap":
+      event.fatigueIncrease = checkSuccess ? 1 : 2;
+      if (!checkSuccess) { event.dayChange = 1; event.notes = "Failed ability check: fatigue DC increases by +2 instead of +1, and the journey takes 1 additional day."; }
+      else event.notes = "Fatigue DC increases by +1.";
+      break;
+    case "short-cut":
+      event.fatigueIncrease = 1;
+      if (checkSuccess) { event.dayChange = -1; event.notes = "Successful ability check: journey length reduced by 1 day (minimum 1). Fatigue DC increases by +1."; }
+      else event.notes = "The shortcut was not found. Fatigue DC increases by +1.";
+      break;
+    case "chance-meeting":
+      event.fatigueIncrease = checkSuccess ? 0 : 1;
+      event.notes = checkSuccess ? "Successful ability check: no fatigue DC increase. Loremaster should improvise an encounter that favours the Company." : "Failed ability check: fatigue DC increases by +1; the favourable meeting does not occur.";
+      break;
+    case "joyful-sight":
+      if (checkSuccess) {
+        journeyEngineState.characters.forEach(function (character) {
+          ensureJourneyCharacterEffects(character.id).inspiration += 1;
+        });
+        event.notes = "Successful ability check: everyone in the Company gains inspiration.";
+      } else event.notes = "The Company witnessed the sight, but the ability check failed; no inspiration is gained.";
+      break;
+  }
+
+  journeyEngineState.fatigueDC += event.fatigueIncrease;
+  journeyEngineState.journeyDays = Math.max(1, journeyEngineState.journeyDays + event.dayChange);
+  journeyEngineState.plannedForcedMarchDays = Math.min(journeyEngineState.plannedForcedMarchDays, journeyEngineState.journeyDays);
+  journeyEngineState.pendingOutcome = event;
+  saveJourneyEngineState();
+  if (event.followUp) {
+    renderJourneyEventSaveRows(event);
+    document.getElementById("journeyEventSavePanel").hidden = false;
+    document.getElementById("journeyEventResolutionStatus").textContent =
+      event.name + " — ability check " + (checkSuccess ? "succeeded" : "failed") + " (" + checkTotal + " vs DC " + terrain.dc + "). " + event.notes;
+    showJourneyEngineStatus("Resolve the saving throw(s) required by this event.", false);
+  } else {
+    event.notes = (event.notes || "") + " Event check: " + checkTotal + " vs DC " + terrain.dc + " (" + (checkSuccess ? "success" : "failure") + ").";
+    finalizeJourneyEvent(event);
+  }
+}
+
+function ensureJourneyCharacterEffects(characterId) {
+  if (!journeyEngineState.characterEffects[characterId]) journeyEngineState.characterEffects[characterId] = { shadow: 0, inspiration: 0, exhaustion: 0, notes: [] };
+  return journeyEngineState.characterEffects[characterId];
+}
+
+function renderJourneyEventSaveRows(event) {
+  const container = document.getElementById("journeyEventSaveRows");
+  container.replaceChildren();
+  const type = event.followUp.type;
+  const saveName = type === "dex" ? "Dexterity" : type === "cha" ? "Charisma" : "Wisdom";
+  journeySaveRowsContext = { type: type, dc: event.followUp.dc, event: event };
+  document.getElementById("journeyEventSaveHeading").textContent = saveName + " saving throw — DC " + event.followUp.dc;
+  document.getElementById("journeyEventSaveNote").textContent =
+    (journeyEngineState.season === "autumn" || journeyEngineState.season === "winter")
+      ? "Autumn/winter imposes disadvantage on these saves. Enter two d20 results for each character; the lower is used."
+      : "Enter each character's d20 result and saving-throw bonus.";
+  event.followUp.characterIds.forEach(function (id) {
+    const character = getJourneyCharacter(id);
+    if (!character) return;
+    const row = document.createElement("div");
+    row.className = "journey-save-row";
+    row.dataset.saveCharacterId = id;
+    row.innerHTML = `
+      <strong>${journeyHtmlEscape(character.name)}</strong>
+      <div class="journey-character-stat-grid">
+        <label>Save bonus<input class="journey-field" type="number" data-save-field="bonus" value="0"></label>
+        <label>d20 roll 1<input class="journey-field" type="number" min="1" max="20" data-save-field="d20a" placeholder="1–20"></label>
+        <label>d20 roll 2<input class="journey-field" type="number" min="1" max="20" data-save-field="d20b" placeholder="Only if needed"></label>
+        ${type === "dex" ? `<label>Maximum HP<input class="journey-field" type="number" min="1" data-save-field="maxHp" value="${Number(character.maxHp || 0) || ""}" placeholder="Enter max HP"></label>` : ""}
+        ${type === "cha" ? `<label>Shadow gained on failed save (1–3)<input class="journey-field" type="number" min="1" max="3" data-save-field="shadow" value="2"></label>` : ""}
+      </div>`;
+    container.appendChild(row);
+  });
+}
+
+function applyJourneyEventSaves() {
+  if (!journeySaveRowsContext || !journeyEngineState.pendingOutcome) return;
+  const context = journeySaveRowsContext;
+  const seasonalDisadvantage = journeyEngineState.season === "autumn" || journeyEngineState.season === "winter";
+  const outcomes = [];
+  const rows = Array.from(document.querySelectorAll("#journeyEventSaveRows .journey-save-row[data-save-character-id]"));
+  for (const row of rows) {
+    const id = row.dataset.saveCharacterId;
+    const character = getJourneyCharacter(id);
+    const get = function (field) { const input = row.querySelector('[data-save-field="' + field + '"]'); return input ? input.value : ""; };
+    const first = Number(get("d20a"));
+    const second = get("d20b") === "" ? null : Number(get("d20b"));
+    let die;
+    try { die = chooseD20(first, second, seasonalDisadvantage ? "disadvantage" : "normal"); }
+    catch (error) { showJourneyEngineStatus(character.name + ": " + error.message, true); return; }
+    const bonus = Number(get("bonus"));
+    if (!Number.isInteger(bonus) || bonus < -20 || bonus > 30) { showJourneyEngineStatus("Enter a valid saving-throw bonus for " + character.name + ".", true); return; }
+    const total = die + bonus;
+    const failed = total < context.dc;
+    const effect = ensureJourneyCharacterEffects(id);
+    let resultText = character.name + ": " + total + " vs DC " + context.dc + " — " + (failed ? "failed" : "succeeded");
+    if (context.type === "dex") {
+      if (failed) {
+        effect.notes.push("Terrible Misfortune: reduced to 0 HP.");
+        resultText += "; reduced to 0 HP";
+      } else {
+        const maxHp = Number(get("maxHp")) || Number(character.maxHp) || 0;
+        if (maxHp > 0) {
+          const loss = Math.floor(maxHp / 2);
+          effect.notes.push("Terrible Misfortune: lost " + loss + " HP (half maximum HP, rounded down).");
+          resultText += "; loses " + loss + " HP";
+        } else {
+          effect.notes.push("Terrible Misfortune: successful Dexterity save; loses half maximum HP, rounded down (calculate from character sheet).");
+          resultText += "; loses half maximum HP (calculate manually)";
+        }
+      }
+    } else if (context.type === "cha" && failed) {
+      const shadow = Number(get("shadow"));
+      if (!Number.isInteger(shadow) || shadow < 1 || shadow > 3) { showJourneyEngineStatus("Shadow gained must be 1, 2, or 3 for " + character.name + ".", true); return; }
+      effect.shadow += shadow;
+      resultText += "; gains " + shadow + " Shadow point(s)";
+    } else if (context.type === "wis" && failed) {
+      effect.shadow += 1;
+      resultText += "; gains 1 Shadow point";
+    }
+    outcomes.push(resultText);
+  }
+  const event = journeyEngineState.pendingOutcome;
+  event.notes += " Saving throws: " + outcomes.join("; ") + ".";
+  journeySaveRowsContext = null;
+  finalizeJourneyEvent(event);
+}
+
+function finalizeJourneyEvent(event) {
+  journeyEngineState.events.push(event);
+  journeyEngineState.log.push(event.name + " at hex " + event.hexKey + ": " + event.notes + " Fatigue DC now " + journeyEngineState.fatigueDC + "; journey length " + journeyEngineState.journeyDays + " day(s).");
+  journeyEngineState.pendingOutcome = null;
+  journeyEngineState.pendingEvent = null;
+  document.getElementById("journeyEventPanel").hidden = true;
+  document.getElementById("journeyEventSavePanel").hidden = true;
+
+  if (journeyEngineState.perilEncounter) {
+    journeyEngineState.perilEncounter.eventsRemaining -= 1;
+    if (journeyEngineState.perilEncounter.eventsRemaining > 0) {
+      journeyEngineState.log.push(journeyEngineState.perilEncounter.eventsRemaining + " more event(s) remain in " + journeyEngineState.perilEncounter.areaName + ".");
+      saveJourneyEngineState();
+      beginJourneyEvent(journeyEngineState.currentIndex, true);
+      updateJourneyEngineControls();
+      renderJourneyLog();
+      return;
+    }
+    const areaName = journeyEngineState.perilEncounter.areaName;
+    const exitIndex = Math.min(journeyEngineState.perilEncounter.exitIndex, journeyEngineState.route.length - 1);
+    journeyEngineState.currentIndex = exitIndex;
+    journeyEngineState.perilEncounter = null;
+    journeyEngineState.log.push("The Company has resolved all required events and leaves " + areaName + ". Pathfinding checks resume from the first hex outside the area.");
+  }
+
+  if (journeyEngineState.currentIndex >= journeyEngineState.route.length - 1) {
+    journeyEngineState.arrived = true;
+    journeyEngineState.active = false;
+    journeyEngineState.endedAt = new Date().toISOString();
+    journeyEngineState.log.push("The Company reached " + journeyEngineState.routeDestinationName + ". The Journey is over.");
+  }
+  saveJourneyEngineState();
+  updateJourneyEngineControls();
+  renderJourneyLog();
+  showJourneyEngineStatus(journeyEngineState.arrived ? "Journey complete. Resolve forced-march saves, then end-of-journey fatigue saves." : "Event resolved. The Guide makes the next pathfinding check.", false);
+}
+
+function fatigueLevelsFromSave(total, dc) {
+  if (total >= dc) return 0;
+  const failureBy = dc - total;
+  if (failureBy >= 10) return 3;
+  if (failureBy >= 5) return 2;
+  return 1;
+}
+
+function renderJourneyForcedMarchRows() {
+  const container = document.getElementById("journeyForcedMarchRows");
+  container.replaceChildren();
+  journeyEngineState.characters.forEach(function (character) {
+    const row = document.createElement("div");
+    row.className = "journey-save-row";
+    row.dataset.forcedCharacterId = character.id;
+    row.innerHTML = `<strong>${journeyHtmlEscape(character.name)}</strong><label>DC 15 Constitution save total<input class="journey-field" type="number" data-forced-save-total placeholder="Final total"></label>`;
+    container.appendChild(row);
+  });
+  document.getElementById("journeyForcedMarchPanel").hidden = false;
+}
+
+function applyJourneyForcedMarchSaves() {
+  const rows = Array.from(document.querySelectorAll(".journey-save-row[data-forced-character-id]"));
+  if (!rows.length) return;
+  const results = [];
+  for (const row of rows) {
+    const id = row.dataset.forcedCharacterId;
+    const character = getJourneyCharacter(id);
+    const total = Number(row.querySelector("[data-forced-save-total]").value);
+    if (!Number.isInteger(total) || total < 1 || total > 50) { showJourneyEngineStatus("Enter the final Constitution save total for " + character.name + ".", true); return; }
+    const levels = fatigueLevelsFromSave(total, 15);
+    ensureJourneyCharacterEffects(id).exhaustion += levels;
+    journeyEngineState.forcedMarchExhaustion[id] = (journeyEngineState.forcedMarchExhaustion[id] || 0) + levels;
+    results.push(character.name + ": " + total + " vs DC 15 — " + (levels ? levels + " exhaustion level(s)" : "no exhaustion"));
+  }
+  journeyEngineState.forcedMarchDaysRecorded += 1;
+  journeyEngineState.log.push("Forced march day " + journeyEngineState.forcedMarchDaysRecorded + " saves: " + results.join("; ") + ".");
+  document.getElementById("journeyForcedMarchPanel").hidden = true;
+  saveJourneyEngineState();
+  updateJourneyEngineControls();
+  renderJourneyLog();
+  showJourneyEngineStatus("Forced-march fatigue saves recorded for day " + journeyEngineState.forcedMarchDaysRecorded + ".", false);
+}
+
+function renderJourneyFatigueRows() {
+  const container = document.getElementById("journeyFatigueRows");
+  container.replaceChildren();
+  const threshold = Math.ceil(journeyEngineState.journeyDays / 2);
+  document.getElementById("journeyBeginFatigueButton").hidden = true;
+  journeyEngineState.characters.forEach(function (character) {
+    const declaredDaysMounted = Number(character.daysMounted || 0);
+    const mountedEnough = declaredDaysMounted >= threshold && declaredDaysMounted <= journeyEngineState.journeyDays;
+    const mountBonus = mountedEnough ? Number(character.mountConMod || 0) : 0;
+    const row = document.createElement("div");
+    row.className = "journey-save-row";
+    row.dataset.fatigueCharacterId = character.id;
+    row.innerHTML = `
+      <strong>${journeyHtmlEscape(character.name)}</strong>
+      <div class="journey-muted-note">CON modifier ${Number(character.conMod || 0) >= 0 ? "+" : ""}${Number(character.conMod || 0)}; mount bonus ${mountBonus >= 0 ? "+" : ""}${mountBonus} ${mountedEnough ? "(mounted at least " + threshold + " day(s))" : "(not mounted for half the journey)"}.</div>
+      <label>Constitution save d20 result<input class="journey-field" type="number" min="1" max="20" data-fatigue-roll placeholder="1–20"></label>`;
+    container.appendChild(row);
+  });
+  document.getElementById("journeyFatiguePanel").hidden = false;
+}
+
+function applyJourneyFatigueSaves() {
+  const rows = Array.from(document.querySelectorAll(".journey-save-row[data-fatigue-character-id]"));
+  const threshold = Math.ceil(journeyEngineState.journeyDays / 2);
+  const results = [];
+  for (const row of rows) {
+    const id = row.dataset.fatigueCharacterId;
+    const character = getJourneyCharacter(id);
+    const roll = Number(row.querySelector("[data-fatigue-roll]").value);
+    if (!Number.isInteger(roll) || roll < 1 || roll > 20) { showJourneyEngineStatus("Enter a d20 result from 1 to 20 for " + character.name + ".", true); return; }
+    const daysMounted = Number(character.daysMounted || 0);
+    if (daysMounted > journeyEngineState.journeyDays) {
+      showJourneyEngineStatus(character.name + " has more mounted days than the total journey length. Correct the roster before applying fatigue saves.", true);
+      return;
+    }
+    const mountedEnough = daysMounted >= threshold;
+    const mountBonus = mountedEnough ? Number(character.mountConMod || 0) : 0;
+    const total = roll + Number(character.conMod || 0) + mountBonus;
+    const levels = fatigueLevelsFromSave(total, journeyEngineState.fatigueDC);
+    const effect = ensureJourneyCharacterEffects(id);
+    effect.exhaustion += levels;
+    effect.notes.push("End-of-journey fatigue save: " + total + " vs DC " + journeyEngineState.fatigueDC + " — " + levels + " exhaustion level(s).");
+    results.push(character.name + ": " + total + " vs DC " + journeyEngineState.fatigueDC + " — " + (levels ? levels + " exhaustion level(s)" : "no exhaustion"));
+  }
+  journeyEngineState.fatigueResults = results;
+  journeyEngineState.log.push("End-of-journey fatigue saves: " + results.join("; ") + ".");
+  journeyEngineState.log.push("Journey completed on " + new Date().toLocaleString() + ".");
+  journeyEngineState.active = false;
+  journeyEngineState.arrived = true;
+  journeyEngineState.endedAt = new Date().toISOString();
+  saveJourneyEngineState();
+  document.getElementById("journeyFatiguePanel").hidden = true;
+  updateJourneyEngineControls();
+  renderJourneyLog();
+  showJourneyEngineStatus("Fatigue saves recorded. The Journey Log is complete.", false);
+}
+
+function updateJourneyEngineControls() {
+  const planning = journeyEngineState.routePlanning;
+  const confirmed = journeyEngineState.routeConfirmed;
+  const active = journeyEngineState.active;
+  const arrived = journeyEngineState.arrived;
+  const routeText = journeyEngineState.route.length ? journeyEngineState.route.length - 1 + " hexes" : "No route yet";
+  document.getElementById("journeyRouteCount").textContent = routeText;
+  document.getElementById("journeyStartRouteButton").disabled = active;
+  document.getElementById("journeyClearRouteButton").disabled = !journeyEngineState.route.length;
+  document.getElementById("journeyConfirmRouteButton").disabled = !planning || journeyEngineState.route.length < 2 || journeyEngineState.route[journeyEngineState.route.length - 1] !== journeyEngineState.routeDestinationHex || journeyEngineState.route.length - 1 > 20;
+  document.getElementById("journeyBeginButton").disabled = !confirmed || active || arrived;
+  document.getElementById("journeyActiveControls").hidden = !active && !arrived;
+  document.getElementById("journeyPathfindingControls").hidden = !active || arrived || Boolean(journeyEngineState.pendingEvent) || Boolean(journeyEngineState.perilEncounter);
+  document.getElementById("journeyEventPanel").hidden = !journeyEngineState.pendingEvent;
+  document.getElementById("journeyProgressText").textContent =
+    journeyEngineState.routeOriginName + " → " + journeyEngineState.routeDestinationName + " | Hex " + Math.min(journeyEngineState.currentIndex, journeyEngineState.route.length - 1) + " of " + Math.max(0, journeyEngineState.route.length - 1) + " | " + journeyEngineState.journeyDays + " day(s) | Fatigue DC " + journeyEngineState.fatigueDC;
+  document.getElementById("journeyForcedMarchSummary").textContent =
+    journeyEngineState.forcedMarchDaysRecorded + " of " + journeyEngineState.plannedForcedMarchDays + " planned forced-march day(s) resolved.";
+  document.getElementById("journeyRecordForcedMarchButton").disabled = journeyEngineState.forcedMarchDaysRecorded >= journeyEngineState.plannedForcedMarchDays || Boolean(journeyEngineState.pendingEvent);
+  document.getElementById("journeyRecordForcedMarchButton").hidden = journeyEngineState.plannedForcedMarchDays === 0 || journeyEngineState.forcedMarchDaysRecorded >= journeyEngineState.plannedForcedMarchDays || Boolean(journeyEngineState.fatigueResults);
+  document.getElementById("journeyEndEarlyButton").hidden = !active;
+  const canMakeFatigue = arrived && journeyEngineState.forcedMarchDaysRecorded >= journeyEngineState.plannedForcedMarchDays && !journeyEngineState.fatigueResults;
+  document.getElementById("journeyBeginFatigueButton").hidden = !canMakeFatigue;
+  document.getElementById("journeyStartNewButton").hidden = !(arrived && journeyEngineState.fatigueResults);
+  document.getElementById("journeyForcedMarchPanel").hidden = true;
+  if (!canMakeFatigue) document.getElementById("journeyFatiguePanel").hidden = true;
+  renderJourneyRoute();
+}
+
+function renderJourneyLog() {
+  const container = document.getElementById("journeyLogList");
+  if (!container) return;
+  container.replaceChildren();
+  journeyEngineState.log.slice(-40).forEach(function (entry) {
+    const item = document.createElement("div");
+    item.className = "journey-log-entry";
+    item.textContent = entry;
+    container.appendChild(item);
+  });
+  document.getElementById("journeyEventCount").textContent = journeyEngineState.events.length.toLocaleString();
+  document.getElementById("journeyFatigueDCReadout").textContent = journeyEngineState.fatigueDC;
+  document.getElementById("journeyFatigueDCInline").textContent = journeyEngineState.fatigueDC;
+}
+
+function exportJourneyLog() {
+  const payload = {
+    format: "silver-pilgrims-journey-log-v1",
+    exportedAt: new Date().toISOString(),
+    journey: journeyEngineState,
+    ruleReference: "The Lord of the Rings Roleplaying — Journey rules supplied by the user"
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "silver-pilgrims-journey-log.json";
+  link.click();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+function restoreJourneyPendingUI() {
+  if (!journeyEngineState.pendingEvent) return;
+  updatePendingJourneyEventLocationText();
+  renderJourneyEventTargetOptions();
+  document.getElementById("journeyEventPanel").hidden = false;
+  if (journeyEngineState.pendingOutcome && journeyEngineState.pendingOutcome.followUp) {
+    renderJourneyEventSaveRows(journeyEngineState.pendingOutcome);
+    document.getElementById("journeyEventSavePanel").hidden = false;
+    document.getElementById("journeyEventResolutionStatus").textContent =
+      journeyEngineState.pendingOutcome.name + " — event check already resolved. Complete the pending saving throw(s) to finish this event.";
+  } else {
+    document.getElementById("journeyEventSavePanel").hidden = true;
+  }
+}
+function initializeJourneyEngine() {
+  populateJourneyLocationSelects();
+  renderJourneyCharacterRoster();
+  updateJourneyRouteStatus();
+  updateJourneyEngineControls();
+  renderJourneyLog();
+
+  document.getElementById("addJourneyCharacterButton").addEventListener("click", function () {
+    const id = "journey-pc-" + Date.now() + "-" + (journeyEngineState.characters.length + 1);
+    journeyEngineState.characters.push({ id: id, name: "", speed: 30, conMod: 0, passivePerception: 10, mountConMod: 0, daysMounted: 0, maxHp: null });
+    saveJourneyEngineState();
+    renderJourneyCharacterRoster();
+  });
+
+  document.getElementById("journeyCharacterRows").addEventListener("change", function (event) {
+    const row = event.target.closest("[data-character-id]");
+    const field = event.target.dataset.characterField;
+    if (!row || !field) return;
+    const character = getJourneyCharacter(row.dataset.characterId);
+    if (!character) return;
+    if (field === "name") character.name = event.target.value.trim();
+    else if (field === "waiveRolePenalty") character.waiveRolePenalty = event.target.checked;
+    else character[field] = event.target.value === "" ? null : Number(event.target.value);
+    saveJourneyEngineState();
+    if (field === "name") renderJourneyRoleAssignments();
+  });
+
+  document.getElementById("journeyCharacterRows").addEventListener("click", function (event) {
+    const button = event.target.closest("[data-remove-character]");
+    if (!button) return;
+    const id = button.dataset.removeCharacter;
+    journeyEngineState.characters = journeyEngineState.characters.filter(function (character) { return character.id !== id; });
+    if (journeyEngineState.roles.guide === id) journeyEngineState.roles.guide = "";
+    ["hunter", "lookout", "scout"].forEach(function (role) {
+      journeyEngineState.roles[role] = journeyEngineState.roles[role].filter(function (characterId) { return characterId !== id; });
+    });
+    saveJourneyEngineState();
+    renderJourneyCharacterRoster();
+  });
+
+  document.getElementById("journeyRoleAssignments").addEventListener("change", function () {
+    getJourneyRoles();
+    saveJourneyEngineState();
+  });
+
+  document.getElementById("journeyStartRouteButton").addEventListener("click", startJourneyRoutePlanning);
+  document.getElementById("journeyConfirmRouteButton").addEventListener("click", confirmJourneyRoute);
+  document.getElementById("journeyClearRouteButton").addEventListener("click", clearJourneyRoute);
+  document.getElementById("journeyBeginButton").addEventListener("click", beginJourney);
+  document.getElementById("journeyPathfindingButton").addEventListener("click", resolveJourneyPathfinding);
+  document.getElementById("journeyEventTargetDie").addEventListener("change", renderJourneyEventTargetOptions);
+  document.getElementById("journeyEventTargetCharacter").addEventListener("change", renderJourneyEventTargetOptions);
+  document.getElementById("journeyEventHelperCharacter").addEventListener("change", updateJourneyEventCheckModeText);
+  document.getElementById("resolveJourneyEventButton").addEventListener("click", resolveJourneyEventCheck);
+  document.getElementById("applyJourneyEventSavesButton").addEventListener("click", applyJourneyEventSaves);
+  document.getElementById("journeyRecordForcedMarchButton").addEventListener("click", renderJourneyForcedMarchRows);
+  document.getElementById("applyJourneyForcedMarchButton").addEventListener("click", applyJourneyForcedMarchSaves);
+  document.getElementById("journeyBeginFatigueButton").addEventListener("click", renderJourneyFatigueRows);
+  document.getElementById("applyJourneyFatigueButton").addEventListener("click", applyJourneyFatigueSaves);
+  document.getElementById("journeyEndEarlyButton").addEventListener("click", function () {
+    if (!window.confirm("End the Journey at the Company's current position? The Loremaster should use this when a new scene or significant activity ends the Journey.")) return;
+    journeyEngineState.arrived = true;
+    journeyEngineState.active = false;
+    journeyEngineState.endedAt = new Date().toISOString();
+    journeyEngineState.log.push("Journey ended early at route hex " + journeyEngineState.currentIndex + " by Loremaster adjudication.");
+    saveJourneyEngineState();
+    updateJourneyEngineControls();
+    renderJourneyLog();
+  });
+  document.getElementById("journeyStartNewButton").addEventListener("click", function () {
+    if (!window.confirm("Start a new journey? Export the previous Journey Log first if you need to keep it.")) return;
+    const characters = journeyEngineState.characters;
+    const roles = journeyEngineState.roles;
+    journeyEngineState = defaultJourneyEngineState();
+    journeyEngineState.characters = characters;
+    journeyEngineState.roles = roles;
+    saveJourneyEngineState();
+    journeyRouteLayer.clearLayers();
+    populateJourneyLocationSelects();
+    renderJourneyCharacterRoster();
+    updateJourneyRouteStatus();
+    updateJourneyEngineControls();
+    renderJourneyLog();
+  });
+  document.getElementById("exportJourneyLogButton").addEventListener("click", exportJourneyLog);
+  restoreJourneyPendingUI();
+}
+
+
+// ==================================================
+// 8. JOURNEY ENGINE INITIALIZATION
+// ==================================================
+
+initializeJourneyEngine();
+
+// ==================================================
+// 9. START THE ATLAS
 // ==================================================
 
 showMap("world");
