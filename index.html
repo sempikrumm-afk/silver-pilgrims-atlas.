@@ -487,6 +487,40 @@
       </div>
       <p class="journey-small-note">608 imported hex classifications are built into this website. New edits save in this browser. Export a backup before clearing browser data or changing devices.</p>
     </div>
+    <button id="terrainEditorButton" class="journey-tool-button" type="button" aria-pressed="false">
+      Show Terrain Editor
+    </button>
+    <div id="journeyTerrainTools" class="journey-paint-tools" hidden>
+      <div class="journey-classification-title">Journey terrain editor</div>
+      <p class="journey-small-note">Paint the terrain type used to set Journey Event DCs. Unedited hexes default to Open Terrain (DC 15). Hard Terrain also defaults to difficult ground for travel pace; you can override the difficult-ground flag separately.</p>
+      <div class="journey-classification-title" style="margin-top:9px">Event terrain (Journey Event DC)</div>
+      <div class="journey-brush-grid">
+        <button class="journey-brush-button" type="button" data-terrain-brush="road" aria-pressed="false"><span class="journey-brush-swatch" style="background:#c49a54"></span>Road · DC 10</button>
+        <button class="journey-brush-button" type="button" data-terrain-brush="open" aria-pressed="false"><span class="journey-brush-swatch" style="background:#d5b77f"></span>Open · DC 15</button>
+        <button class="journey-brush-button" type="button" data-terrain-brush="hard" aria-pressed="false"><span class="journey-brush-swatch" style="background:#806c55"></span>Hard · DC 20</button>
+        <button class="journey-brush-button" type="button" data-terrain-brush="terrain-auto" aria-pressed="false"><span class="journey-brush-swatch" style="background:linear-gradient(135deg,#c49a54,#d5b77f,#806c55)"></span>Use default</button>
+      </div>
+      <div class="journey-classification-title" style="margin-top:11px">Difficult ground (travel pace)</div>
+      <div class="journey-brush-grid">
+        <button class="journey-brush-button" type="button" data-terrain-brush="difficult" aria-pressed="false"><span class="journey-brush-swatch" style="background:#9a644d"></span>Difficult ground</button>
+        <button class="journey-brush-button" type="button" data-terrain-brush="not-difficult" aria-pressed="false"><span class="journey-brush-swatch" style="background:#6f8b77"></span>Not difficult</button>
+        <button class="journey-brush-button" type="button" data-terrain-brush="difficulty-auto" aria-pressed="false"><span class="journey-brush-swatch" style="background:#77736e"></span>Use default</button>
+        <button class="journey-brush-button" type="button" data-terrain-brush="inspect" aria-pressed="true"><span class="journey-brush-swatch" style="background:transparent"></span>Inspect</button>
+      </div>
+      <div id="journeyTerrainBrushStatus" class="journey-brush-status">Tool: Inspect (no painting)</div>
+      <div class="journey-paint-actions">
+        <button id="exportTerrainEdits" type="button">Export terrain</button>
+        <button id="clearTerrainEdits" type="button">Reset terrain edits</button>
+      </div>
+      <div class="journey-classification-legend" style="display:block">
+        <div class="journey-classification-title">Terrain counts</div>
+        <div class="journey-classification-row"><span>Road</span><span id="countTerrainRoad" class="journey-classification-count">—</span></div>
+        <div class="journey-classification-row"><span>Open</span><span id="countTerrainOpen" class="journey-classification-count">—</span></div>
+        <div class="journey-classification-row"><span>Hard</span><span id="countTerrainHard" class="journey-classification-count">—</span></div>
+        <div class="journey-classification-row"><span>Difficult ground</span><span id="countDifficultGround" class="journey-classification-count">—</span></div>
+      </div>
+      <p class="journey-small-note">Terrain edits are saved in this browser separately from land classifications. Export a backup before clearing browser data or changing devices.</p>
+    </div>
     <div id="journeyClassificationLegend" class="journey-classification-legend" hidden>
       <div class="journey-classification-title">Provisional map classification</div>
       <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#b65d43"></span>Dark Lands</span><span id="countDark" class="journey-classification-count">—</span></div>
@@ -1689,6 +1723,87 @@ const JOURNEY_MANUAL_CLASSES = {
 
 let journeyManualOverrides = loadJourneyManualOverrides();
 
+// Terrain data is stored separately from the Border/Wild/Dark land classifications.
+// Event terrain determines Journey Event DC; difficult ground affects travel pace.
+const JOURNEY_TERRAIN_STORAGE_KEY = "silverPilgrimsJourneyTerrainEditsV1";
+const JOURNEY_DIFFICULT_STORAGE_KEY = "silverPilgrimsJourneyDifficultGroundV1";
+const JOURNEY_TERRAIN_TYPES = {
+  road: { id: "road", label: "Road", dc: 10, color: "#c49a54" },
+  open: { id: "open", label: "Open Terrain", dc: 15, color: "#d5b77f" },
+  hard: { id: "hard", label: "Hard Terrain", dc: 20, color: "#806c55" }
+};
+let journeyTerrainOverrides = loadJourneyMap(JOURNEY_TERRAIN_STORAGE_KEY, ["road", "open", "hard"]);
+let journeyDifficultOverrides = loadJourneyMap(JOURNEY_DIFFICULT_STORAGE_KEY, ["yes", "no"]);
+let journeyTerrainPreviewActive = false;
+let journeyTerrainBrush = "inspect";
+let journeyTerrainCounts = { road: 0, open: 0, hard: 0, difficult: 0 };
+
+function loadJourneyMap(storageKey, allowedValues) {
+  const result = new Map();
+  try {
+    const storedText = localStorage.getItem(storageKey);
+    if (!storedText) return result;
+    const stored = JSON.parse(storedText);
+    if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+      Object.entries(stored).forEach(function ([key, value]) {
+        if (/^-?\d+,-?\d+$/.test(key) && allowedValues.includes(value)) result.set(key, value);
+      });
+    }
+  } catch (error) {
+    console.warn("Could not read saved Journey terrain data.", error);
+  }
+  return result;
+}
+function saveJourneyTerrainData() {
+  try {
+    localStorage.setItem(JOURNEY_TERRAIN_STORAGE_KEY, JSON.stringify(Object.fromEntries(journeyTerrainOverrides)));
+    localStorage.setItem(JOURNEY_DIFFICULT_STORAGE_KEY, JSON.stringify(Object.fromEntries(journeyDifficultOverrides)));
+  } catch (error) {
+    console.warn("Could not save Journey terrain data in this browser.", error);
+  }
+}
+function getJourneyTerrainData(q, r) {
+  const key = q + "," + r;
+  const type = journeyTerrainOverrides.get(key) || "open";
+  const difficultyOverride = journeyDifficultOverrides.get(key);
+  const difficult = difficultyOverride === "yes" ? true :
+    difficultyOverride === "no" ? false : type === "hard";
+  const terrain = JOURNEY_TERRAIN_TYPES[type] || JOURNEY_TERRAIN_TYPES.open;
+  return {
+    id: terrain.id,
+    label: terrain.label,
+    dc: terrain.dc,
+    color: terrain.color,
+    difficult: difficult,
+    difficultyManual: difficultyOverride != null,
+    manual: journeyTerrainOverrides.has(key)
+  };
+}
+function updateJourneyTerrainCounts(records) {
+  journeyTerrainCounts = { road: 0, open: 0, hard: 0, difficult: 0 };
+  records.forEach(function (record) {
+    const terrain = getJourneyTerrainData(record.q, record.r);
+    journeyTerrainCounts[terrain.id]++;
+    if (terrain.difficult) journeyTerrainCounts.difficult++;
+  });
+  document.getElementById("countTerrainRoad").textContent = journeyTerrainCounts.road.toLocaleString();
+  document.getElementById("countTerrainOpen").textContent = journeyTerrainCounts.open.toLocaleString();
+  document.getElementById("countTerrainHard").textContent = journeyTerrainCounts.hard.toLocaleString();
+  document.getElementById("countDifficultGround").textContent = journeyTerrainCounts.difficult.toLocaleString();
+}
+function setJourneyTerrainBrush(brush) {
+  journeyTerrainBrush = brush;
+  document.querySelectorAll("[data-terrain-brush]").forEach(function (button) {
+    button.setAttribute("aria-pressed", String(button.dataset.terrainBrush === brush));
+  });
+  const labels = {
+    road: "Road (Journey Event DC 10)", open: "Open Terrain (DC 15)", hard: "Hard Terrain (DC 20)",
+    "terrain-auto": "Use default Open Terrain", difficult: "Difficult ground", "not-difficult": "Not difficult ground",
+    "difficulty-auto": "Use default difficult-ground setting", inspect: "Inspect (no painting)"
+  };
+  document.getElementById("journeyTerrainBrushStatus").textContent = "Tool: " + labels[brush];
+}
+
 function loadJourneyManualOverrides() {
   // Start with the classifications embedded in this website, then apply
   // any newer edits saved in this browser. Browser values take precedence.
@@ -1723,6 +1838,7 @@ function setJourneyBrush(brush) {
   const labels = { dark: "Dark Lands", border: "Border Lands", wild: "Wild Lands", impassable: "Impassable", auto: "Restore automatic classification", inspect: "Inspect (no painting)" };
   document.getElementById("journeyBrushStatus").textContent = "Tool: " + labels[brush];
 }
+
 function applyJourneyManualOverride(record) {
   const key = record.q + "," + record.r;
   if (!journeyManualOverrides.has(key)) return;
@@ -1884,6 +2000,11 @@ function setJourneyMode(enabled) {
     const classificationButton = document.getElementById("landClassificationButton");
     classificationButton.setAttribute("aria-pressed", "false");
     classificationButton.textContent = "Show Land Classification Preview";
+    journeyTerrainPreviewActive = false;
+    const terrainButton = document.getElementById("terrainEditorButton");
+    terrainButton.setAttribute("aria-pressed", "false");
+    terrainButton.textContent = "Show Terrain Editor";
+    document.getElementById("journeyTerrainTools").hidden = true;
     document.getElementById("journeyClassificationLegend").hidden = true;
     document.getElementById("journeyPaintTools").hidden = true;
     coordinateReadout.textContent = "Click the map to find a location's coordinates.";
@@ -2051,6 +2172,18 @@ function updateJourneyClassificationLegend() {
 
 function getJourneyHexBaseStyle(hexData) {
   const classification = hexData.landClass;
+  const terrain = hexData.terrainData;
+  if (journeyTerrainPreviewActive && terrain) {
+    return {
+      ...JOURNEY_HEX_DEFAULT_STYLE,
+      color: terrain.difficult ? "#9a5744" : JOURNEY_HEX_DEFAULT_STYLE.color,
+      weight: terrain.difficult ? 1.15 : JOURNEY_HEX_DEFAULT_STYLE.weight,
+      fill: true,
+      fillColor: terrain.color,
+      fillOpacity: 0.38,
+      dashArray: terrain.difficult ? "3 2" : null
+    };
+  }
   return {
     ...JOURNEY_HEX_DEFAULT_STYLE,
     fill: landClassificationPreviewActive && Boolean(classification),
@@ -2157,8 +2290,9 @@ function drawJourneyHexGrid() {
     if (record.classification.review && !record.classification.manual) journeyClassificationCounts.review++;
   });
   updateJourneyClassificationLegend();
+  updateJourneyTerrainCounts(records);
 
-  // Second pass: draw clickable hexes using the smoothed classification.
+  // Second pass: draw clickable hexes using the smoothed land and terrain data.
   records.forEach(function (record) {
     const q = record.q;
     const r = record.r;
@@ -2170,6 +2304,7 @@ function drawJourneyHexGrid() {
       y: Math.round(center.y),
       id: "q" + q + "-r" + r,
       landClass: record.landClass,
+      terrainData: getJourneyTerrainData(q, r),
       classificationConfidence: record.classification.manual ? "Manually assigned" : (record.classification.review ? "Needs review" : "Provisional"),
       manual: Boolean(record.classification.manual)
     };
@@ -2195,8 +2330,9 @@ function drawJourneyHexGrid() {
           color: "#ead6a8",
           weight: 1.7,
           opacity: 0.98,
-          fillColor: landClassificationPreviewActive && hexData.landClass ? hexData.landClass.color : "#c8aa70",
-          fillOpacity: landClassificationPreviewActive ? 0.52 : 0.20
+          fillColor: journeyTerrainPreviewActive && hexData.terrainData ? hexData.terrainData.color :
+            (landClassificationPreviewActive && hexData.landClass ? hexData.landClass.color : "#c8aa70"),
+          fillOpacity: (landClassificationPreviewActive || journeyTerrainPreviewActive) ? 0.52 : 0.20
         });
       }
       document.getElementById("coordinateReadout").textContent =
@@ -2218,7 +2354,34 @@ function drawJourneyHexGrid() {
     hexLayer.on("click", function (event) {
       L.DomEvent.stopPropagation(event.originalEvent);
       const hexKey = q + "," + r;
-      if (journeyActiveBrush !== "inspect") {
+      if (journeyTerrainPreviewActive && journeyTerrainBrush !== "inspect") {
+        let terrainMessage = "";
+        if (journeyTerrainBrush === "road" || journeyTerrainBrush === "open" || journeyTerrainBrush === "hard") {
+          journeyTerrainOverrides.set(hexKey, journeyTerrainBrush);
+          terrainMessage = JOURNEY_TERRAIN_TYPES[journeyTerrainBrush].label + " assigned (Journey Event DC " + JOURNEY_TERRAIN_TYPES[journeyTerrainBrush].dc + ").";
+        } else if (journeyTerrainBrush === "terrain-auto") {
+          journeyTerrainOverrides.delete(hexKey);
+          terrainMessage = "Event terrain restored to the default Open Terrain (DC 15).";
+        } else if (journeyTerrainBrush === "difficult") {
+          journeyDifficultOverrides.set(hexKey, "yes");
+          terrainMessage = "Marked as difficult ground: half travel pace and no horseback travel.";
+        } else if (journeyTerrainBrush === "not-difficult") {
+          journeyDifficultOverrides.set(hexKey, "no");
+          terrainMessage = "Marked as not difficult ground.";
+        } else if (journeyTerrainBrush === "difficulty-auto") {
+          journeyDifficultOverrides.delete(hexKey);
+          terrainMessage = "Difficult-ground setting restored to its default (Hard Terrain is difficult).";
+        }
+        saveJourneyTerrainData();
+        drawJourneyHexGrid();
+        showInfo({
+          name: "Journey Hex " + q + ", " + r,
+          category: "Manual Terrain Classification",
+          description: terrainMessage + "\n\nSaved in this browser. Export terrain edits to back up your work."
+        });
+        return;
+      }
+      if (landClassificationPreviewActive && journeyActiveBrush !== "inspect") {
         if (journeyActiveBrush === "auto") journeyManualOverrides.set(hexKey, "auto");
         else journeyManualOverrides.set(hexKey, journeyActiveBrush);
         saveJourneyManualOverrides();
@@ -2241,8 +2404,10 @@ function drawJourneyHexGrid() {
         color: "#f2d48e",
         weight: 2.1,
         opacity: 1,
-        fillColor: hexData.landClass ? hexData.landClass.color : "#c5a15e",
-        fillOpacity: landClassificationPreviewActive ? 0.58 : 0.30
+        fillColor: journeyTerrainPreviewActive && hexData.terrainData
+          ? hexData.terrainData.color
+          : (hexData.landClass ? hexData.landClass.color : "#c5a15e"),
+        fillOpacity: (landClassificationPreviewActive || journeyTerrainPreviewActive) ? 0.58 : 0.30
       });
 
       document.getElementById("coordinateReadout").textContent =
@@ -2253,9 +2418,13 @@ function drawJourneyHexGrid() {
       const offsetX = Number((clickedX - center.x).toFixed(2));
       const offsetY = Number((clickedY - center.y).toFixed(2));
       const landDescription = hexData.landClass
-        ? "Provisional land classification: " + hexData.landClass.label +
-          " (" + hexData.classificationConfidence + ")." 
+        ? "Land classification: " + hexData.landClass.label + " (" + hexData.classificationConfidence + ")."
         : "No land classification was detected for this cell.";
+      const terrain = hexData.terrainData;
+      const terrainDescription = "Event terrain: " + terrain.label + " (DC " + terrain.dc + ")." +
+        "\nDifficult ground: " + (terrain.difficult ? "Yes — half travel pace; no horseback travel." : "No.") +
+        (terrain.manual ? "\nEvent terrain: manually assigned." : "\nEvent terrain: default Open Terrain unless manually changed.") +
+        (terrain.difficultyManual ? "\nDifficult-ground flag: manually assigned." : "");
 
       showInfo({
         name: "Journey Hex " + q + ", " + r,
@@ -2264,7 +2433,7 @@ function drawJourneyHexGrid() {
           "Grid reference: q=" + q + ", r=" + r +
           "\n\nCell center: X=" + hexData.x + ", Y=" + hexData.y +
           "\n" + landDescription +
-          "\n\nThe classification is estimated from the map's printed colors and nearby hexes. It has not yet been approved as authoritative journey data." 
+          "\n\n" + terrainDescription
       });
     });
 
@@ -2482,6 +2651,12 @@ document.getElementById("landClassificationButton")
   .addEventListener("click", function () {
     if (!journeyModeActive || activeMapId !== "world") return;
     landClassificationPreviewActive = !landClassificationPreviewActive;
+    if (landClassificationPreviewActive) {
+      journeyTerrainPreviewActive = false;
+      document.getElementById("terrainEditorButton").setAttribute("aria-pressed", "false");
+      document.getElementById("terrainEditorButton").textContent = "Show Terrain Editor";
+      document.getElementById("journeyTerrainTools").hidden = true;
+    }
     const button = document.getElementById("landClassificationButton");
     button.setAttribute("aria-pressed", String(landClassificationPreviewActive));
     button.textContent = landClassificationPreviewActive
@@ -2492,6 +2667,54 @@ document.getElementById("landClassificationButton")
     if (landClassificationPreviewActive) setJourneyBrush("inspect");
     drawJourneyHexGrid();
   });
+
+document.getElementById("terrainEditorButton").addEventListener("click", function () {
+  if (!journeyModeActive || activeMapId !== "world") return;
+  journeyTerrainPreviewActive = !journeyTerrainPreviewActive;
+  if (journeyTerrainPreviewActive) {
+    landClassificationPreviewActive = false;
+    document.getElementById("landClassificationButton").setAttribute("aria-pressed", "false");
+    document.getElementById("landClassificationButton").textContent = "Show Land Classification Preview";
+    document.getElementById("journeyClassificationLegend").hidden = true;
+    document.getElementById("journeyPaintTools").hidden = true;
+    document.getElementById("journeyTerrainTools").hidden = false;
+    setJourneyTerrainBrush("inspect");
+  } else {
+    document.getElementById("journeyTerrainTools").hidden = true;
+  }
+  const button = document.getElementById("terrainEditorButton");
+  button.setAttribute("aria-pressed", String(journeyTerrainPreviewActive));
+  button.textContent = journeyTerrainPreviewActive ? "Hide Terrain Editor" : "Show Terrain Editor";
+  drawJourneyHexGrid();
+});
+
+document.querySelectorAll("[data-terrain-brush]").forEach(function (button) {
+  button.addEventListener("click", function () { setJourneyTerrainBrush(button.dataset.terrainBrush); });
+});
+
+document.getElementById("exportTerrainEdits").addEventListener("click", function () {
+  const payload = {
+    format: "silver-pilgrims-terrain-edits-v1",
+    eventTerrain: Object.fromEntries(journeyTerrainOverrides),
+    difficultGround: Object.fromEntries(journeyDifficultOverrides)
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "silver-pilgrims-terrain-edits.json";
+  link.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById("clearTerrainEdits").addEventListener("click", function () {
+  if (!window.confirm("Remove all manual terrain edits and restore every hex to Open Terrain, with Hard Terrain difficulty only where assigned again?")) return;
+  journeyTerrainOverrides.clear();
+  journeyDifficultOverrides.clear();
+  saveJourneyTerrainData();
+  drawJourneyHexGrid();
+  setJourneyTerrainBrush("inspect");
+});
 
 document.querySelectorAll("[data-land-brush]").forEach(function (button) {
   button.addEventListener("click", function () { setJourneyBrush(button.dataset.landBrush); });
