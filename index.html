@@ -149,42 +149,83 @@
       color: #f1d18a;
     }
 
-    /* Category-specific map markers */
+    /* Restrained, manuscript-inspired cartographic symbols */
     .place-icon {
-      display: flex; align-items: center; justify-content: center;
-      width: 30px; height: 30px; border: 2px solid #eee5d0;
-      border-radius: 50%; box-shadow: 0 1px 5px rgba(0,0,0,.8);
-      font: 17px/1 Arial, sans-serif; background: #39463b;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:26px;
+      height:26px;
+      color:#e4d2a5;
+      background:rgba(31,35,30,.96);
+      border:1px solid #b69a62;
+      border-radius:3px;
+      box-shadow:0 1px 4px rgba(0,0,0,.8), inset 0 0 0 2px rgba(182,154,98,.16);
+      font: bold 17px/1 Georgia, serif;
+      text-shadow:0 1px 2px #000;
     }
-    .place-icon.city { background: #a77b2e; }
-    .place-icon.settlement { background: #47794d; }
-    .place-icon.stronghold { background: #70518d; }
-    .place-icon.ruin { background: #666966; }
-    .place-icon.history { background: #956b43; }
-    .place-icon.landmark { background: #536a78; }
-    .place-icon.crossing { background: #397e7b; }
-    .place-icon.harbor { background: #386e9a; }
-    .place-icon.beacon { background: #b66c25; }
-    .place-icon.exploration { background: #984d49; }
-    .place-icon.region { background: #817044; }
-    .place-icon.fortification { background: #795d42; }
+    .place-icon.city { color:#f0d18a; border-color:#d0ad67; }
+    .place-icon.settlement { color:#c5d0a7; border-color:#84936d; }
+    .place-icon.stronghold, .place-icon.fortification { color:#d5c5a2; border-color:#a18b68; }
+    .place-icon.ruin { color:#b9b6a8; border-color:#858477; }
+    .place-icon.history { color:#d0b18a; border-color:#a8875d; }
+    .place-icon.landmark { color:#d8d0b9; border-color:#aaa18a; }
+    .place-icon.crossing { color:#b9c8c0; border-color:#829b91; }
+    .place-icon.harbor { color:#b7c9d0; border-color:#7897a3; }
+    .place-icon.beacon { color:#e0bd7c; border-color:#bd9252; }
+    .place-icon.exploration { color:#c6b8a0; border-color:#9a866d; }
+    .place-icon.region { color:#c7b47f; border-color:#9e895b; border-radius:50%; }
 
     #mapLegend {
-      position: absolute; z-index: 1000; left: 14px; top: 14px;
-      width: 220px; max-height: calc(100% - 90px); overflow-y: auto;
-      padding: 12px 14px; background: rgba(31,36,31,.94);
-      border: 1px solid #9b8250; border-radius: 5px;
-      color: #eee5d0; font-size: 12px; box-shadow: 0 3px 12px rgba(0,0,0,.4);
+      position:absolute;
+      z-index:1000;
+      left:14px;
+      top:14px;
+      width:236px;
+      max-height:calc(100% - 90px);
+      overflow-y:auto;
+      padding:14px 15px 13px;
+      color:#ddd2b9;
+      background:rgba(25,29,25,.94);
+      border:1px solid #88734b;
+      border-radius:2px;
+      box-shadow:0 3px 14px rgba(0,0,0,.48), inset 0 0 0 3px rgba(136,115,75,.10);
+      font:12px/1.35 Georgia,serif;
+      letter-spacing:.15px;
     }
-    #mapLegend strong { display:block; color:#c9aa69; margin-bottom:7px; letter-spacing:1px; }
-    .legend-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; }
-    .legend-item { display:flex; align-items:center; gap:6px; white-space:nowrap; }
-    .legend-symbol { width:20px; text-align:center; font-size:15px; }
-    .legend-line { display:inline-block; width:25px; height:0; border-top:3px solid; }
+    #mapLegend strong {
+      display:block;
+      color:#c7aa70;
+      margin:0 0 9px;
+      padding-bottom:5px;
+      border-bottom:1px solid rgba(157,132,82,.55);
+      font:normal 10px/1.2 Georgia,serif;
+      letter-spacing:1.8px;
+      text-transform:uppercase;
+    }
+    .legend-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 9px; }
+    .legend-item { display:flex; align-items:center; gap:8px; white-space:nowrap; color:#d5cbb5; }
+    .legend-symbol {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      flex:0 0 21px;
+      width:21px;
+      height:21px;
+      color:#e0c78f;
+      background:rgba(31,35,30,.9);
+      border:1px solid #88734b;
+      border-radius:2px;
+      font:bold 14px/1 Georgia,serif;
+    }
+    .legend-divider { border-top:1px solid rgba(157,132,82,.45); margin:11px 0; }
+    .legend-line { display:inline-block; flex:0 0 27px; width:27px; height:0; border-top:2px solid; }
     .legend-line.path { border-top-style:dashed; }
     .legend-line.footpath { border-top-style:dotted; border-top-width:2px; }
-    .legend-divider { border-top:1px solid #776747; margin:9px 0; }
-    @media (max-width: 650px) { #mapLegend { width:185px; font-size:11px; padding:9px; } }
+    @media (max-width:650px) {
+      #mapLegend { width:205px; font-size:11px; padding:10px 11px; }
+      .legend-grid { gap:6px 7px; }
+    }
 
     @media (max-width: 650px) {
       header {
@@ -228,27 +269,27 @@
 
   <div id="map"></div>
   <aside id="mapLegend" aria-label="Map legend">
-    <strong>PLACE CATEGORIES</strong>
+    <strong>Settlements &amp; Sites</strong>
     <div class="legend-grid">
-      <div class="legend-item"><span class="legend-symbol">🏰</span>City</div>
-      <div class="legend-item"><span class="legend-symbol">🏘️</span>Settlement</div>
-      <div class="legend-item"><span class="legend-symbol">🛡️</span>Stronghold</div>
-      <div class="legend-item"><span class="legend-symbol">🏚️</span>Ruin</div>
-      <div class="legend-item"><span class="legend-symbol">🏛️</span>History</div>
+      <div class="legend-item"><span class="legend-symbol">♜</span>City</div>
+      <div class="legend-item"><span class="legend-symbol">⌂</span>Settlement</div>
+      <div class="legend-item"><span class="legend-symbol">⬟</span>Stronghold</div>
+      <div class="legend-item"><span class="legend-symbol">⌑</span>Ruin</div>
+      <div class="legend-item"><span class="legend-symbol">✥</span>History</div>
       <div class="legend-item"><span class="legend-symbol">◆</span>Landmark</div>
-      <div class="legend-item"><span class="legend-symbol">🌉</span>Crossing</div>
+      <div class="legend-item"><span class="legend-symbol">⋈</span>Crossing</div>
       <div class="legend-item"><span class="legend-symbol">⚓</span>Harbor</div>
-      <div class="legend-item"><span class="legend-symbol">🔥</span>Beacon</div>
-      <div class="legend-item"><span class="legend-symbol">❓</span>Exploration</div>
+      <div class="legend-item"><span class="legend-symbol">✦</span>Beacon</div>
+      <div class="legend-item"><span class="legend-symbol">⌖</span>Exploration</div>
       <div class="legend-item"><span class="legend-symbol">◉</span>Region</div>
-      <div class="legend-item"><span class="legend-symbol">🏯</span>Fortification</div>
+      <div class="legend-item"><span class="legend-symbol">⬢</span>Fortification</div>
     </div>
     <div class="legend-divider"></div>
-    <strong>RIVERS &amp; ROUTES</strong>
-    <div class="legend-item"><span class="legend-line" style="border-color:#4a91bd"></span>River</div>
-    <div class="legend-item"><span class="legend-line" style="border-color:#d6ad50"></span>Traveled road</div>
-    <div class="legend-item"><span class="legend-line path" style="border-color:#b78a58"></span>Traveled path</div>
-    <div class="legend-item"><span class="legend-line footpath" style="border-color:#d0b18a"></span>Footpath</div>
+    <strong>Rivers &amp; Ways</strong>
+    <div class="legend-item"><span class="legend-line" style="border-color:#7196a2"></span>River</div>
+    <div class="legend-item"><span class="legend-line" style="border-color:#c1a36b"></span>Traveled road</div>
+    <div class="legend-item"><span class="legend-line path" style="border-color:#b49a78"></span>Traveled path</div>
+    <div class="legend-item"><span class="legend-line footpath" style="border-color:#c8b99b"></span>Footpath</div>
   </aside>
 
   <aside id="infoPanel">
@@ -822,18 +863,18 @@ let activeImageSize = null;
 
 function getPlaceStyle(place) {
   const raw = String(place.locationType || place.category || "").toLowerCase();
-  if (raw.includes("beacon")) return { icon: "🔥", cls: "beacon" };
+  if (raw.includes("beacon")) return { icon: "✦", cls: "beacon" };
   if (raw.includes("harbor") || raw.includes("port")) return { icon: "⚓", cls: "harbor" };
-  if (raw.includes("crossing") || raw.includes("ford")) return { icon: "🌉", cls: "crossing" };
-  if (raw.includes("stronghold") || raw.includes("fortress")) return { icon: "🛡️", cls: "stronghold" };
-  if (raw.includes("fortification")) return { icon: "🏯", cls: "fortification" };
-  if (raw.includes("ruin")) return { icon: "🏚️", cls: "ruin" };
-  if (raw.includes("historical") || raw.includes("history")) return { icon: "🏛️", cls: "history" };
-  if (raw.includes("exploration")) return { icon: "❓", cls: "exploration" };
+  if (raw.includes("crossing") || raw.includes("ford")) return { icon: "⋈", cls: "crossing" };
+  if (raw.includes("stronghold") || raw.includes("fortress")) return { icon: "⬟", cls: "stronghold" };
+  if (raw.includes("fortification")) return { icon: "⬢", cls: "fortification" };
+  if (raw.includes("ruin")) return { icon: "⌑", cls: "ruin" };
+  if (raw.includes("historical") || raw.includes("history")) return { icon: "✥", cls: "history" };
+  if (raw.includes("exploration")) return { icon: "⌖", cls: "exploration" };
   if (raw.includes("landmark")) return { icon: "◆", cls: "landmark" };
   if (raw.includes("region")) return { icon: "◉", cls: "region" };
-  if (raw.includes("city") || raw.includes("capital")) return { icon: "🏰", cls: "city" };
-  if (raw.includes("settlement") || raw.includes("town") || raw.includes("village")) return { icon: "🏘️", cls: "settlement" };
+  if (raw.includes("city") || raw.includes("capital")) return { icon: "♜", cls: "city" };
+  if (raw.includes("settlement") || raw.includes("town") || raw.includes("village")) return { icon: "⌂", cls: "settlement" };
   return { icon: "◆", cls: "landmark" };
 }
 
