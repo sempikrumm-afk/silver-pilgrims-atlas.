@@ -202,6 +202,25 @@
       font-variant-numeric: tabular-nums;
     }
 
+
+    .journey-paint-tools {
+      margin-top: 11px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(157,132,82,.45);
+    }
+    .journey-paint-tools[hidden] { display: none; }
+    .journey-brush-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 7px; }
+    .journey-brush-button {
+      display: flex; align-items: center; gap: 6px; min-width: 0;
+      padding: 6px 7px; background: #292e29; border: 1px solid #746548;
+      color: #e1d5bc; font-size: 11px; text-align: left; cursor: pointer;
+    }
+    .journey-brush-button[aria-pressed="true"] { border-color: #f0d18c; background: #4a4434; box-shadow: inset 0 0 0 1px #c7a967; }
+    .journey-brush-swatch { width: 12px; height: 12px; flex: 0 0 12px; border: 1px solid rgba(255,255,255,.55); }
+    .journey-paint-actions { display: flex; gap: 5px; margin-top: 7px; }
+    .journey-paint-actions button { flex: 1; padding: 6px 5px; font-size: 10px; }
+    .journey-brush-status { color: #d5bd89; font-size: 11px; margin-top: 7px; }
+
     #mapShell {
       position: relative;
       height: calc(100vh - 92px);
@@ -450,6 +469,24 @@
     <button id="landClassificationButton" class="journey-tool-button" type="button" aria-pressed="false">
       Show Land Classification Preview
     </button>
+    <div id="journeyPaintTools" class="journey-paint-tools" hidden>
+      <div class="journey-classification-title">Manual hex editor</div>
+      <p class="journey-small-note">Choose a brush, then click any hex to assign that category. Choose Inspect to stop painting. Changes save in this browser automatically.</p>
+      <div class="journey-brush-grid">
+        <button class="journey-brush-button" type="button" data-land-brush="dark" aria-pressed="false"><span class="journey-brush-swatch" style="background:#b65d43"></span>Dark Lands</button>
+        <button class="journey-brush-button" type="button" data-land-brush="border" aria-pressed="false"><span class="journey-brush-swatch" style="background:#87964f"></span>Border Lands</button>
+        <button class="journey-brush-button" type="button" data-land-brush="wild" aria-pressed="false"><span class="journey-brush-swatch" style="background:#d5b77f"></span>Wild Lands</button>
+        <button class="journey-brush-button" type="button" data-land-brush="impassable" aria-pressed="false"><span class="journey-brush-swatch" style="background:#77736e"></span>Impassable</button>
+        <button class="journey-brush-button" type="button" data-land-brush="auto" aria-pressed="false"><span class="journey-brush-swatch" style="background:linear-gradient(135deg,#b65d43,#87964f,#d5b77f)"></span>Restore Auto</button>
+        <button class="journey-brush-button" type="button" data-land-brush="inspect" aria-pressed="true"><span class="journey-brush-swatch" style="background:transparent"></span>Inspect</button>
+      </div>
+      <div id="journeyBrushStatus" class="journey-brush-status">Tool: Inspect (no painting)</div>
+      <div class="journey-paint-actions">
+        <button id="exportLandEdits" type="button">Export edits</button>
+        <button id="clearLandEdits" type="button">Clear edits</button>
+      </div>
+      <p class="journey-small-note">Edits persist in this browser. Export a JSON backup before clearing browser data or changing devices.</p>
+    </div>
     <div id="journeyClassificationLegend" class="journey-classification-legend" hidden>
       <div class="journey-classification-title">Provisional map classification</div>
       <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#b65d43"></span>Dark Lands</span><span id="countDark" class="journey-classification-count">—</span></div>
@@ -458,7 +495,7 @@
       <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#77736e"></span>Impassable Areas (manual)</span><span id="countImpassable" class="journey-classification-count">Manual</span></div>
       <p id="journeyClassificationReview" class="journey-small-note"></p>
     </div>
-    <p class="journey-small-note">Border, Wild, and Dark are provisional land classifications. Impassable areas are deliberately not inferred from gray mountain artwork; they will be defined separately as blocked regions. Review uncertain cells before using classifications in the Journey rules.</p>
+    <p class="journey-small-note">Use the manual hex editor to correct any cell. Choose a category brush, then click hexes to paint them. Your edits are saved in this browser; export a backup regularly.</p>
   </aside>
 
   <aside id="infoPanel">
@@ -1031,6 +1068,45 @@ let selectedJourneyHexLayer = null;
 let journeyHexCount = 0;
 let landClassificationPreviewActive = false;
 let journeyClassifiedHexes = new Map();
+let journeyManualOverrides = loadJourneyManualOverrides();
+let journeyActiveBrush = "inspect";
+const JOURNEY_MANUAL_CLASSES = {
+  dark: { id: "dark", label: "Dark Lands", color: "#b65d43" },
+  border: { id: "border", label: "Border Lands", color: "#87964f" },
+  wild: { id: "wild", label: "Wild Lands", color: "#d5b77f" },
+  impassable: { id: "impassable", label: "Impassable", color: "#77736e" }
+};
+const JOURNEY_EDIT_STORAGE_KEY = "silverPilgrimsJourneyHexEditsV1";
+
+function loadJourneyManualOverrides() {
+  try { return new Map(Object.entries(JSON.parse(localStorage.getItem("silverPilgrimsJourneyHexEditsV1") || "{}"))); }
+  catch (error) { return new Map(); }
+}
+function saveJourneyManualOverrides() {
+  try { localStorage.setItem(JOURNEY_EDIT_STORAGE_KEY, JSON.stringify(Object.fromEntries(journeyManualOverrides))); }
+  catch (error) { console.warn("Could not save Journey hex edits in this browser.", error); }
+}
+function setJourneyBrush(brush) {
+  journeyActiveBrush = brush;
+  document.querySelectorAll("[data-land-brush]").forEach(function (button) {
+    button.setAttribute("aria-pressed", String(button.dataset.landBrush === brush));
+  });
+  const labels = { dark: "Dark Lands", border: "Border Lands", wild: "Wild Lands", impassable: "Impassable", auto: "Restore automatic classification", inspect: "Inspect (no painting)" };
+  document.getElementById("journeyBrushStatus").textContent = "Tool: " + labels[brush];
+}
+function applyJourneyManualOverride(record) {
+  const key = record.q + "," + record.r;
+  if (!journeyManualOverrides.has(key)) return;
+  const id = journeyManualOverrides.get(key);
+  const chosen = JOURNEY_MANUAL_CLASSES[id];
+  if (!chosen) return;
+  record.landClass = chosen;
+  record.id = chosen.id;
+  record.label = chosen.label;
+  record.color = chosen.color;
+  record.classification = { ...record.classification, id: chosen.id, label: chosen.label, color: chosen.color, manual: true, review: false };
+}
+
 let journeyClassificationCounts = {
   dark: 0,
   border: 0,
@@ -1179,6 +1255,7 @@ function setJourneyMode(enabled) {
     classificationButton.setAttribute("aria-pressed", "false");
     classificationButton.textContent = "Show Land Classification Preview";
     document.getElementById("journeyClassificationLegend").hidden = true;
+    document.getElementById("journeyPaintTools").hidden = true;
     coordinateReadout.textContent = "Click the map to find a location's coordinates.";
     return;
   }
@@ -1337,7 +1414,7 @@ function updateJourneyClassificationLegend() {
   document.getElementById("countDark").textContent = journeyClassificationCounts.dark.toLocaleString();
   document.getElementById("countBorder").textContent = journeyClassificationCounts.border.toLocaleString();
   document.getElementById("countWild").textContent = journeyClassificationCounts.wild.toLocaleString();
-  document.getElementById("countImpassable").textContent = "Manual";
+  document.getElementById("countImpassable").textContent = journeyClassificationCounts.impassable.toLocaleString();
   document.getElementById("journeyClassificationReview").textContent =
     journeyClassificationCounts.review.toLocaleString() + " cells have low-confidence color samples and should be checked. Impassable areas are managed separately.";
 }
@@ -1444,9 +1521,10 @@ function drawJourneyHexGrid() {
   // Smooth only isolated classification errors, then count the final categories.
   smoothJourneyClassifications(records);
   records.forEach(function (record) {
+    applyJourneyManualOverride(record);
     journeyClassifiedHexes.set(record.q + "," + record.r, record);
-    journeyClassificationCounts[record.id]++;
-    if (record.classification.review) journeyClassificationCounts.review++;
+    if (journeyClassificationCounts[record.id] !== undefined) journeyClassificationCounts[record.id]++;
+    if (record.classification.review && !record.classification.manual) journeyClassificationCounts.review++;
   });
   updateJourneyClassificationLegend();
 
@@ -1462,7 +1540,8 @@ function drawJourneyHexGrid() {
       y: Math.round(center.y),
       id: "q" + q + "-r" + r,
       landClass: record.landClass,
-      classificationConfidence: record.classification.review ? "Needs review" : "Provisional"
+      classificationConfidence: record.classification.manual ? "Manually assigned" : (record.classification.review ? "Needs review" : "Provisional"),
+      manual: Boolean(record.classification.manual)
     };
 
     const latLngs = getJourneyHexCorners(center).map(function (point) {
@@ -1508,6 +1587,20 @@ function drawJourneyHexGrid() {
 
     hexLayer.on("click", function (event) {
       L.DomEvent.stopPropagation(event.originalEvent);
+      const hexKey = q + "," + r;
+      if (journeyActiveBrush !== "inspect") {
+        if (journeyActiveBrush === "auto") journeyManualOverrides.delete(hexKey);
+        else journeyManualOverrides.set(hexKey, journeyActiveBrush);
+        saveJourneyManualOverrides();
+        const brushDescription = journeyActiveBrush === "auto" ? "Automatic classification restored" : JOURNEY_MANUAL_CLASSES[journeyActiveBrush].label + " assigned";
+        drawJourneyHexGrid();
+        showInfo({
+          name: "Journey Hex " + q + ", " + r,
+          category: "Manual Land Classification",
+          description: brushDescription + ".\n\nYour correction has been saved in this browser. Select Inspect to examine hexes without changing them."
+        });
+        return;
+      }
 
       if (selectedJourneyHexLayer && selectedJourneyHexLayer !== hexLayer) {
         selectedJourneyHexLayer.setStyle(getJourneyHexBaseStyle(selectedJourneyHexLayer.journeyHexData));
@@ -1765,8 +1858,33 @@ document.getElementById("landClassificationButton")
       ? "Hide Land Classification Preview"
       : "Show Land Classification Preview";
     document.getElementById("journeyClassificationLegend").hidden = !landClassificationPreviewActive;
+    document.getElementById("journeyPaintTools").hidden = !landClassificationPreviewActive;
+    if (landClassificationPreviewActive) setJourneyBrush("inspect");
     drawJourneyHexGrid();
   });
+
+document.querySelectorAll("[data-land-brush]").forEach(function (button) {
+  button.addEventListener("click", function () { setJourneyBrush(button.dataset.landBrush); });
+});
+
+document.getElementById("exportLandEdits").addEventListener("click", function () {
+  const payload = { format: "silver-pilgrims-hex-edits-v1", edits: Object.fromEntries(journeyManualOverrides) };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "silver-pilgrims-hex-edits.json";
+  link.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById("clearLandEdits").addEventListener("click", function () {
+  if (!window.confirm("Clear every manual hex correction saved in this browser? This cannot be undone unless you exported a backup.")) return;
+  journeyManualOverrides.clear();
+  saveJourneyManualOverrides();
+  drawJourneyHexGrid();
+  setJourneyBrush("inspect");
+});
 
 // ==================================================
 // 8. START THE ATLAS
