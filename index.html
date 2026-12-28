@@ -373,6 +373,12 @@
       text-shadow: 0 2px 9px #000;
     }
     .journey-event-art-caption { position: relative; z-index: 1; display: grid; gap: 6px; }
+    .journey-regional-event-concealed { margin: 8px 0 12px; padding: 9px 11px; border: 1px dashed rgba(177,151,101,.35); background: rgba(19,24,20,.48); color: #bdb39f; }
+    .journey-regional-event-concealed strong { display:block; color:#d7c39a; font:normal 14px Georgia,serif; margin-bottom:4px; }
+    .journey-regional-event-concealed p { margin:0; font-size:10px; line-height:1.45; }
+    .journey-loremaster-notes { margin:10px 0; padding:8px 10px; border:1px solid rgba(173,146,94,.35); background:rgba(0,0,0,.2); color:#c8b991; }
+    .journey-loremaster-notes summary { cursor:pointer; font-size:10px; letter-spacing:.35px; }
+    .journey-loremaster-notes div { margin-top:8px; font-size:11px; line-height:1.5; white-space:pre-wrap; }
     .journey-event-art-caption span { color: #bea36c; font-size: 9px; letter-spacing: 2.4px; }
     .journey-event-art-caption strong { color: #f0e3c8; font: normal 23px Georgia,serif; text-shadow: 0 2px 5px #000; }
     .journey-event-art[data-event="despair"] { background: radial-gradient(ellipse at 75% 50%, rgba(104,112,128,.34), transparent 38%), linear-gradient(115deg,#101418,#273039 50%,#111617); }
@@ -1091,15 +1097,16 @@
 <h4 id="journeyEventResultTitle">A Journey Event</h4>
 <p class="journey-event-result-rolls" id="journeyEventResultRolls"></p>
 <p id="journeyEventResultNotes"></p>
+<details class="journey-loremaster-notes" id="journeyEventLoremasterDetails" hidden="">
+<summary>Loremaster only — hidden notes</summary>
+<div id="journeyEventLoremasterNotes"></div>
+</details>
 <button class="journey-engine-button" id="journeyContinueAfterEventButton" type="button">Continue Journey</button>
 </section>
 <div id="journeyEventResolveControls">
-<div class="journey-regional-event-picker">
-<div class="journey-boat-heading">Regional scene (optional)</div>
-<p class="journey-muted-note">Choose a scene from the Lorekeeper's Event Library to give this rules-generated Journey Event a specific Middle-earth story. The selected scene adds narration and Loremaster notes; it does not silently replace the Journey Event's mechanical result.</p>
-<select class="journey-field" id="journeyRegionalEventSelect"><option value="">No regional scene selected</option></select>
-<button class="journey-engine-button" id="applyJourneyRegionalEventButton" type="button">Use this regional scene</button>
-<div class="journey-regional-event-preview" hidden="" id="journeyRegionalEventPreview"></div>
+<div class="journey-regional-event-concealed" id="journeyRegionalEventConcealed">
+<strong>Beyond the next bend</strong>
+<p>The Company's regional encounter remains concealed until the roles, event roll, ability check, and any required saving throws have been resolved.</p>
 </div>
 <div class="journey-roll-group">
 <h4>1. Choose who faces the event</h4>
@@ -4244,57 +4251,122 @@ function openJourneyEventLibrary() {
   clearJourneyLibraryEventForm();
 }
 function closeJourneyEventLibrary() { journeyLibraryField("journeyEventLibraryPanel").hidden = true; }
-function renderJourneyRegionalEvents() {
-  const select = journeyLibraryField("journeyRegionalEventSelect");
-  const preview = journeyLibraryField("journeyRegionalEventPreview");
-  if (!select || !preview) return;
-  const region = journeyEngineState.regionName || "";
-  const matches = journeyLoreEvents.filter(function (item) { return item.region === region || item.region === "Any Region"; });
-  select.replaceChildren();
-  const placeholder = document.createElement("option"); placeholder.value = ""; placeholder.textContent = matches.length ? "Choose a scene from " + (region || "the Event Library") : "No regional scenes saved for this region"; select.appendChild(placeholder);
-  matches.forEach(function (item) { const option = document.createElement("option"); option.value = item.id; option.textContent = item.title + " · " + item.category; select.appendChild(option); });
-  journeyAppliedLoreEventId = null; preview.hidden = true; preview.replaceChildren();
-  const art = document.getElementById("journeyEventArtwork");
-  if (art) art.style.backgroundImage = "";
-  const savedId = journeyEngineState.pendingEvent && journeyEngineState.pendingEvent.loreEventId;
-  const savedScene = savedId ? matches.find(function (item) { return item.id === savedId; }) : null;
-  if (savedScene) {
-    select.value = savedScene.id;
-    journeyAppliedLoreEventId = savedScene.id;
-    if (savedScene.imageUrl) {
-      const image = document.createElement("img"); image.src = savedScene.imageUrl; image.alt = savedScene.title; image.loading = "lazy"; preview.appendChild(image);
-      if (art) { art.style.backgroundImage = 'linear-gradient(90deg,rgba(15,20,16,.78),rgba(15,20,16,.25)),url("' + savedScene.imageUrl.replace(/"/g,"%22") + '")'; art.style.backgroundSize = "cover"; art.style.backgroundPosition = "center"; }
-      document.getElementById("journeyEventArtTitle").textContent = savedScene.title;
-    }
-    const title = document.createElement("strong"); title.textContent = savedScene.title + " · " + String(savedScene.category).replace(/-/g," "); preview.appendChild(title);
-    const description = document.createElement("p"); description.textContent = savedScene.description; preview.appendChild(description);
-    const notes = document.createElement("p"); notes.textContent = "LOREMASTER NOTES: " + (savedScene.loremasterNotes || "No additional notes."); notes.style.color = "#c5ae7e"; preview.appendChild(notes);
-    if (savedScene.category === "combat") { const combat = document.createElement("p"); combat.textContent = "COMBAT SCENE: Run the encounter using your normal tabletop / D&D Beyond workflow before continuing the journey."; combat.style.fontWeight = "bold"; preview.appendChild(combat); }
-    preview.hidden = false;
-  }
+function getJourneyLoreCompatibleCategories(event) {
+  const outcomes = {
+    "terrible-misfortune": ["combat", "adverse", "hazard", "environmental"],
+    "despair": ["combat", "adverse", "environmental", "roleplay"],
+    "ill-choices": ["adverse", "social", "roleplay"],
+    "mishap": ["combat", "adverse", "hazard", "environmental"],
+    "short-cut": event && event.success ? ["favorable", "discovery"] : ["adverse", "hazard", "discovery"],
+    "chance-meeting": event && event.success ? ["favorable", "social", "roleplay"] : ["adverse", "environmental", "roleplay"],
+    "joyful-sight": ["favorable", "discovery", "social"]
+  };
+  return outcomes[event && event.eventId] || [];
 }
-function applyJourneyRegionalEvent() {
-  const id = journeyLibraryField("journeyRegionalEventSelect").value;
-  const item = journeyLoreEvents.find(function (entry) { return entry.id === id; });
-  const preview = journeyLibraryField("journeyRegionalEventPreview");
-  if (!item) { preview.hidden = true; preview.replaceChildren(); return; }
-  journeyAppliedLoreEventId = item.id;
-  if (journeyEngineState.pendingEvent) { journeyEngineState.pendingEvent.loreEventId = item.id; saveJourneyEngineState(); }
-  preview.replaceChildren();
-  if (item.imageUrl) {
-    const image = document.createElement("img"); image.src = item.imageUrl; image.alt = item.title; image.loading = "lazy"; preview.appendChild(image);
-    const art = document.getElementById("journeyEventArtwork");
-    art.style.backgroundImage = 'linear-gradient(90deg,rgba(15,20,16,.78),rgba(15,20,16,.25)),url("' + item.imageUrl.replace(/"/g,"%22") + '")';
-    art.style.backgroundSize = "cover"; art.style.backgroundPosition = "center";
-    document.getElementById("journeyEventArtTitle").textContent = item.title;
+
+function journeyHexKeyForPlace(place) {
+  if (!place || !Number.isFinite(Number(place.x)) || !Number.isFinite(Number(place.y))) return null;
+  const det = JOURNEY_HEX_GRID.qStepX * JOURNEY_HEX_GRID.rStepY - JOURNEY_HEX_GRID.rStepX * JOURNEY_HEX_GRID.qStepY;
+  if (!det) return null;
+  const dx = Number(place.x) - JOURNEY_HEX_GRID.originX;
+  const dy = Number(place.y) - JOURNEY_HEX_GRID.originY;
+  const q = (dx * JOURNEY_HEX_GRID.rStepY - JOURNEY_HEX_GRID.rStepX * dy) / det;
+  const r = (JOURNEY_HEX_GRID.qStepX * dy - dx * JOURNEY_HEX_GRID.qStepY) / det;
+  return Math.round(q) + "," + Math.round(r);
+}
+
+function journeyEventMatchesLandmark(item, event) {
+  const landmarkName = String(item.landmark || "").trim();
+  if (!landmarkName) return false;
+  const key = event && event.hexKey;
+  if (!key) return false;
+  const landmark = getAllWorldPlaces().find(function (place) {
+    return String(place.name || "").trim().toLowerCase() === landmarkName.toLowerCase();
+  });
+  return Boolean(landmark && journeyHexKeyForPlace(landmark) === key);
+}
+
+function journeyEventTriggerMatches(item, event) {
+  const trigger = item.trigger || "journey";
+  if (trigger === "journey") return true;
+  if (trigger === "peril") return Boolean(event && event.perilEvent);
+  if (trigger === "entry") return Boolean(event && Number(event.routeIndex) === 1);
+  if (trigger === "landmark") return journeyEventMatchesLandmark(item, event);
+  // Manual events are deliberately never selected by the automatic draw.
+  return false;
+}
+
+function getJourneyLoreEventFrequencyWeight(frequency) {
+  if (frequency === "common") return 5;
+  if (frequency === "rare") return 1;
+  if (frequency === "once") return 1;
+  return 3; // uncommon, and legacy/unknown values
+}
+
+function getJourneyLoreEventDrawWeight(item, event) {
+  let weight = getJourneyLoreEventFrequencyWeight(item.frequency);
+  // The selected role subtly biases scenes toward what that hero would notice
+  // or be involved in, without overriding the event-table result or region.
+  const role = event && event.targetRole;
+  const category = item && item.category;
+  const roleBias = {
+    scout: ["discovery", "environmental", "hazard"],
+    lookout: ["combat", "hazard", "adverse", "social"],
+    hunter: ["combat", "hazard", "favorable", "environmental"]
+  };
+  if ((roleBias[role] || []).includes(category)) weight *= 1.35;
+  return weight;
+}
+
+function chooseWeightedJourneyLoreEvent(candidates, event) {
+  if (!candidates.length) return null;
+  const total = candidates.reduce(function (sum, item) { return sum + getJourneyLoreEventDrawWeight(item, event); }, 0);
+  let draw = Math.random() * total;
+  for (const item of candidates) {
+    draw -= getJourneyLoreEventDrawWeight(item, event);
+    if (draw < 0) return item;
   }
-  const title = document.createElement("strong"); title.textContent = item.title + " · " + String(item.category).replace(/-/g," "); preview.appendChild(title);
-  const description = document.createElement("p"); description.textContent = item.description; preview.appendChild(description);
-  const notes = document.createElement("p"); notes.textContent = "LOREMASTER NOTES: " + (item.loremasterNotes || "No additional notes."); notes.style.color = "#c5ae7e"; preview.appendChild(notes);
-  if (item.category === "combat") { const combat = document.createElement("p"); combat.textContent = "COMBAT SCENE: Run the encounter using your normal tabletop / D&D Beyond workflow before continuing the journey. This companion records the scene but does not run combat."; combat.style.fontWeight = "bold"; preview.appendChild(combat); }
-  preview.hidden = false;
-  journeyEngineState.log.push("Regional scene selected: " + item.title + " [" + item.region + "; " + item.category + "].");
-  saveJourneyEngineState(); renderJourneyLog();
+  return candidates[candidates.length - 1];
+}
+
+function selectRegionalLoreEventForOutcome(event) {
+  if (!event || event.regionalScene) return event && event.regionalScene ? event.regionalScene : null;
+  const region = String(event.regionName || journeyEngineState.regionName || "").trim();
+  const compatible = getJourneyLoreCompatibleCategories(event);
+  if (!compatible.length) return null;
+
+  const priorEvents = Array.isArray(journeyEngineState.events) ? journeyEngineState.events : [];
+  const previouslyUsed = new Set(priorEvents.map(function (entry) { return entry && entry.loreEventId; }).filter(Boolean));
+  const recent = new Set(priorEvents.slice(-3).map(function (entry) { return entry && entry.loreEventId; }).filter(Boolean));
+
+  const regionPool = journeyLoreEvents.filter(function (item) {
+    return item && (item.region === region || item.region === "Any Region") && compatible.includes(item.category) &&
+      journeyEventTriggerMatches(item, event) && !(item.frequency === "once" && previouslyUsed.has(item.id));
+  });
+  // Prefer records written for this exact region; use Any Region only when the
+  // region has no eligible matching entry.
+  const exactRegionPool = regionPool.filter(function (item) { return item.region === region; });
+  let pool = exactRegionPool.length ? exactRegionPool : regionPool.filter(function (item) { return item.region === "Any Region"; });
+  if (!pool.length) return null;
+
+  // Avoid an immediate repeat when there are other eligible records. One-time
+  // records remain excluded after first use regardless of the size of the pool.
+  const freshPool = pool.filter(function (item) { return !recent.has(item.id); });
+  if (freshPool.length) pool = freshPool;
+  const chosen = chooseWeightedJourneyLoreEvent(pool, event);
+  if (!chosen) return null;
+  return {
+    id: chosen.id,
+    title: chosen.title,
+    region: chosen.region,
+    category: chosen.category,
+    trigger: chosen.trigger || "journey",
+    frequency: chosen.frequency || "uncommon",
+    landmark: chosen.landmark || "",
+    imageUrl: chosen.imageUrl || "",
+    description: chosen.description || "",
+    loremasterNotes: chosen.loremasterNotes || ""
+  };
 }
 
 function loadJourneySavedRoutes() {
@@ -4846,6 +4918,13 @@ function beginJourney() {
     showJourneyEngineStatus("Enter a Company movement speed no higher than 120 feet.", true);
     return;
   }
+  const selectedRegion = document.getElementById("journeyRegionContext").value || "";
+  const hasNamedRegionalEvents = journeyLoreEvents.some(function (item) { return item.region && item.region !== "Any Region" && item.trigger !== "manual"; });
+  if (!selectedRegion && hasNamedRegionalEvents) {
+    showJourneyEngineStatus("Choose the principal region for this Journey leg. Regional scenes are drawn from that region after the dice are resolved.", true);
+    document.getElementById("journeyRegionContext").focus();
+    return;
+  }
   const season = document.getElementById("journeySeason").value;
   const method = document.getElementById("journeyPathfindingMethod").value;
   const vesselConfig = {
@@ -5060,8 +5139,11 @@ function beginJourneyEvent(routeIndex, isPerilEvent) {
   document.getElementById("journeyEventCheckD20B").value = "";
   document.getElementById("journeyEventCheckBonus").value = "0";
   renderJourneyEventTargetOptions();
-  renderJourneyRegionalEvents();
+  document.getElementById("journeyRegionalEventConcealed").hidden = false;
+  const loreDetails = document.getElementById("journeyEventLoremasterDetails");
+  if (loreDetails) { loreDetails.hidden = true; loreDetails.open = false; }
   updateJourneyEngineControls();
+  setJourneyWizardScreen("road");
   document.getElementById("journeyEventPanel").hidden = false;
   document.getElementById("journeyEventSavePanel").hidden = true;
   saveJourneyEngineState();
@@ -5164,7 +5246,12 @@ function chooseD20(first, second, mode) {
 }
 
 function resolveJourneyEventCheck() {
-  if (!journeyEngineState.pendingEvent) return;
+  if (!journeyEngineState.pendingEvent) {
+    const status = document.getElementById("journeyEventResolutionStatus");
+    if (status) status.textContent = "There is no pending Journey Event. Advance the Company with a pathfinding check first.";
+    showJourneyEngineStatus("No pending Journey Event was found. The Company must reach an event location before resolving these rolls.", true);
+    return;
+  }
   const d3 = Number(document.getElementById("journeyEventTargetDie").value);
   const targetInfo = JOURNEY_EVENT_TARGETS[d3];
   if (!targetInfo) {
@@ -5241,7 +5328,9 @@ function resolveJourneyEventCheck() {
     dayChange: 0,
     followUp: null,
     notes: "",
-    loreEventId: journeyEngineState.pendingEvent && journeyEngineState.pendingEvent.loreEventId ? journeyEngineState.pendingEvent.loreEventId : null
+    regionName: journeyEngineState.regionName || "",
+    loreEventId: null,
+    regionalScene: null
   };
 
   switch (event.eventId) {
@@ -5338,11 +5427,18 @@ function renderJourneyEventSaveRows(event) {
 }
 
 function applyJourneyEventSaves() {
-  if (!journeySaveRowsContext || !journeyEngineState.pendingOutcome) return;
+  if (!journeySaveRowsContext || !journeyEngineState.pendingOutcome) {
+    showJourneyEngineStatus("The additional saving-throw step is not ready. Refresh the page to restore a saved pending event, or resolve the event check again.", true);
+    return;
+  }
   const context = journeySaveRowsContext;
   const seasonalDisadvantage = journeyEngineState.season === "autumn" || journeyEngineState.season === "winter";
   const outcomes = [];
   const rows = Array.from(document.querySelectorAll("#journeyEventSaveRows .journey-save-row[data-save-character-id]"));
+  if (rows.length !== context.event.followUp.characterIds.length) {
+    showJourneyEngineStatus("The saving-throw list is incomplete. Reopen the pending event or refresh to rebuild the required character rows before applying results.", true);
+    return;
+  }
   for (const row of rows) {
     const id = row.dataset.saveCharacterId;
     const character = getJourneyCharacter(id);
@@ -5402,7 +5498,7 @@ function renderJourneyEventReview(event) {
     ". Event terrain: " + terrain.label + ", ability-check DC " + event.checkDC +
     ". Land type: " + land + ". Event d20: " + event.tableMode + ".";
   updateJourneyEventArtwork(event.eventId, event.name);
-  document.getElementById("journeyEventHeading").textContent = "Journey Event — Resolved";
+  document.getElementById("journeyEventHeading").textContent = "The Encounter Is Revealed";
   document.getElementById("journeyEventResultTitle").textContent = event.name;
   const formatD20 = function (dice, mode, chosen) {
     const values = Array.isArray(dice) ? dice.join(" and ") : String(chosen);
@@ -5414,21 +5510,36 @@ function renderJourneyEventReview(event) {
     " | " + event.targetAbility + ": " + formatD20(event.checkDice || [event.checkDie], event.checkMode, event.checkDie) +
     " + bonus " + event.checkBonus + (event.multipleRolePenalty ? " − role penalty " + Math.abs(event.multipleRolePenalty) : "") +
     " = " + event.checkTotal + " vs DC " + event.checkDC + " — " + (event.success ? "Success" : "Failure");
-  const regionalScene = event.loreEventId ? journeyLoreEvents.find(function (item) { return item.id === event.loreEventId; }) : null;
-  if (regionalScene && regionalScene.imageUrl) {
-    const art = document.getElementById("journeyEventArtwork");
-    art.style.backgroundImage = 'linear-gradient(90deg,rgba(15,20,16,.78),rgba(15,20,16,.25)),url("' + regionalScene.imageUrl.replace(/"/g,"%22") + '")';
-    art.style.backgroundSize = "cover";
-    art.style.backgroundPosition = "center";
+
+  const regionalScene = event.regionalScene || (event.loreEventId ? journeyLoreEvents.find(function (item) { return item.id === event.loreEventId; }) : null);
+  const art = document.getElementById("journeyEventArtwork");
+  if (regionalScene) {
+    document.getElementById("journeyEventResultTitle").textContent = event.name + " — " + regionalScene.title;
+    if (regionalScene.imageUrl) {
+      art.style.backgroundImage = 'linear-gradient(90deg,rgba(15,20,16,.82),rgba(15,20,16,.30)),url("' + regionalScene.imageUrl.replace(/"/g,"%22") + '")';
+      art.style.backgroundSize = "cover";
+      art.style.backgroundPosition = "center";
+    }
     document.getElementById("journeyEventArtTitle").textContent = regionalScene.title;
   }
+
   let resolvedNotes = event.notes || "The event has been resolved.";
   if (regionalScene) {
-    resolvedNotes += "\n\nREGIONAL SCENE — " + regionalScene.title + "\n" + regionalScene.description;
-    if (regionalScene.loremasterNotes) resolvedNotes += "\n\nLOREMASTER NOTES — " + regionalScene.loremasterNotes;
-    if (regionalScene.category === "combat") resolvedNotes += "\n\nCOMBAT: Run the encounter using your normal tabletop / D&D Beyond workflow before continuing travel.";
+    resolvedNotes += "\n\n" + regionalScene.title + "\n" + (regionalScene.description || "The Loremaster has not added a player-facing description.");
+    if (regionalScene.category === "combat") {
+      resolvedNotes += "\n\nCOMBAT: Pause the Journey here and run this encounter using the normal tabletop / D&D Beyond workflow. Continue travel after the encounter is complete.";
+    }
+  } else {
+    resolvedNotes += "\n\nNo eligible regional scene was found for " + (event.regionName || "this Journey leg") + " and this mechanical event result. The Journey rules result above still applies. Add matching scenes in the Lorekeeper's Workshop to populate this regional table.";
   }
   document.getElementById("journeyEventResultNotes").textContent = resolvedNotes;
+
+  const loremasterDetails = document.getElementById("journeyEventLoremasterDetails");
+  const loremasterNotes = document.getElementById("journeyEventLoremasterNotes");
+  const privateNotes = regionalScene && regionalScene.loremasterNotes ? regionalScene.loremasterNotes : "No private notes were written for this scene.";
+  loremasterNotes.textContent = privateNotes;
+  loremasterDetails.hidden = !regionalScene || !regionalScene.loremasterNotes;
+  loremasterDetails.open = false;
   document.getElementById("journeyEventResolveControls").hidden = true;
   document.getElementById("journeyEventSavePanel").hidden = true;
   resultPanel.hidden = false;
@@ -5436,57 +5547,97 @@ function renderJourneyEventReview(event) {
 }
 
 function finalizeJourneyEvent(event) {
+  if (!event || !journeyEngineState.pendingEvent) {
+    showJourneyEngineStatus("The event could not be finalized because the pending Journey Event is missing. Refresh the page to restore saved progress, then try again.", true);
+    return;
+  }
+  // Select the narrative scene only after the event-table roll, ability check,
+  // and any additional saving throws have all been resolved.
+  if (!event.regionalScene) {
+    event.regionName = event.regionName || journeyEngineState.regionName || "";
+    event.regionalScene = selectRegionalLoreEventForOutcome(event);
+    event.loreEventId = event.regionalScene ? event.regionalScene.id : null;
+  }
   journeyEngineState.events.push(event);
+  if (event.regionalScene) {
+    journeyEngineState.log.push("Regional scene revealed: " + event.regionalScene.title + " [" + event.regionalScene.region + "; " + event.regionalScene.category + "] after " + event.name + ".");
+  }
   journeyEngineState.log.push(event.name + " at hex " + event.hexKey + ": " + event.notes + " Fatigue DC now " + journeyEngineState.fatigueDC + "; journey length " + journeyEngineState.journeyDays + " day(s).");
   journeyEngineState.pendingOutcome = null;
   journeyEngineState.pendingEvent = null;
   journeyEngineState.eventReview = event;
+  journeySaveRowsContext = null;
   renderJourneyEventReview(event);
   saveJourneyEngineState();
   updateJourneyEngineControls();
   renderJourneyLog();
-  showJourneyEngineStatus("Event resolved. Review its consequences, then continue the Journey.", false);
+  if (currentJourneyWizardScreen !== "road") setJourneyWizardScreen("road");
+  showJourneyEngineStatus("The dice are resolved. The regional scene is now revealed; review it before continuing the Journey.", false);
 }
 
 function continueAfterJourneyEvent() {
-  if (!journeyEngineState.eventReview) return;
-  if (journeyEngineState.eventReview.loreEventId) {
-    const usedLoreEvent = journeyLoreEvents.find(function (item) { return item.id === journeyEngineState.eventReview.loreEventId; });
-    if (usedLoreEvent) journeyEngineState.log.push("Regional scene completed: " + usedLoreEvent.title + " (" + usedLoreEvent.region + ").");
+  const reviewedEvent = journeyEngineState.eventReview;
+  if (!reviewedEvent) {
+    showJourneyEngineStatus("There is no completed Journey Event to continue from. Resolve the current event and any required saving throws first.", true);
+    return;
   }
-  journeyAppliedLoreEventId = null;
+  if (journeyEngineState.pendingOutcome || journeyEngineState.pendingEvent) {
+    showJourneyEngineStatus("The Journey cannot continue while an event or its additional saving throws are still unresolved.", true);
+    return;
+  }
+  if (reviewedEvent.loreEventId) {
+    const usedLoreEvent = journeyLoreEvents.find(function (item) { return item.id === reviewedEvent.loreEventId; });
+    const sceneTitle = reviewedEvent.regionalScene ? reviewedEvent.regionalScene.title : (usedLoreEvent ? usedLoreEvent.title : "Regional scene");
+    const sceneRegion = reviewedEvent.regionalScene ? reviewedEvent.regionalScene.region : (usedLoreEvent ? usedLoreEvent.region : journeyEngineState.regionName);
+    journeyEngineState.log.push("Regional scene completed: " + sceneTitle + " (" + sceneRegion + ").");
+  }
   journeyEngineState.eventReview = null;
-  document.getElementById("journeyEventPanel").hidden = true;
-  document.getElementById("journeyEventResultPanel").hidden = true;
-  document.getElementById("journeyEventResolveControls").hidden = false;
 
   if (journeyEngineState.perilEncounter) {
-    journeyEngineState.perilEncounter.eventsRemaining -= 1;
+    journeyEngineState.perilEncounter.eventsRemaining = Math.max(0, Number(journeyEngineState.perilEncounter.eventsRemaining || 0) - 1);
     if (journeyEngineState.perilEncounter.eventsRemaining > 0) {
       journeyEngineState.log.push(journeyEngineState.perilEncounter.eventsRemaining + " more event(s) remain in " + journeyEngineState.perilEncounter.areaName + ".");
       saveJourneyEngineState();
       beginJourneyEvent(journeyEngineState.currentIndex, true);
       updateJourneyEngineControls();
       renderJourneyLog();
+      setJourneyWizardScreen("road");
       return;
     }
     const areaName = journeyEngineState.perilEncounter.areaName;
-    const exitIndex = Math.min(journeyEngineState.perilEncounter.exitIndex, journeyEngineState.route.length - 1);
+    const exitIndex = Math.min(Number(journeyEngineState.perilEncounter.exitIndex || journeyEngineState.currentIndex), journeyEngineState.route.length - 1);
     journeyEngineState.currentIndex = exitIndex;
     journeyEngineState.perilEncounter = null;
     journeyEngineState.log.push("The Company has resolved all required events and leaves " + areaName + ". Pathfinding checks resume from the first hex outside the area.");
   }
 
   if (journeyEngineState.currentIndex >= journeyEngineState.route.length - 1) {
+    journeyEngineState.currentIndex = Math.max(0, journeyEngineState.route.length - 1);
     journeyEngineState.arrived = true;
     journeyEngineState.active = false;
-    journeyEngineState.endedAt = new Date().toISOString();
+    journeyEngineState.endedAt = journeyEngineState.endedAt || new Date().toISOString();
     journeyEngineState.log.push("The Company reached " + journeyEngineState.routeDestinationName + ". The Journey is over.");
+  } else {
+    journeyEngineState.active = true;
+    journeyEngineState.arrived = false;
   }
+
+  document.getElementById("journeyEventPanel").hidden = true;
+  document.getElementById("journeyEventResultPanel").hidden = true;
+  document.getElementById("journeyEventResolveControls").hidden = false;
+  document.getElementById("journeyEventSavePanel").hidden = true;
   saveJourneyEngineState();
   updateJourneyEngineControls();
   renderJourneyLog();
-  showJourneyEngineStatus(journeyEngineState.arrived ? "Journey complete. Resolve forced-march saves, then end-of-journey fatigue saves." : "Event resolved. The Guide makes the next pathfinding check.", false);
+  if (journeyEngineState.arrived) {
+    setJourneyWizardScreen("conclusion");
+    showJourneyEngineStatus("The Company has arrived. Resolve any remaining forced-march saves, then complete the end-of-journey fatigue checks.", false);
+  } else {
+    setJourneyWizardScreen("road");
+    showJourneyEngineStatus("Event resolved. The Company is ready for the Guide's next pathfinding check.", false);
+    const pathfindingInput = document.getElementById("journeyPathfindingTotal");
+    if (pathfindingInput) { pathfindingInput.value = ""; pathfindingInput.focus(); }
+  }
 }
 
 function fatigueLevelsFromSave(total, dc) {
@@ -5764,18 +5915,23 @@ function exportJourneyLog() {
 }
 
 function restoreJourneyPendingUI() {
+  if (journeyEngineState.active || journeyEngineState.pendingEvent || journeyEngineState.eventReview) setJourneyWizardScreen("road");
+  else if (journeyEngineState.arrived) setJourneyWizardScreen("conclusion");
   if (journeyEngineState.eventReview) {
     renderJourneyEventReview(journeyEngineState.eventReview);
+    document.getElementById("journeyEventPanel").hidden = false;
     return;
   }
   if (!journeyEngineState.pendingEvent) return;
+  // Legacy saves may contain a manually selected regional event. Clear it so
+  // that the scene remains hidden until all mechanical rolls are resolved.
+  journeyEngineState.pendingEvent.loreEventId = null;
   document.getElementById("journeyEventResolveControls").hidden = false;
   document.getElementById("journeyEventResultPanel").hidden = true;
+  document.getElementById("journeyRegionalEventConcealed").hidden = false;
   updatePendingJourneyEventLocationText();
   updateJourneyEventArtwork(journeyEngineState.pendingOutcome && journeyEngineState.pendingOutcome.eventId, journeyEngineState.pendingOutcome && journeyEngineState.pendingOutcome.name);
   renderJourneyEventTargetOptions();
-  fillJourneyRegionSelects();
-  renderJourneyRegionalEvents();
   document.getElementById("journeyEventPanel").hidden = false;
   if (journeyEngineState.pendingOutcome && journeyEngineState.pendingOutcome.followUp) {
     renderJourneyEventSaveRows(journeyEngineState.pendingOutcome);
@@ -5881,7 +6037,6 @@ function initializeJourneyEngine() {
   document.getElementById("deleteJourneyLibraryEventButton").addEventListener("click", deleteJourneyLibraryEvent);
   document.getElementById("exportJourneyEventLibraryButton").addEventListener("click", exportJourneyEventLibrary);
   document.getElementById("journeyEventLibraryFilterRegion").addEventListener("change", renderJourneyEventLibraryList);
-  document.getElementById("applyJourneyRegionalEventButton").addEventListener("click", applyJourneyRegionalEvent);
   document.getElementById("addJourneyCharacterButton").addEventListener("click", function () {
     const id = "journey-pc-" + Date.now() + "-" + (journeyEngineState.characters.length + 1);
     journeyEngineState.characters.push({ id: id, name: "", speed: 30, conMod: 0, passivePerception: 10, mountConMod: 0, daysMounted: 0, maxHp: null });
@@ -5946,9 +6101,28 @@ function initializeJourneyEngine() {
   document.getElementById("journeyEventTargetDie").addEventListener("change", renderJourneyEventTargetOptions);
   document.getElementById("journeyEventTargetCharacter").addEventListener("change", renderJourneyEventTargetOptions);
   document.getElementById("journeyEventHelperCharacter").addEventListener("change", updateJourneyEventCheckModeText);
-  document.getElementById("resolveJourneyEventButton").addEventListener("click", resolveJourneyEventCheck);
-  document.getElementById("applyJourneyEventSavesButton").addEventListener("click", applyJourneyEventSaves);
-  document.getElementById("journeyContinueAfterEventButton").addEventListener("click", continueAfterJourneyEvent);
+  document.getElementById("resolveJourneyEventButton").addEventListener("click", function () {
+    try { resolveJourneyEventCheck(); }
+    catch (error) {
+      console.error("Journey Event resolution failed:", error);
+      document.getElementById("journeyEventResolutionStatus").textContent = "The event could not be resolved: " + (error && error.message ? error.message : String(error)) + ". Check the entered dice and try again.";
+      showJourneyEngineStatus("Journey Event resolution stopped by an error. Your entered results have not been discarded.", true);
+    }
+  });
+  document.getElementById("applyJourneyEventSavesButton").addEventListener("click", function () {
+    try { applyJourneyEventSaves(); }
+    catch (error) {
+      console.error("Journey Event saving throws failed:", error);
+      showJourneyEngineStatus("The additional saving throws could not be applied: " + (error && error.message ? error.message : String(error)), true);
+    }
+  });
+  document.getElementById("journeyContinueAfterEventButton").addEventListener("click", function () {
+    try { continueAfterJourneyEvent(); }
+    catch (error) {
+      console.error("Continuing the Journey failed:", error);
+      showJourneyEngineStatus("The Journey could not continue: " + (error && error.message ? error.message : String(error)) + ". Your completed event remains saved; refresh to restore it.", true);
+    }
+  });
   document.getElementById("journeyRecordForcedMarchButton").addEventListener("click", renderJourneyForcedMarchRows);
   document.getElementById("applyJourneyForcedMarchButton").addEventListener("click", applyJourneyForcedMarchSaves);
   document.getElementById("journeyBeginFatigueButton").addEventListener("click", function () { setJourneyWizardScreen("conclusion"); renderJourneyFatigueRows(); });
