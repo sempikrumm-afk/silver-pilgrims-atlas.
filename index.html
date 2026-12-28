@@ -455,10 +455,10 @@
       <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#b65d43"></span>Dark Lands</span><span id="countDark" class="journey-classification-count">—</span></div>
       <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#87964f"></span>Border Lands</span><span id="countBorder" class="journey-classification-count">—</span></div>
       <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#d5b77f"></span>Wild Lands</span><span id="countWild" class="journey-classification-count">—</span></div>
-      <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#77736e"></span>Impassable Lands</span><span id="countImpassable" class="journey-classification-count">—</span></div>
+      <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#77736e"></span>Impassable Areas (manual)</span><span id="countImpassable" class="journey-classification-count">Manual</span></div>
       <p id="journeyClassificationReview" class="journey-small-note"></p>
     </div>
-    <p class="journey-small-note">This preview estimates land types from the map's printed colors and neighboring hexes. It is not yet authoritative journey data; boundaries and ambiguous cells need visual review before the rules use these classifications.</p>
+    <p class="journey-small-note">Border, Wild, and Dark are provisional land classifications. Impassable areas are deliberately not inferred from gray mountain artwork; they will be defined separately as blocked regions. Review uncertain cells before using classifications in the Journey rules.</p>
   </aside>
 
   <aside id="infoPanel">
@@ -1194,14 +1194,14 @@ function setJourneyMode(enabled) {
 // 5. JOURNEY HEX GRID
 // ==================================================
 
-// Reference colors are sampled from the printed map's own land-class areas.
-// They are used only for a provisional preview; neighboring hexes are used
-// to suppress isolated mistakes caused by labels, roads, rivers, and artwork.
+// The Journey rules use Border, Wild, and Dark land types for event rolls
+// and journey XP. Impassability is a separate route-blocking overlay, not a
+// fourth color class: dark mountain artwork must not automatically block travel.
+// True impassable areas will be defined separately as explicit geographic regions.
 const JOURNEY_LAND_CLASSES = [
   { id: "dark", label: "Dark Lands", color: "#b65d43", rgb: [147, 97, 68] },
   { id: "border", label: "Border Lands", color: "#87964f", rgb: [138, 122, 82] },
-  { id: "wild", label: "Wild Lands", color: "#d5b77f", rgb: [169, 141, 107] },
-  { id: "impassable", label: "Impassable Lands", color: "#77736e", rgb: [104, 85, 66] }
+  { id: "wild", label: "Wild Lands", color: "#d5b77f", rgb: [169, 141, 107] }
 ];
 
 function rgbToLab(rgb) {
@@ -1337,9 +1337,9 @@ function updateJourneyClassificationLegend() {
   document.getElementById("countDark").textContent = journeyClassificationCounts.dark.toLocaleString();
   document.getElementById("countBorder").textContent = journeyClassificationCounts.border.toLocaleString();
   document.getElementById("countWild").textContent = journeyClassificationCounts.wild.toLocaleString();
-  document.getElementById("countImpassable").textContent = journeyClassificationCounts.impassable.toLocaleString();
+  document.getElementById("countImpassable").textContent = "Manual";
   document.getElementById("journeyClassificationReview").textContent =
-    journeyClassificationCounts.review.toLocaleString() + " cells have low-confidence color samples and should be checked.";
+    journeyClassificationCounts.review.toLocaleString() + " cells have low-confidence color samples and should be checked. Impassable areas are managed separately.";
 }
 
 function getJourneyHexBaseStyle(hexData) {
