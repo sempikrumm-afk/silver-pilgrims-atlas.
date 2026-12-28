@@ -93,6 +93,8 @@
       left: 14px;
       width: 280px;
       max-width: calc(100% - 28px);
+      max-height: calc(100% - 28px);
+      overflow-y: auto;
       padding: 15px 16px;
       color: #ddd2b9;
       background: rgba(25, 29, 25, .96);
@@ -220,6 +222,12 @@
     .journey-paint-actions { display: flex; gap: 5px; margin-top: 7px; }
     .journey-paint-actions button { flex: 1; padding: 6px 5px; font-size: 10px; }
     .journey-brush-status { color: #d5bd89; font-size: 11px; margin-top: 7px; }
+    .journey-field-label { display:block; color:#c9c0ac; font-size:11px; margin:7px 0 3px; }
+    .journey-field { width:100%; min-width:0; box-sizing:border-box; padding:7px 8px; color:#eee5d0; background:#202521; border:1px solid #746548; border-radius:3px; font:12px Georgia,serif; }
+    .journey-field:focus { outline:1px solid #d0b477; border-color:#d0b477; }
+    .journey-peril-card { margin-top:8px; padding:8px; border:1px solid rgba(157,132,82,.5); background:rgba(0,0,0,.14); }
+    .journey-peril-area-status { margin-top:7px; color:#d5bd89; font-size:11px; white-space:pre-line; }
+    .journey-peril-area-swatch { display:inline-block; width:11px; height:11px; border:1px solid rgba(255,255,255,.65); margin-right:6px; vertical-align:-1px; }
 
     #mapShell {
       position: relative;
@@ -520,6 +528,38 @@
         <div class="journey-classification-row"><span>Difficult ground</span><span id="countDifficultGround" class="journey-classification-count">—</span></div>
       </div>
       <p class="journey-small-note">Terrain edits are saved in this browser separately from land classifications. Export a backup before clearing browser data or changing devices.</p>
+    </div>
+    <button id="perilEditorButton" class="journey-tool-button" type="button" aria-pressed="false">
+      Show Perilous Area Editor
+    </button>
+    <div id="journeyPerilTools" class="journey-paint-tools" hidden>
+      <div class="journey-classification-title">Perilous Area editor</div>
+      <p class="journey-small-note">Create a named area, assign its Peril rating, then add or remove hexes by clicking them. A hex can belong to only one Perilous Area.</p>
+      <label class="journey-field-label" for="perilAreaName">Area name</label>
+      <input id="perilAreaName" class="journey-field" type="text" maxlength="70" placeholder="e.g. The Redhorn Pass">
+      <label class="journey-field-label" for="perilAreaRating">Peril rating (events required)</label>
+      <input id="perilAreaRating" class="journey-field" type="number" min="1" step="1" value="1">
+      <button id="createPerilAreaButton" class="journey-tool-button" type="button">Create Perilous Area</button>
+
+      <div class="journey-peril-card">
+        <label class="journey-field-label" for="perilAreaSelect">Existing Perilous Areas</label>
+        <select id="perilAreaSelect" class="journey-field">
+          <option value="">No areas created yet</option>
+        </select>
+        <div class="journey-brush-grid">
+          <button class="journey-brush-button" type="button" data-peril-brush="add" aria-pressed="true"><span class="journey-brush-swatch" style="background:#9a5744"></span>Add hexes</button>
+          <button class="journey-brush-button" type="button" data-peril-brush="remove" aria-pressed="false"><span class="journey-brush-swatch" style="background:#77736e"></span>Remove hexes</button>
+          <button class="journey-brush-button" type="button" data-peril-brush="inspect" aria-pressed="false"><span class="journey-brush-swatch" style="background:transparent"></span>Inspect</button>
+        </div>
+        <div id="journeyPerilBrushStatus" class="journey-brush-status">Tool: Add hexes to selected area</div>
+        <div id="journeyPerilAreaStatus" class="journey-peril-area-status">Create an area or select an existing one.</div>
+        <button id="savePerilAreaDetailsButton" class="journey-tool-button" type="button">Save name and rating</button>
+        <div class="journey-paint-actions">
+          <button id="exportPerilAreasButton" type="button">Export areas</button>
+          <button id="deletePerilAreaButton" type="button">Delete selected</button>
+        </div>
+      </div>
+      <p class="journey-small-note">Peril ratings are the number of Journey Events the Company must resolve before leaving that area. Changes save in this browser. Export a backup before changing devices or clearing browser data.</p>
     </div>
     <div id="journeyClassificationLegend" class="journey-classification-legend" hidden>
       <div class="journey-classification-title">Provisional map classification</div>
@@ -1743,6 +1783,17 @@ let journeyTerrainPreviewActive = false;
 let journeyTerrainBrush = "inspect";
 let journeyTerrainCounts = { road: 0, open: 0, hard: 0, difficult: 0 };
 
+// Perilous Areas are named groups of hexes. Their rating is the mandatory
+// number of Journey Events the Company must resolve before leaving the area.
+const JOURNEY_PERIL_STORAGE_KEY = "silverPilgrimsPerilAreasV1";
+const JOURNEY_PERIL_COLORS = ["#9a5744", "#8a7448", "#667d70", "#75658d", "#9a7554", "#587d8a", "#8b6b72", "#7e8050"];
+let journeyPerilAreas = loadJourneyPerilAreas();
+let journeyPerilHexIndex = new Map();
+let journeyPerilPreviewActive = false;
+let journeyPerilBrush = "add";
+let journeyActivePerilAreaId = null;
+rebuildJourneyPerilHexIndex();
+
 function loadJourneyMap(storageKey, allowedValues, baseline) {
   // Start with terrain imported into the website, then layer this browser's
   // newer edits on top. Local edits take precedence over the embedded baseline.
@@ -1817,6 +1868,135 @@ function setJourneyTerrainBrush(brush) {
   document.getElementById("journeyTerrainBrushStatus").textContent = "Tool: " + labels[brush];
 }
 
+function loadJourneyPerilAreas() {
+  try {
+    const raw = localStorage.getItem(JOURNEY_PERIL_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.format !== "silver-pilgrims-peril-areas-v1" || !Array.isArray(parsed.areas)) return [];
+    const seenIds = new Set();
+    return parsed.areas.map(function (area, index) {
+      if (!area || typeof area.id !== "string" || seenIds.has(area.id)) return null;
+      seenIds.add(area.id);
+      const rating = Number(area.rating);
+      const hexes = Array.isArray(area.hexes)
+        ? [...new Set(area.hexes.filter(function (key) { return typeof key === "string" && /^-?\d+,-?\d+$/.test(key); }))]
+        : [];
+      return {
+        id: area.id,
+        name: String(area.name || ("Perilous Area " + (index + 1))).trim().slice(0, 70) || ("Perilous Area " + (index + 1)),
+        rating: Number.isInteger(rating) && rating >= 1 ? rating : 1,
+        color: JOURNEY_PERIL_COLORS.includes(area.color) ? area.color : JOURNEY_PERIL_COLORS[index % JOURNEY_PERIL_COLORS.length],
+        hexes: hexes
+      };
+    }).filter(Boolean);
+  } catch (error) {
+    console.warn("Could not load saved Perilous Areas.", error);
+    return [];
+  }
+}
+
+function rebuildJourneyPerilHexIndex() {
+  journeyPerilHexIndex = new Map();
+  journeyPerilAreas.forEach(function (area) {
+    area.hexes.forEach(function (key) {
+      // Prevent accidental overlap: the first saved area owns a hex.
+      if (!journeyPerilHexIndex.has(key)) journeyPerilHexIndex.set(key, area.id);
+    });
+  });
+}
+
+function saveJourneyPerilAreas() {
+  rebuildJourneyPerilHexIndex();
+  try {
+    localStorage.setItem(JOURNEY_PERIL_STORAGE_KEY, JSON.stringify({
+      format: "silver-pilgrims-peril-areas-v1",
+      areas: journeyPerilAreas
+    }));
+  } catch (error) {
+    console.warn("Could not save Perilous Areas in this browser.", error);
+  }
+  updateJourneyPerilEditor();
+}
+
+function getJourneyPerilAreaForHex(q, r) {
+  const areaId = journeyPerilHexIndex.get(q + "," + r);
+  return areaId ? journeyPerilAreas.find(function (area) { return area.id === areaId; }) || null : null;
+}
+
+function getActiveJourneyPerilArea() {
+  return journeyPerilAreas.find(function (area) { return area.id === journeyActivePerilAreaId; }) || null;
+}
+
+function updateJourneyPerilEditor() {
+  const select = document.getElementById("perilAreaSelect");
+  if (!select) return;
+  const previous = journeyActivePerilAreaId;
+  select.replaceChildren();
+  if (!journeyPerilAreas.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No areas created yet";
+    select.appendChild(option);
+    journeyActivePerilAreaId = null;
+  } else {
+    journeyPerilAreas.forEach(function (area) {
+      const option = document.createElement("option");
+      option.value = area.id;
+      option.textContent = area.name + " — Peril " + area.rating + " — " + area.hexes.length + " hexes";
+      select.appendChild(option);
+    });
+    journeyActivePerilAreaId = journeyPerilAreas.some(function (area) { return area.id === previous; })
+      ? previous : journeyPerilAreas[0].id;
+    select.value = journeyActivePerilAreaId;
+  }
+
+  const active = getActiveJourneyPerilArea();
+  const nameInput = document.getElementById("perilAreaName");
+  const ratingInput = document.getElementById("perilAreaRating");
+  const status = document.getElementById("journeyPerilAreaStatus");
+  const saveButton = document.getElementById("savePerilAreaDetailsButton");
+  const deleteButton = document.getElementById("deletePerilAreaButton");
+  if (active) {
+    if (document.activeElement !== nameInput) nameInput.value = active.name;
+    if (document.activeElement !== ratingInput) ratingInput.value = String(active.rating);
+    status.replaceChildren();
+    const swatch = document.createElement("span");
+    swatch.className = "journey-peril-area-swatch";
+    swatch.style.background = active.color;
+    status.append(swatch, document.createTextNode(
+      active.name + "\nPeril rating: " + active.rating + "\nAssigned hexes: " + active.hexes.length +
+      "\nRequired events before leaving: " + active.rating
+    ));
+    nameInput.disabled = false;
+    ratingInput.disabled = false;
+    saveButton.disabled = false;
+    deleteButton.disabled = false;
+  } else {
+    nameInput.value = "";
+    ratingInput.value = "1";
+    status.textContent = "Create an area or select an existing one.";
+    // Keep name and rating editable so the user can create the first area.
+    nameInput.disabled = false;
+    ratingInput.disabled = false;
+    saveButton.disabled = true;
+    deleteButton.disabled = true;
+  }
+}
+
+function setJourneyPerilBrush(brush) {
+  journeyPerilBrush = brush;
+  document.querySelectorAll("[data-peril-brush]").forEach(function (button) {
+    button.setAttribute("aria-pressed", String(button.dataset.perilBrush === brush));
+  });
+  const labels = {
+    add: "Add hexes to selected area",
+    remove: "Remove hexes from selected area",
+    inspect: "Inspect (no editing)"
+  };
+  document.getElementById("journeyPerilBrushStatus").textContent = "Tool: " + labels[brush];
+}
+
 function loadJourneyManualOverrides() {
   // Start with the classifications embedded in this website, then apply
   // any newer edits saved in this browser. Browser values take precedence.
@@ -1845,7 +2025,115 @@ function saveJourneyManualOverrides() {
 }
 function setJourneyBrush(brush) {
   journeyActiveBrush = brush;
-  document.querySelectorAll("[data-land-brush]").forEach(function (button) {
+  document.getElementById("perilEditorButton").addEventListener("click", function () {
+  if (!journeyModeActive || activeMapId !== "world") return;
+  journeyPerilPreviewActive = !journeyPerilPreviewActive;
+  if (journeyPerilPreviewActive) {
+    landClassificationPreviewActive = false;
+    journeyTerrainPreviewActive = false;
+    document.getElementById("landClassificationButton").setAttribute("aria-pressed", "false");
+    document.getElementById("landClassificationButton").textContent = "Show Land Classification Preview";
+    document.getElementById("journeyClassificationLegend").hidden = true;
+    document.getElementById("journeyPaintTools").hidden = true;
+    document.getElementById("terrainEditorButton").setAttribute("aria-pressed", "false");
+    document.getElementById("terrainEditorButton").textContent = "Show Terrain Editor";
+    document.getElementById("journeyTerrainTools").hidden = true;
+    document.getElementById("journeyPerilTools").hidden = false;
+    updateJourneyPerilEditor();
+    setJourneyPerilBrush("add");
+  } else {
+    document.getElementById("journeyPerilTools").hidden = true;
+  }
+  const button = document.getElementById("perilEditorButton");
+  button.setAttribute("aria-pressed", String(journeyPerilPreviewActive));
+  button.textContent = journeyPerilPreviewActive ? "Hide Perilous Area Editor" : "Show Perilous Area Editor";
+  drawJourneyHexGrid();
+});
+
+document.getElementById("createPerilAreaButton").addEventListener("click", function () {
+  const nameInput = document.getElementById("perilAreaName");
+  const ratingInput = document.getElementById("perilAreaRating");
+  const name = nameInput.value.trim();
+  const rating = Number(ratingInput.value);
+  if (!name) {
+    showInfo({ name: "Area name required", category: "Perilous Area Editor", description: "Enter a name before creating the Perilous Area." });
+    nameInput.focus();
+    return;
+  }
+  if (!Number.isInteger(rating) || rating < 1) {
+    showInfo({ name: "Invalid Peril rating", category: "Perilous Area Editor", description: "Peril rating must be a positive whole number." });
+    ratingInput.focus();
+    return;
+  }
+  const id = "peril-" + Date.now() + "-" + (journeyPerilAreas.length + 1);
+  const area = {
+    id: id,
+    name: name.slice(0, 70),
+    rating: rating,
+    color: JOURNEY_PERIL_COLORS[journeyPerilAreas.length % JOURNEY_PERIL_COLORS.length],
+    hexes: []
+  };
+  journeyPerilAreas.push(area);
+  journeyActivePerilAreaId = id;
+  saveJourneyPerilAreas();
+  setJourneyPerilBrush("add");
+  drawJourneyHexGrid();
+  showInfo({ name: area.name, category: "Perilous Area Created", description: "Peril rating: " + area.rating + "\nRequired Journey Events before leaving: " + area.rating + "\n\nSelect Add hexes, then click the cells that belong to this area." });
+});
+
+document.getElementById("perilAreaSelect").addEventListener("change", function () {
+  journeyActivePerilAreaId = this.value || null;
+  updateJourneyPerilEditor();
+  drawJourneyHexGrid();
+});
+
+document.getElementById("savePerilAreaDetailsButton").addEventListener("click", function () {
+  const area = getActiveJourneyPerilArea();
+  if (!area) return;
+  const name = document.getElementById("perilAreaName").value.trim();
+  const rating = Number(document.getElementById("perilAreaRating").value);
+  if (!name) {
+    showInfo({ name: "Area name required", category: "Perilous Area Editor", description: "Enter a name for this Perilous Area." });
+    return;
+  }
+  if (!Number.isInteger(rating) || rating < 1) {
+    showInfo({ name: "Invalid Peril rating", category: "Perilous Area Editor", description: "Peril rating must be a positive whole number." });
+    return;
+  }
+  area.name = name.slice(0, 70);
+  area.rating = rating;
+  saveJourneyPerilAreas();
+  drawJourneyHexGrid();
+  showInfo({ name: area.name, category: "Perilous Area Updated", description: "Peril rating: " + area.rating + "\nRequired Journey Events before leaving: " + area.rating + "\nAssigned hexes: " + area.hexes.length });
+});
+
+document.getElementById("deletePerilAreaButton").addEventListener("click", function () {
+  const area = getActiveJourneyPerilArea();
+  if (!area) return;
+  if (!window.confirm("Delete the Perilous Area '" + area.name + "' and remove its " + area.hexes.length + " hex assignments?")) return;
+  journeyPerilAreas = journeyPerilAreas.filter(function (item) { return item.id !== area.id; });
+  journeyActivePerilAreaId = journeyPerilAreas.length ? journeyPerilAreas[0].id : null;
+  saveJourneyPerilAreas();
+  drawJourneyHexGrid();
+  showInfo({ name: "Perilous Area Deleted", category: "Perilous Area Editor", description: "The area and its hex assignments have been removed." });
+});
+
+document.getElementById("exportPerilAreasButton").addEventListener("click", function () {
+  const payload = { format: "silver-pilgrims-peril-areas-v1", areas: journeyPerilAreas };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "silver-pilgrims-peril-areas.json";
+  link.click();
+  URL.revokeObjectURL(url);
+});
+
+document.querySelectorAll("[data-peril-brush]").forEach(function (button) {
+  button.addEventListener("click", function () { setJourneyPerilBrush(button.dataset.perilBrush); });
+});
+
+document.querySelectorAll("[data-land-brush]").forEach(function (button) {
     button.setAttribute("aria-pressed", String(button.dataset.landBrush === brush));
   });
   const labels = { dark: "Dark Lands", border: "Border Lands", wild: "Wild Lands", impassable: "Impassable", auto: "Restore automatic classification", inspect: "Inspect (no painting)" };
@@ -2018,6 +2306,10 @@ function setJourneyMode(enabled) {
     terrainButton.setAttribute("aria-pressed", "false");
     terrainButton.textContent = "Show Terrain Editor";
     document.getElementById("journeyTerrainTools").hidden = true;
+    journeyPerilPreviewActive = false;
+    document.getElementById("perilEditorButton").setAttribute("aria-pressed", "false");
+    document.getElementById("perilEditorButton").textContent = "Show Perilous Area Editor";
+    document.getElementById("journeyPerilTools").hidden = true;
     document.getElementById("journeyClassificationLegend").hidden = true;
     document.getElementById("journeyPaintTools").hidden = true;
     coordinateReadout.textContent = "Click the map to find a location's coordinates.";
@@ -2186,6 +2478,19 @@ function updateJourneyClassificationLegend() {
 function getJourneyHexBaseStyle(hexData) {
   const classification = hexData.landClass;
   const terrain = hexData.terrainData;
+  const perilArea = hexData.perilArea || null;
+  if (journeyPerilPreviewActive && perilArea) {
+    return {
+      ...JOURNEY_HEX_DEFAULT_STYLE,
+      color: "#f0d9a8",
+      weight: 1.5,
+      opacity: 0.98,
+      fill: true,
+      fillColor: perilArea.color,
+      fillOpacity: 0.46,
+      dashArray: "4 2"
+    };
+  }
   if (journeyTerrainPreviewActive && terrain) {
     return {
       ...JOURNEY_HEX_DEFAULT_STYLE,
@@ -2304,6 +2609,7 @@ function drawJourneyHexGrid() {
   });
   updateJourneyClassificationLegend();
   updateJourneyTerrainCounts(records);
+  if (journeyPerilPreviewActive) updateJourneyPerilEditor();
 
   // Second pass: draw clickable hexes using the smoothed land and terrain data.
   records.forEach(function (record) {
@@ -2318,6 +2624,7 @@ function drawJourneyHexGrid() {
       id: "q" + q + "-r" + r,
       landClass: record.landClass,
       terrainData: getJourneyTerrainData(q, r),
+      perilArea: getJourneyPerilAreaForHex(q, r),
       classificationConfidence: record.classification.manual ? "Manually assigned" : (record.classification.review ? "Needs review" : "Provisional"),
       manual: Boolean(record.classification.manual)
     };
@@ -2343,14 +2650,16 @@ function drawJourneyHexGrid() {
           color: "#ead6a8",
           weight: 1.7,
           opacity: 0.98,
-          fillColor: journeyTerrainPreviewActive && hexData.terrainData ? hexData.terrainData.color :
-            (landClassificationPreviewActive && hexData.landClass ? hexData.landClass.color : "#c8aa70"),
-          fillOpacity: (landClassificationPreviewActive || journeyTerrainPreviewActive) ? 0.52 : 0.20
+          fillColor: journeyPerilPreviewActive && hexData.perilArea ? hexData.perilArea.color :
+            (journeyTerrainPreviewActive && hexData.terrainData ? hexData.terrainData.color :
+              (landClassificationPreviewActive && hexData.landClass ? hexData.landClass.color : "#c8aa70")),
+          fillOpacity: (landClassificationPreviewActive || journeyTerrainPreviewActive || journeyPerilPreviewActive) ? 0.58 : 0.20
         });
       }
       document.getElementById("coordinateReadout").textContent =
         "Hex q:" + q + " / r:" + r + " — center X: " + hexData.x + " | Y: " + hexData.y +
-        (hexData.landClass ? " — " + hexData.landClass.label : "");
+        (hexData.landClass ? " — " + hexData.landClass.label : "") +
+        (hexData.perilArea ? " — Peril: " + hexData.perilArea.name + " (" + hexData.perilArea.rating + ")" : "");
     });
 
     hexLayer.on("mouseout", function () {
@@ -2367,6 +2676,43 @@ function drawJourneyHexGrid() {
     hexLayer.on("click", function (event) {
       L.DomEvent.stopPropagation(event.originalEvent);
       const hexKey = q + "," + r;
+      if (journeyPerilPreviewActive && journeyPerilBrush !== "inspect") {
+        const activeArea = getActiveJourneyPerilArea();
+        if (!activeArea) {
+          showInfo({ name: "No Perilous Area selected", category: "Perilous Area Editor", description: "Create a Perilous Area or select one in the editor before adding or removing hexes." });
+          return;
+        }
+        const existingAreaId = journeyPerilHexIndex.get(hexKey);
+        const existingArea = existingAreaId ? journeyPerilAreas.find(function (area) { return area.id === existingAreaId; }) : null;
+        let perilMessage = "";
+        if (journeyPerilBrush === "add") {
+          if (existingAreaId === activeArea.id) {
+            perilMessage = "This hex already belongs to " + activeArea.name + ".";
+          } else if (existingArea) {
+            perilMessage = "This hex already belongs to another area: " + existingArea.name + ". Remove it from that area before assigning it here.";
+          } else {
+            activeArea.hexes.push(hexKey);
+            perilMessage = "Added to " + activeArea.name + ". Peril rating " + activeArea.rating + " requires " + activeArea.rating + " Journey Events before the Company can leave the area.";
+          }
+        } else if (journeyPerilBrush === "remove") {
+          if (existingAreaId === activeArea.id) {
+            activeArea.hexes = activeArea.hexes.filter(function (key) { return key !== hexKey; });
+            perilMessage = "Removed from " + activeArea.name + ".";
+          } else if (existingArea) {
+            perilMessage = "This hex belongs to " + existingArea.name + ", not the currently selected area.";
+          } else {
+            perilMessage = "This hex is not assigned to a Perilous Area.";
+          }
+        }
+        saveJourneyPerilAreas();
+        drawJourneyHexGrid();
+        showInfo({
+          name: "Journey Hex " + q + ", " + r,
+          category: "Perilous Area Assignment",
+          description: perilMessage + "\n\nPerilous Area data is saved in this browser. Export areas to back up your work."
+        });
+        return;
+      }
       if (journeyTerrainPreviewActive && journeyTerrainBrush !== "inspect") {
         let terrainMessage = "";
         if (journeyTerrainBrush === "road" || journeyTerrainBrush === "open" || journeyTerrainBrush === "hard") {
@@ -2417,10 +2763,12 @@ function drawJourneyHexGrid() {
         color: "#f2d48e",
         weight: 2.1,
         opacity: 1,
-        fillColor: journeyTerrainPreviewActive && hexData.terrainData
-          ? hexData.terrainData.color
-          : (hexData.landClass ? hexData.landClass.color : "#c5a15e"),
-        fillOpacity: (landClassificationPreviewActive || journeyTerrainPreviewActive) ? 0.58 : 0.30
+        fillColor: journeyPerilPreviewActive && hexData.perilArea
+          ? hexData.perilArea.color
+          : (journeyTerrainPreviewActive && hexData.terrainData
+            ? hexData.terrainData.color
+            : (hexData.landClass ? hexData.landClass.color : "#c5a15e")),
+        fillOpacity: (landClassificationPreviewActive || journeyTerrainPreviewActive || journeyPerilPreviewActive) ? 0.58 : 0.30
       });
 
       document.getElementById("coordinateReadout").textContent =
@@ -2438,6 +2786,9 @@ function drawJourneyHexGrid() {
         "\nDifficult ground: " + (terrain.difficult ? "Yes — half travel pace; no horseback travel." : "No.") +
         (terrain.manual ? "\nEvent terrain: manually assigned." : "\nEvent terrain: default Open Terrain unless manually changed.") +
         (terrain.difficultyManual ? "\nDifficult-ground flag: manually assigned." : "");
+      const perilDescription = hexData.perilArea
+        ? "\n\nPerilous Area: " + hexData.perilArea.name + " (Peril " + hexData.perilArea.rating + ").\nThe Company must resolve " + hexData.perilArea.rating + " Journey Events before leaving this area."
+        : "\n\nPerilous Area: None.";
 
       showInfo({
         name: "Journey Hex " + q + ", " + r,
@@ -2446,7 +2797,7 @@ function drawJourneyHexGrid() {
           "Grid reference: q=" + q + ", r=" + r +
           "\n\nCell center: X=" + hexData.x + ", Y=" + hexData.y +
           "\n" + landDescription +
-          "\n\n" + terrainDescription
+          "\n\n" + terrainDescription + perilDescription
       });
     });
 
@@ -2666,6 +3017,10 @@ document.getElementById("landClassificationButton")
     landClassificationPreviewActive = !landClassificationPreviewActive;
     if (landClassificationPreviewActive) {
       journeyTerrainPreviewActive = false;
+      journeyPerilPreviewActive = false;
+      document.getElementById("perilEditorButton").setAttribute("aria-pressed", "false");
+      document.getElementById("perilEditorButton").textContent = "Show Perilous Area Editor";
+      document.getElementById("journeyPerilTools").hidden = true;
       document.getElementById("terrainEditorButton").setAttribute("aria-pressed", "false");
       document.getElementById("terrainEditorButton").textContent = "Show Terrain Editor";
       document.getElementById("journeyTerrainTools").hidden = true;
@@ -2686,6 +3041,10 @@ document.getElementById("terrainEditorButton").addEventListener("click", functio
   journeyTerrainPreviewActive = !journeyTerrainPreviewActive;
   if (journeyTerrainPreviewActive) {
     landClassificationPreviewActive = false;
+    journeyPerilPreviewActive = false;
+    document.getElementById("perilEditorButton").setAttribute("aria-pressed", "false");
+    document.getElementById("perilEditorButton").textContent = "Show Perilous Area Editor";
+    document.getElementById("journeyPerilTools").hidden = true;
     document.getElementById("landClassificationButton").setAttribute("aria-pressed", "false");
     document.getElementById("landClassificationButton").textContent = "Show Land Classification Preview";
     document.getElementById("journeyClassificationLegend").hidden = true;
