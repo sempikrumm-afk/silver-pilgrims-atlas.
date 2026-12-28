@@ -388,12 +388,12 @@
   <aside id="journeyPanel" hidden aria-live="polite">
     <div class="journey-eyebrow">Loremaster's Travel Tools</div>
     <h2>Journey Mode</h2>
-    <p>The existing world map remains the geographical foundation. Journey overlays and route-planning tools will appear here without changing maps or hiding your locations.</p>
+    <p>The printed hex map is now interactive. Move your pointer over a hex to highlight it, or click to inspect its temporary grid reference.</p>
     <div class="journey-status">
       <span class="journey-status-dot"></span>
-      <strong>Journey workspace enabled</strong>
+      <strong id="journeyGridStatusText">Preparing the hex grid...</strong>
     </div>
-    <p class="journey-small-note">Next setup: calibrate the hex grid against this map. Route selection and the book's journey procedures will be added after the grid is aligned.</p>
+    <p class="journey-small-note">Grid alignment is based on four reference clicks. Land, terrain, road, and Peril classifications will be connected next; they are not assigned yet.</p>
   </aside>
 
   <aside id="infoPanel">
@@ -633,14 +633,6 @@ const maps = {
   category: "Beacon",
   x: 1106,
   y: 996,
-  description: "One of the beacon hills of Gondor, forming part of the warning chain toward Rohan.",
-  canonStatus: "established"
-},
-       {
-  name: "Nardol",
-  category: "Beacon",
-  x: 1049,
-  y: 994,
   description: "One of the beacon hills of Gondor, forming part of the warning chain toward Rohan.",
   canonStatus: "established"
 },
@@ -962,12 +954,37 @@ const map = L.map("map", {
 
 let imageOverlay = null;
 let markerLayer = L.layerGroup().addTo(map);
-let lineLayer = L.layerGroup().addTo(map);
-// Dedicated layer for future hexes, selected routes, and journey markers.
-let journeyOverlayLayer = L.layerGroup().addTo(map);
+let lineLayer = L.featureGroup().addTo(map);
+// Journey Mode uses a separate interactive feature group on the existing world map.
+let journeyOverlayLayer = L.featureGroup().addTo(map);
+let journeyHexRenderer = L.canvas({ padding: 0.5 });
 let journeyModeActive = false;
 let activeMapId = null;
 let activeImageSize = null;
+let activeLandSampler = null;
+let selectedJourneyHexLayer = null;
+let journeyHexCount = 0;
+
+// Calibrated from the four user-recorded hex centers:
+// A (548,600), B (538,618), C (559,618), D (548,636).
+// This is a pointy-top hex lattice in the map image's pixel coordinate system.
+const JOURNEY_HEX_GRID = {
+  originX: 548,
+  originY: 600,
+  horizontalSpacing: 21,
+  horizontalStagger: 10.5,
+  verticalSpacing: 21 * Math.sqrt(3) / 2,
+  radius: 21 / Math.sqrt(3)
+};
+
+const JOURNEY_HEX_DEFAULT_STYLE = {
+  color: "#dfc99e",
+  weight: 0.7,
+  opacity: 0.001,
+  fill: true,
+  fillColor: "#dfc99e",
+  fillOpacity: 0.001
+};
 
 
 // ==================================================
@@ -1044,8 +1061,7 @@ function showInfo(place) {
 // ==================================================
 
 function setJourneyMode(enabled) {
-  // Journey Mode is currently attached to the world map only.
-  // It does not replace the map or change the active image.
+  // Journey Mode operates on the existing world map only.
   if (enabled && activeMapId !== "world") {
     return;
   }
@@ -1055,6 +1071,7 @@ function setJourneyMode(enabled) {
   const button = document.getElementById("journeyModeButton");
   const panel = document.getElementById("journeyPanel");
   const legend = document.getElementById("mapLegend");
+  const coordinateReadout = document.getElementById("coordinateReadout");
 
   button.setAttribute("aria-pressed", String(journeyModeActive));
   button.textContent = journeyModeActive ? "Exit Journey Mode" : "Journey Mode";
@@ -1063,12 +1080,208 @@ function setJourneyMode(enabled) {
 
   if (!journeyModeActive) {
     journeyOverlayLayer.clearLayers();
+    selectedJourneyHexLayer = null;
+    journeyHexCount = 0;
+    coordinateReadout.textContent = "Click the map to find a location's coordinates.";
+    return;
+  }
+
+  coordinateReadout.textContent = "Journey Mode: hover over a hex to highlight it; click to inspect it.";
+  if (activeImageSize && activeLandSampler) {
+    drawJourneyHexGrid();
   }
 }
 
 
 // ==================================================
-// 5. SWITCH BETWEEN WORLD AND CITY MAPS
+// 5. JOURNEY HEX GRID
+// ==================================================
+
+function createLandSampler(image, width, height) {
+  // The printed map uses muted warm colors for land and neutral gray-green
+  // for the sea. Sampling several points avoids relying on one pixel that
+  // may contain a label, road, river, or map symbol.
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+
+  try {
+    context.drawImage(image, 0, 0, width, height);
+    const pixels = context.getImageData(0, 0, width, height).data;
+
+    return function isLikelyLand(x, y) {
+      const sampleDistance = JOURNEY_HEX_GRID.radius * 0.36;
+      const offsets = [
+        [0, 0],
+        [0, -sampleDistance],
+        [sampleDistance * 0.866, -sampleDistance * 0.5],
+        [sampleDistance * 0.866, sampleDistance * 0.5],
+        [0, sampleDistance],
+        [-sampleDistance * 0.866, sampleDistance * 0.5],
+        [-sampleDistance * 0.866, -sampleDistance * 0.5]
+      ];
+
+      // The lower-left map legend covers part of the underlying geography.
+      if (x < 455 && y > 1210) return false;
+
+      let landSamples = 0;
+      for (const offset of offsets) {
+        const sampleX = Math.max(0, Math.min(width - 1, Math.round(x + offset[0])));
+        const sampleY = Math.max(0, Math.min(height - 1, Math.round(y + offset[1])));
+        const index = (sampleY * width + sampleX) * 4;
+        const red = pixels[index];
+        const green = pixels[index + 1];
+        const blue = pixels[index + 2];
+
+        // A warm red/brown difference is a reliable first-pass land signal
+        // on this map. This is only a display mask, not the rules classification.
+        if ((red - green) > 8 && red > blue + 5) landSamples++;
+      }
+      return landSamples >= 3;
+    };
+  } catch (error) {
+    console.warn("Journey grid land mask could not read the map image; using the full map bounds.", error);
+    return function () { return true; };
+  }
+}
+
+function getJourneyHexCenter(q, r) {
+  return {
+    x: JOURNEY_HEX_GRID.originX +
+      JOURNEY_HEX_GRID.horizontalSpacing * q +
+      JOURNEY_HEX_GRID.horizontalStagger * r,
+    y: JOURNEY_HEX_GRID.originY +
+      JOURNEY_HEX_GRID.verticalSpacing * r
+  };
+}
+
+function getJourneyHexCorners(center) {
+  const corners = [];
+  for (let i = 0; i < 6; i++) {
+    const angle = (-90 + i * 60) * Math.PI / 180;
+    corners.push([
+      center.x + JOURNEY_HEX_GRID.radius * Math.cos(angle),
+      center.y + JOURNEY_HEX_GRID.radius * Math.sin(angle)
+    ]);
+  }
+  return corners;
+}
+
+function drawJourneyHexGrid() {
+  if (!journeyModeActive || activeMapId !== "world" || !activeImageSize || !activeLandSampler) {
+    return;
+  }
+
+  journeyOverlayLayer.clearLayers();
+  selectedJourneyHexLayer = null;
+  journeyHexCount = 0;
+
+  const width = activeImageSize.width;
+  const height = activeImageSize.height;
+  const radius = JOURNEY_HEX_GRID.radius;
+  const rowStep = JOURNEY_HEX_GRID.verticalSpacing;
+
+  const minR = Math.ceil((-radius - JOURNEY_HEX_GRID.originY) / rowStep);
+  const maxR = Math.floor((height + radius - JOURNEY_HEX_GRID.originY) / rowStep);
+
+  for (let r = minR; r <= maxR; r++) {
+    const rowBaseX = JOURNEY_HEX_GRID.originX + JOURNEY_HEX_GRID.horizontalStagger * r;
+    const minQ = Math.ceil((-radius - rowBaseX) / JOURNEY_HEX_GRID.horizontalSpacing);
+    const maxQ = Math.floor((width + radius - rowBaseX) / JOURNEY_HEX_GRID.horizontalSpacing);
+
+    for (let q = minQ; q <= maxQ; q++) {
+      const center = getJourneyHexCenter(q, r);
+      if (center.x < 0 || center.x > width || center.y < 0 || center.y > height) continue;
+      if (!activeLandSampler(center.x, center.y)) continue;
+
+      const latLngs = getJourneyHexCorners(center).map(function (point) {
+        return [height - point[1], point[0]];
+      });
+
+      const hexLayer = L.polygon(latLngs, {
+        renderer: journeyHexRenderer,
+        ...JOURNEY_HEX_DEFAULT_STYLE,
+        interactive: true,
+        bubblingMouseEvents: false,
+        smoothFactor: 0
+      });
+
+      const hexData = {
+        q: q,
+        r: r,
+        x: Math.round(center.x),
+        y: Math.round(center.y),
+        id: "q" + q + "-r" + r
+      };
+      hexLayer.journeyHexData = hexData;
+
+      hexLayer.on("mouseover", function () {
+        if (selectedJourneyHexLayer !== hexLayer) {
+          hexLayer.setStyle({
+            color: "#ead6a8",
+            weight: 1.7,
+            opacity: 0.95,
+            fillColor: "#c8aa70",
+            fillOpacity: 0.20
+          });
+        }
+        document.getElementById("coordinateReadout").textContent =
+          "Hex q:" + q + " / r:" + r + " — center X: " + hexData.x + " | Y: " + hexData.y;
+      });
+
+      hexLayer.on("mouseout", function () {
+        if (selectedJourneyHexLayer !== hexLayer) {
+          hexLayer.setStyle(JOURNEY_HEX_DEFAULT_STYLE);
+          document.getElementById("coordinateReadout").textContent =
+            selectedJourneyHexLayer
+              ? "Selected hex q:" + selectedJourneyHexLayer.journeyHexData.q +
+                " / r:" + selectedJourneyHexLayer.journeyHexData.r
+              : "Journey Mode: hover over a hex to highlight it; click to inspect it.";
+        }
+      });
+
+      hexLayer.on("click", function (event) {
+        L.DomEvent.stopPropagation(event.originalEvent);
+
+        if (selectedJourneyHexLayer && selectedJourneyHexLayer !== hexLayer) {
+          selectedJourneyHexLayer.setStyle(JOURNEY_HEX_DEFAULT_STYLE);
+        }
+        selectedJourneyHexLayer = hexLayer;
+        hexLayer.setStyle({
+          color: "#f2d48e",
+          weight: 2.1,
+          opacity: 1,
+          fillColor: "#c5a15e",
+          fillOpacity: 0.30
+        });
+
+        document.getElementById("coordinateReadout").textContent =
+          "Selected hex q:" + q + " / r:" + r + " — X: " + hexData.x + " | Y: " + hexData.y;
+
+        showInfo({
+          name: "Journey Hex " + q + ", " + r,
+          category: "Journey Grid Reference",
+          description:
+            "Grid reference: q=" + q + ", r=" + r +
+            "\nCell center: X=" + hexData.x + ", Y=" + hexData.y +
+            "\n\nThis cell has been detected as land by sampling the map image. Its Border/Wild/Dark classification, terrain, road status, and Peril rating have not yet been assigned."
+        });
+      });
+
+      journeyOverlayLayer.addLayer(hexLayer);
+      journeyHexCount++;
+    }
+  }
+
+  journeyOverlayLayer.bringToFront();
+  document.getElementById("journeyGridStatusText").textContent =
+    journeyHexCount.toLocaleString() + " interactive land hexes detected";
+}
+
+
+// ==================================================
+// 6. SWITCH BETWEEN WORLD AND CITY MAPS
 // ==================================================
 
 function showMap(mapId) {
@@ -1098,6 +1311,8 @@ function showMap(mapId) {
   markerLayer.clearLayers();
   lineLayer.clearLayers();
   journeyOverlayLayer.clearLayers();
+  selectedJourneyHexLayer = null;
+  activeLandSampler = null;
 
   if (imageOverlay) {
     map.removeLayer(imageOverlay);
@@ -1123,6 +1338,7 @@ function showMap(mapId) {
       width: width,
       height: height
     };
+    activeLandSampler = createLandSampler(image, width, height);
 
     const bounds = [
       [0, 0],
@@ -1196,6 +1412,12 @@ function showMap(mapId) {
     });
     lineLayer.bringToFront();
 
+    // If Journey Mode was activated before the image finished loading,
+    // draw the calibrated interactive grid now.
+    if (journeyModeActive && mapId === "world") {
+      drawJourneyHexGrid();
+    }
+
   };
 
   image.onerror = function () {
@@ -1229,8 +1451,13 @@ map.on("click", function (event) {
     activeImageSize.height - event.latlng.lat
   );
 
-  document.getElementById("coordinateReadout").textContent =
-    "Image coordinates — X: " + x + " | Y: " + y;
+  if (journeyModeActive && activeMapId === "world") {
+    document.getElementById("coordinateReadout").textContent =
+      "Map coordinates — X: " + x + " | Y: " + y + " (hover over a hex to inspect its grid reference)";
+  } else {
+    document.getElementById("coordinateReadout").textContent =
+      "Image coordinates — X: " + x + " | Y: " + y;
+  }
 
 });
 
