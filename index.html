@@ -1,18 +1,14 @@
 
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Western Lands of Middle-earth</title>
-
-  <!-- Leaflet map styling -->
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-  >
-
-  <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>The Western Lands of Middle-earth</title>
+<!-- Leaflet map styling -->
+<link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet"/>
+<style>
     * {
       box-sizing: border-box;
     }
@@ -642,430 +638,518 @@
         padding: 12px 13px;
       }
     }
-  </style>
+  
+    /* Separate Lorekeeper Workshop and Journey workspaces, sharing the same map. */
+    .workspace-navigation button[aria-pressed="true"] { background:#5b4c32; border-color:#d0b477; color:#fff0cf; }
+    .workspace-panel { position:absolute; z-index:1100; top:14px; left:14px; width:440px; max-width:min(470px,calc(100% - 28px)); max-height:calc(100% - 28px); overflow-y:auto; padding:15px 16px; color:#ddd2b9; background:rgba(25,29,25,.97); border:1px solid #9b8250; border-radius:3px; box-shadow:0 3px 14px rgba(0,0,0,.5); line-height:1.5; }
+    .workspace-panel[hidden] { display:none !important; }
+    .workspace-kicker { color:#c9aa69; font-size:9px; letter-spacing:1.8px; }
+    .workspace-title { margin:4px 0 6px; color:#f0e3c8; font:normal 21px Georgia,serif; }
+    .workspace-intro { color:#bdb39f; font-size:11px; line-height:1.5; margin:0 0 10px; }
+    .workshop-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin:9px 0 10px; padding-bottom:8px; border-bottom:1px solid rgba(157,132,82,.35); }
+    .workshop-tabs button { min-width:0; padding:7px 4px; font-size:10px; background:#252a25; border-color:#62573f; color:#cfc4ae; }
+    .workshop-tabs button[aria-pressed="true"] { background:#4b4433; border-color:#c5a568; color:#f0e3c8; }
+    .workshop-tab-panel[hidden] { display:none !important; }
+    .workshop-tab-panel h3 { margin:5px 0 7px; color:#e3c98f; font:normal 16px Georgia,serif; }
+    .workshop-tab-panel > p { margin:0 0 9px; color:#c8bda7; font-size:11px; line-height:1.5; }
+    .workshop-inline-status { margin:8px 0; padding:7px 8px; border-left:2px solid #9b8250; background:rgba(109,91,54,.16); color:#d8c99f; font-size:10px; line-height:1.45; white-space:pre-line; }
+    .workshop-button-row { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+    .workshop-button-row button, #workshopOpenEventLibraryButton { padding:7px 9px; font-size:10px; }
+    .workshop-primary-button { background:#4b4433 !important; border-color:#b99a63 !important; color:#f2e5c7 !important; }
+    .workshop-button-row button:disabled { opacity:.4; cursor:not-allowed; }
+    .workshop-event-library { position:static !important; inset:auto !important; z-index:auto !important; display:block; padding:0 !important; margin-top:10px; background:transparent !important; backdrop-filter:none !important; }
+    .workshop-event-library[hidden] { display:none !important; }
+    #workshopPanel .journey-event-library-card { width:100%; max-height:none; overflow:visible; padding:10px; border:1px solid rgba(168,141,89,.5); background:rgba(0,0,0,.16); box-shadow:none; }
+    #workshopPanel .journey-event-library-topline { align-items:center; }
+    #workshopPanel .journey-event-library-layout { grid-template-columns:1fr; }
+    #workshopPanel .journey-event-library-list { max-height:180px; }
+    #infoImageWrap { margin:8px 0; }
+    #infoImageWrap[hidden] { display:none; }
+    #infoImage { display:block; width:100%; max-height:170px; object-fit:cover; border:1px solid rgba(201,170,105,.45); }
+    .workshop-region-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px; margin:5px 0; border:1px solid rgba(157,132,82,.3); background:rgba(0,0,0,.13); color:#e1d5bc; font-size:11px; }
+    .workshop-region-item small { color:#a99f8a; }
+    @media (max-width:650px) { .workspace-panel { top:9px; left:9px; width:min(440px,calc(100% - 18px)); max-height:calc(100% - 18px); padding:11px; } .workshop-tabs button { font-size:9px; } }
+
+
+    .workshop-backup-button { width:100%; padding:6px 8px; margin:0 0 7px; text-align:center; font-size:10px; color:#cdbb91; background:rgba(39,45,39,.7); border:1px solid rgba(157,132,82,.35); }
+    .workshop-backup-button:hover { background:#353c33; }
+
+    .workshop-backup-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+    .workshop-backup-actions .workshop-backup-button { margin:0; }
+</style>
 </head>
-
 <body>
-
 <header>
-  <div>
-    <div class="eyebrow">ADVENTURES OF THE SILVER PILGRIMS</div>
-    <h1 id="mapTitle">The Western Lands of Middle-earth</h1>
-    <div id="mapSubtitle">A Map of the Known Realms</div>
-  </div>
-
-  <div class="header-actions">
-    <button id="journeyModeButton" type="button" aria-pressed="false">
-      Journey Mode
-    </button>
-
-    <button id="backButton" type="button" hidden>
-      ← Return to the World Map
-    </button>
-  </div>
-</header>
-
-<main id="mapShell">
-
-  <div id="map"></div>
-  <aside id="mapLegend" aria-label="Map legend">
-    <strong>Settlements &amp; Sites</strong>
-    <div class="legend-grid">
-      <div class="legend-item"><span class="legend-symbol">♜</span>City</div>
-      <div class="legend-item"><span class="legend-symbol">⌂</span>Settlement</div>
-      <div class="legend-item"><span class="legend-symbol">⬟</span>Stronghold</div>
-      <div class="legend-item"><span class="legend-symbol">⌑</span>Ruin</div>
-      <div class="legend-item"><span class="legend-symbol">✥</span>History</div>
-      <div class="legend-item"><span class="legend-symbol">◆</span>Landmark</div>
-      <div class="legend-item"><span class="legend-symbol">⋈</span>Crossing</div>
-      <div class="legend-item"><span class="legend-symbol">⚓</span>Harbor</div>
-      <div class="legend-item"><span class="legend-symbol">✦</span>Beacon</div>
-      <div class="legend-item"><span class="legend-symbol">⌖</span>Exploration</div>
-      <div class="legend-item"><span class="legend-symbol">◉</span>Region</div>
-      <div class="legend-item"><span class="legend-symbol">⬢</span>Fortification</div>
-    </div>
-    <div class="legend-divider"></div>
-    <strong>Rivers &amp; Ways</strong>
-    <div class="legend-item"><span class="legend-line" style="border-color:#7196a2"></span>River</div>
-    <div class="legend-item"><span class="legend-line" style="border-color:#c1a36b"></span>Traveled road</div>
-    <div class="legend-item"><span class="legend-line path" style="border-color:#b49a78"></span>Traveled path</div>
-    <div class="legend-item"><span class="legend-line footpath" style="border-color:#c8b99b"></span>Footpath</div>
-  </aside>
-
-  <aside id="journeyPanel" hidden aria-live="polite">
-    <div class="journey-eyebrow">Loremaster's Travel Tools</div>
-    <h2>Journey Mode</h2>
-    <p>Beyond the marked roads lie old kingdoms, wild country, and places where the Shadow has not wholly departed. Use this companion to chart the Company's route, prepare its travelling roles, and resolve the trials of the road.</p>
-    <p class="journey-small-note">The map has four separate authoring tools. Enter one editing mode at a time, choose a brush, then click the hexes to change. Close the mode before planning or running a journey.</p>
-    <div class="journey-status">
-      <span class="journey-status-dot"></span>
-      <strong id="journeyGridStatusText">Preparing the hex grid...</strong>
-    </div>
-    <details id="journeyMapToolsDetails" class="journey-map-tools-details">
-      <summary>Map Tools <span>Terrain &amp; peril editing</span></summary>
-      <div class="journey-map-edit-grid" aria-label="Map editing modes">
-      <button id="landClassificationEditorButton" class="journey-tool-button" type="button" aria-pressed="false">Land Classification Editor</button>
-      <button id="eventTerrainEditorButton" class="journey-tool-button" type="button" aria-pressed="false">Event Terrain Editor</button>
-      <button id="difficultGroundEditorButton" class="journey-tool-button" type="button" aria-pressed="false">Difficult Ground Editor</button>
-      <button id="perilEditorButton" class="journey-tool-button" type="button" aria-pressed="false">Perilous Area Editor</button>
-      </div>
-
-      <div id="journeyLandTools" class="journey-edit-panel" hidden>
-      <h3>Land Classification</h3>
-      <p>Land classification determines the Journey Event table roll: Border Lands grant advantage, Dark Lands impose disadvantage, and Wild Lands use a normal roll. Impassable hexes block route planning. Choose a brush, then click a hex to assign it.</p>
-      <div class="journey-brush-grid">
-        <button class="journey-brush-button" type="button" data-land-brush="border" aria-pressed="false"><span class="journey-brush-swatch" style="background:#87964f"></span>Border Lands</button>
-        <button class="journey-brush-button" type="button" data-land-brush="wild" aria-pressed="false"><span class="journey-brush-swatch" style="background:#d5b77f"></span>Wild Lands</button>
-        <button class="journey-brush-button" type="button" data-land-brush="dark" aria-pressed="true"><span class="journey-brush-swatch" style="background:#b65d43"></span>Dark Lands</button>
-        <button class="journey-brush-button" type="button" data-land-brush="impassable" aria-pressed="false"><span class="journey-brush-swatch" style="background:#77736e"></span>Impassable</button>
-        <button class="journey-brush-button" type="button" data-land-brush="auto" aria-pressed="false"><span class="journey-brush-swatch" style="background:linear-gradient(135deg,#87964f,#b65d43,#d5b77f)"></span>Automatic / Restore</button>
-      </div>
-      <div id="journeyLandBrushStatus" class="journey-brush-status">Brush: Dark Lands</div>
-      <div id="journeyLandEditorStatus" class="journey-editor-status">Editing is off. Press Land Classification Editor above to begin.</div>
-    </div>
-
-    <div id="journeyEventTerrainTools" class="journey-edit-panel" hidden>
-      <h3>Journey Event Terrain</h3>
-      <p>This terrain sets the DC for the event's role check: Road DC 10, Open Terrain DC 15, and Hard Terrain DC 20. It is separate from land classification and from difficult-ground travel pace.</p>
-      <div class="journey-brush-grid">
-        <button class="journey-brush-button" type="button" data-event-terrain-brush="road" aria-pressed="true"><span class="journey-brush-swatch" style="background:#c49a54"></span>Road · DC 10</button>
-        <button class="journey-brush-button" type="button" data-event-terrain-brush="open" aria-pressed="false"><span class="journey-brush-swatch" style="background:#d5b77f"></span>Open · DC 15</button>
-        <button class="journey-brush-button" type="button" data-event-terrain-brush="hard" aria-pressed="false"><span class="journey-brush-swatch" style="background:#806c55"></span>Hard · DC 20</button>
-        <button class="journey-brush-button" type="button" data-event-terrain-brush="auto" aria-pressed="false"><span class="journey-brush-swatch" style="background:transparent;border-style:dashed"></span>Restore imported</button>
-      </div>
-      <div id="journeyEventTerrainBrushStatus" class="journey-brush-status">Brush: Road · DC 10</div>
-      <div id="journeyEventTerrainEditorStatus" class="journey-editor-status">Editing is off. Press Event Terrain Editor above to begin.</div>
-    </div>
-
-    <div id="journeyDifficultGroundTools" class="journey-edit-panel" hidden>
-      <h3>Difficult Ground</h3>
-      <p>Difficult ground takes twice the normal travel effort and cannot be crossed on horseback. Use Auto to follow the event-terrain default (Hard Terrain is difficult; Road and Open Terrain are not), unless an imported assignment already specifies otherwise.</p>
-      <div class="journey-brush-grid">
-        <button class="journey-brush-button" type="button" data-difficult-brush="yes" aria-pressed="true"><span class="journey-brush-swatch" style="background:#9b7650"></span>Difficult Ground</button>
-        <button class="journey-brush-button" type="button" data-difficult-brush="no" aria-pressed="false"><span class="journey-brush-swatch" style="background:#58796c"></span>Normal Ground</button>
-        <button class="journey-brush-button" type="button" data-difficult-brush="auto" aria-pressed="false"><span class="journey-brush-swatch" style="background:transparent;border-style:dashed"></span>Automatic / Restore</button>
-      </div>
-      <div id="journeyDifficultBrushStatus" class="journey-brush-status">Brush: Difficult Ground</div>
-      <div id="journeyDifficultEditorStatus" class="journey-editor-status">Editing is off. Press Difficult Ground Editor above to begin.</div>
-    </div>
-
-    <div id="journeyPerilTools" class="journey-paint-tools" hidden>
-      <div class="journey-classification-title">Perilous Area Editor</div>
-      <p class="journey-small-note">Mark a connected or scattered region of especially dangerous country. Its Peril rating is the number of mandatory Journey Events the Company must resolve before leaving. A hex can belong to only one Perilous Area.</p>
-      <label class="journey-field-label" for="perilAreaName">Area name</label>
-      <input id="perilAreaName" class="journey-field" type="text" maxlength="70" placeholder="e.g. The Redhorn Pass">
-      <label class="journey-field-label" for="perilAreaRating">Peril rating (events required)</label>
-      <input id="perilAreaRating" class="journey-field" type="number" min="1" step="1" value="1">
-      <button id="createPerilAreaButton" class="journey-tool-button" type="button">Create Perilous Area</button>
-
-      <div class="journey-peril-card">
-        <label class="journey-field-label" for="perilAreaSelect">Existing Perilous Areas</label>
-        <select id="perilAreaSelect" class="journey-field">
-          <option value="">No areas created yet</option>
-        </select>
-        <div class="journey-brush-grid">
-          <button class="journey-brush-button" type="button" data-peril-brush="add" aria-pressed="true"><span class="journey-brush-swatch" style="background:#9a5744"></span>Add hexes</button>
-          <button class="journey-brush-button" type="button" data-peril-brush="remove" aria-pressed="false"><span class="journey-brush-swatch" style="background:#77736e"></span>Remove hexes</button>
-          <button class="journey-brush-button" type="button" data-peril-brush="inspect" aria-pressed="false"><span class="journey-brush-swatch" style="background:transparent"></span>Inspect</button>
-        </div>
-        <div id="journeyPerilBrushStatus" class="journey-brush-status">Tool: Add hexes to selected area</div>
-        <div id="journeyPerilAreaStatus" class="journey-peril-area-status">Create an area or select an existing one.</div>
-        <button id="savePerilAreaDetailsButton" class="journey-tool-button" type="button">Save name and rating</button>
-        <div class="journey-paint-actions">
-          <button id="exportPerilAreasButton" type="button">Export areas</button>
-          <button id="deletePerilAreaButton" type="button">Delete selected</button>
-        </div>
-      </div>
-      <p class="journey-small-note">Peril ratings are the number of Journey Events the Company must resolve before leaving that area. Changes save in this browser. Export a backup before changing devices or clearing browser data.</p>
-    </div>
-    </details>
-    <button id="journeyEventLibraryButton" class="journey-library-launch" type="button">Lorekeeper's Event Library</button>
-
-    <div id="journeyWizardHeader" class="journey-wizard-header">
-      <div class="journey-wizard-kicker">THE COMPANY'S ROAD</div>
-      <div id="journeyWizardTitle" class="journey-wizard-title">Chart the Course</div>
-      <div id="journeyWizardDescription" class="journey-wizard-description">Choose the beginning and end of the Company's journey.</div>
-      <div id="journeyWizardProgress" class="journey-wizard-progress"><span style="width:20%"></span></div>
-      <div class="journey-wizard-step-label" id="journeyWizardStepLabel">Step 1 of 5 · Route</div>
-    </div>
-    <div class="journey-wizard-nav">
-      <button id="journeyWizardBack" type="button" class="journey-wizard-nav-button" disabled>← Back</button>
-      <button id="journeyWizardNext" type="button" class="journey-wizard-nav-button primary">Continue →</button>
-    </div>
-
-    <details id="journeyEngineSection" class="journey-engine-section" open>
-      <summary>The Company's Journey — Preparation and Play</summary>
-      <p class="journey-instruction">The road is more than the distance between two places. First chart the route, then muster the Company and assign its duties. When the journey begins, this ledger will track progress, pause for perilous country and unexpected events, and calculate the burden the road leaves behind. Roll physical dice at the table; enter the results when the ledger asks for them.</p>
-
-      <section class="journey-screen" data-journey-screen="route">
-      <div class="journey-engine-card">
-        <h3>1. Chart the Route</h3>
-        <p class="journey-instruction">Choose where the Company sets out and where it hopes to arrive. Load a saved itinerary, or select the two marked places on the map and trace the actual path between them. The hex route is the rules-facing version of the Company's chosen road.</p>
-        <label class="journey-field-label" for="journeySavedRouteSelect">Use a saved route</label>
-        <select id="journeySavedRouteSelect" class="journey-field"><option value="">No saved routes</option></select>
-        <button id="journeyLoadSavedRouteButton" class="journey-engine-button" type="button" disabled>Load selected route</button>
-        <p class="journey-muted-note">Saved routes are stored in this browser. Loading one replaces the current route setup but keeps the Company roster and role assignments.</p>
-        <div class="journey-route-separator"></div>
-        <div class="journey-classification-title">Or create a new route</div>
-        <div class="journey-endpoint-readout">
-          <div><span>FROM</span><strong id="journeyOriginReadout">Not selected</strong></div>
-          <div class="journey-endpoint-arrow">→</div>
-          <div><span>TO</span><strong id="journeyDestinationReadout">Not selected</strong></div>
-        </div>
-        <div class="journey-engine-grid">
-          <button id="journeyPickOriginButton" class="journey-engine-button" type="button">1. Choose origin on map</button>
-          <button id="journeyPickDestinationButton" class="journey-engine-button" type="button" disabled>2. Choose destination on map</button>
-          <button id="journeyStartRouteButton" class="journey-engine-button wide" type="button" disabled>3. Trace route through hexes</button>
-        </div>
-        <div class="journey-engine-kpi"><span>Route length</span><strong id="journeyRouteCount">No route yet</strong></div>
-        <div class="journey-engine-grid">
-          <button id="journeyConfirmRouteButton" class="journey-engine-button" type="button" disabled>Confirm route</button>
-          <button id="journeyClearRouteButton" class="journey-engine-button" type="button" disabled>Clear / reset route</button>
-        </div>
-        <div id="journeyRouteStatus" class="journey-engine-status">Step 1: choose “Choose origin on map,” then click a named place marker. Repeat for the destination.</div>
-        <p class="journey-muted-note">Trace adjacent hexes in travel order, following passes, bridges, fords, roads, and the shape of the land. Click an earlier hex to remove the later part of the route. The starting hex is not counted. Each Journey leg is limited to 20 hexes; longer journeys should be divided into separate legs.</p>
-        <div class="journey-engine-grid">
-          <button id="journeySaveRouteButton" class="journey-engine-button" type="button" disabled>Save current route</button>
-          <button id="journeyDeleteSavedRouteButton" class="journey-engine-button" type="button" disabled>Delete selected saved route</button>
-        </div>
-        <p class="journey-muted-note">After confirming a new route, save it here. On later journeys, select it from the saved-route list at the top of this section instead of tracing it again.</p>
-      </div>
-      </section>
-
-      <section class="journey-screen" data-journey-screen="company" hidden>
-      <div class="journey-engine-card">
-        <h3>2. Muster the Company</h3>
-        <p class="journey-instruction">Add each travelling hero and enter the travel statistics shown on their character sheet. These values let the ledger calculate pace, role penalties, passive awareness, and fatigue. D&amp;D Beyond remains the character-sheet source; this page does not sync with it automatically.</p>
-        <div id="journeyCharacterRows"></div>
-        <button id="addJourneyCharacterButton" class="journey-engine-button" type="button">Add Player-hero</button>
-        <div class="journey-classification-title" style="margin-top:11px">Assign the four Journey roles</div>
-        <p class="journey-muted-note">Every Company needs exactly one Guide and at least one Hunter, Look-out, and Scout. A hero may take several duties, but normally suffers −5 on checks made for those roles. A hero carrying more than one duty cannot help another hero in a role they also cover. Some features waive the −5 penalty, but not the restriction on helping.</p>
-        <div id="journeyRoleAssignments"></div>
-        <p class="journey-muted-note">The checkboxes below assign Scout, Look-out, and Hunter duties; the Guide is selected separately. Review the role list before setting out—the engine uses these assignments whenever a journey event calls for a particular role.</p>
-      </div>
-      </section>
-
-      <section class="journey-screen" data-journey-screen="conditions" hidden>
-      <div class="journey-engine-card">
-        <h3>3. Prepare for the Road</h3>
-        <p class="journey-instruction">Choose the season and how the Company will travel. The ledger will estimate travel time and apply the relevant journey procedures. The Loremaster remains responsible for deciding which routes are geographically possible.</p>
-        <label class="journey-field-label" for="journeySeason">Season</label>
-        <select id="journeySeason" class="journey-field">
-          <option value="spring">Spring</option><option value="summer">Summer</option>
-          <option value="autumn">Autumn</option><option value="winter">Winter</option>
-        </select>
-        <label class="journey-field-label" for="journeyCompanySpeed">Company travel speed (feet)</label>
-        <input id="journeyCompanySpeed" class="journey-field" type="number" min="5" max="120" step="5" value="30">
-        <p class="journey-muted-note">Use the Company's applicable walking speed, normally the slowest speed among the heroes travelling together. This value determines how many map hexes the Company can cover in a day.</p>
-        <label class="journey-field-label" for="journeyPathfindingMethod">Guide's pathfinding check</label>
-        <select id="journeyPathfindingMethod" class="journey-field">
-          <option value="cartographer" selected>Cartographer's tools (map carried)</option>
-          <option value="travel">Wisdom (Travel)</option>
-          <option value="navigator">Navigator's tools (sea travel; requires proficiency)</option>
-        </select>
-        <label class="journey-field-label" for="journeyTravelMode">Mode of travel</label>
-        <select id="journeyTravelMode" class="journey-field">
-          <option value="foot">On foot / land travel</option>
-          <option value="river">By river boat</option>
-          <option value="sea">By sea vessel</option>
-        </select>
-        <p class="journey-muted-note">Choose a boat mode only when the itinerary follows a navigable waterway or a sea route. The current regional map uses the existing hex itinerary as its distance reference; it does not yet validate river currents, portage points, coastlines, or open-water navigation.</p>
-        <div id="journeyBoatOptions" class="journey-boat-options" hidden>
-          <div class="journey-boat-heading">Vessel and crew</div>
-          <label class="journey-field-label" for="journeyVesselName">Vessel name / type</label>
-          <input id="journeyVesselName" class="journey-field" type="text" maxlength="80" placeholder="e.g. River boat, coastal ship">
-          <div class="journey-engine-grid">
-            <div><label class="journey-field-label" for="journeyVesselHexesPerDay">Planned water hexes per day</label>
-              <select id="journeyVesselHexesPerDay" class="journey-field"><option value="1">1 hex / day — slow</option><option value="2" selected>2 hexes / day — steady</option><option value="3">3 hexes / day — swift</option></select></div>
-            <div><label class="journey-field-label" for="journeyBoatCrew">Crew aboard</label><input id="journeyBoatCrew" class="journey-field" type="number" min="1" max="100" value="3"></div>
-            <div><label class="journey-field-label" for="journeyBoatRequiredCrew">Minimum crew required</label><input id="journeyBoatRequiredCrew" class="journey-field" type="number" min="1" max="100" value="2"></div>
-            <div><label class="journey-field-label" for="journeyBoatPassengers">Passengers</label><input id="journeyBoatPassengers" class="journey-field" type="number" min="0" max="100" value="6"></div>
-            <div class="wide"><label class="journey-field-label" for="journeyBoatCapacity">Passenger capacity</label><input id="journeyBoatCapacity" class="journey-field" type="number" min="0" max="200" value="8"></div>
-          </div>
-          <label class="journey-engine-inline"><input id="journeyNavigatorProficient" type="checkbox"> The Guide is proficient with Navigator's tools</label>
-          <div class="journey-roll-guidance"><strong>Boat travel — first-pass campaign rules</strong><br>Travel time uses the selected water hexes per day. The Company must meet the vessel's minimum crew and passenger capacity. When Navigator's tools are selected, the Guide must be proficient. These speed and crew fields are Loremaster-set campaign assumptions, not a complete official vessel-rules module. River and sea route geometry still requires manual geographic judgment.</div>
-        </div>
-        <label class="journey-field-label" for="journeyRegionContext">Region for this Journey leg</label>
-        <select id="journeyRegionContext" class="journey-field"><option value="">Select a region (for regional events)</option></select>
-        <p class="journey-muted-note">Choose the region the Company is primarily traveling through on this leg. The event library uses this selection to offer matching scenes. The map does not yet detect region boundaries along individual hexes; for a route through several regions, split it into legs or update this selection between legs.</p>
-        <label class="journey-field-label" for="journeyForcedMarchDaysPlan">Planned forced-march days</label>
-        <input id="journeyForcedMarchDaysPlan" class="journey-field" type="number" min="0" max="100" step="1" value="0">
-        <p id="journeyTravelModeNote" class="journey-muted-note">Difficult-ground hexes count as twice the travel effort and cannot be crossed on horseback. On a forced-march day, the Company's speed is doubled before the travel-rate band is calculated; every hero then makes a DC 15 Constitution fatigue save. Forced march applies only to land travel in this version.</p>
-        <button id="journeyBeginButton" class="journey-engine-button" type="button" disabled>Begin Journey</button>
-        <div id="journeyEngineStatus" class="journey-engine-status">Confirm a route, add the Company, and assign all four roles.</div>
-      </div>
-      </section>
-
-      <div id="journeyActiveControls" hidden>
-        <section class="journey-screen" data-journey-screen="road" hidden>
-        <div class="journey-engine-card">
-          <h3>The Road Unfolds</h3>
-          <p class="journey-instruction">The Guide's pathfinding check determines how far the Company advances before the next event is placed. The map marks the Company's position. Travel pauses when an event must be resolved or when the Company enters a Perilous Area.</p>
-          <div id="journeyProgressText" class="journey-engine-progress">No active journey.</div>
-          <div class="journey-engine-kpi"><span>Journey Events resolved</span><strong id="journeyEventCount">0</strong></div>
-          <div class="journey-engine-kpi"><span>Current fatigue DC</span><strong id="journeyFatigueDCReadout">10</strong></div>
-          <div id="journeyPathfindingControls">
-            <label class="journey-field-label" for="journeyPathfindingTotal">Guide's d20 + applicable bonus</label>
-            <input id="journeyPathfindingTotal" class="journey-field" type="number" min="1" max="50" step="1" placeholder="Enter total result">
-            <p class="journey-muted-note">The pathfinding check is DC 15. Enter the Guide's d20 result plus the relevant ability or tool bonus, before any multiple-role penalty. The ledger applies the −5 penalty when required. A Guide carrying the itinerary map may use proficient cartographer's tools instead of Wisdom (Travel).</p>
-            <div class="journey-result-guide">
-              <strong>How the adjusted result moves the Company</strong>
-              <div><b>1–10:</b> The event occurs 1 hex ahead.</div>
-              <div><b>11–14:</b> The event occurs 2 hexes ahead.</div>
-              <div><b>15–19:</b> The event occurs 3 hexes ahead.</div>
-              <div><b>20 or higher:</b> The event occurs 4 hexes ahead.</div>
-              <p>The result locates the next event along the planned route; it does not mean the Company has completed that many hexes without consequence. A Perilous Area can interrupt progress sooner.</p>
-            </div>
-            <button id="journeyPathfindingButton" class="journey-engine-button" type="button">Resolve Pathfinding Check</button>
-          </div>
-          <div id="journeyForcedMarchSummary" class="journey-muted-note"></div>
-          <button id="journeyRecordForcedMarchButton" class="journey-engine-button" type="button" hidden>Record next forced-march day's saves</button>
-          <div id="journeyForcedMarchPanel" class="journey-save-panel" hidden>
-            <strong>Forced March — DC 15 Constitution fatigue saves</strong>
-            <p class="journey-muted-note">At the end of each forced-march day, every hero makes a DC 15 Constitution save. Enter only the raw d20 result; the ledger adds the hero's CON modifier. Mount bonuses do not apply to these daily saves. A failure adds exhaustion according to how far the modified total misses the DC.</p>
-            <div id="journeyForcedMarchRows"></div>
-            <button id="applyJourneyForcedMarchButton" class="journey-engine-button" type="button">Apply daily saves</button>
-          </div>
-          <button id="journeyEndEarlyButton" class="journey-engine-button" type="button" hidden>End Journey here (Loremaster decision)</button>
-        </div>
-        </section>
-
-        <section class="journey-screen" data-journey-screen="conclusion" hidden>
-        <div id="journeyFatiguePanel" class="journey-save-panel" hidden>
-          <h3>End-of-Journey Fatigue Saves</h3>
-          <p class="journey-muted-note">When the Journey ends, each hero makes a Constitution save against the accumulated fatigue DC (<strong>DC <span id="journeyFatigueDCInline">10</span></strong>). Enter the raw d20 result. The ledger adds the hero's CON modifier and, when they rode for at least half the journey (rounded up), their mount's CON modifier. A failed save adds exhaustion; the degree of failure determines how many levels.</p>
-          <div id="journeyFatigueRows"></div>
-          <button id="applyJourneyFatigueButton" class="journey-engine-button" type="button">Apply fatigue saves and complete Journey</button>
-        </div>
-        <div id="journeyOutcomeSummary" class="journey-outcome-summary" hidden></div>
-        <button id="journeyBeginFatigueButton" class="journey-engine-button" type="button" hidden>Resolve end-of-journey fatigue</button>
-        <button id="journeyStartNewButton" class="journey-engine-button" type="button" hidden>Start a new Journey</button>
-        </section>
-      </div>
-
-      <section class="journey-screen" data-journey-screen="conclusion" hidden>
-      <div class="journey-engine-card">
-        <h3>Journey Chronicle</h3>
-        <div id="journeyLogList"></div>
-        <button id="exportJourneyLogButton" class="journey-engine-button" type="button">Export Journey Data</button>
-      </div>
-      </section>
-    </details>
-
-  </aside>
-
-  <div id="journeyEventPanel" class="journey-event-panel" role="dialog" aria-modal="true" aria-labelledby="journeyEventHeading" hidden><div class="journey-event-card"><div id="journeyEventArtwork" class="journey-event-art" data-event="pending" aria-hidden="true">
-  <div class="journey-event-art-sigil" id="journeyEventArtSigil">✧</div>
-  <div class="journey-event-art-caption"><span>THE ROAD UNFOLDS</span><strong id="journeyEventArtTitle">A Journey Event</strong></div>
+<div>
+<div class="eyebrow">ADVENTURES OF THE SILVER PILGRIMS</div>
+<h1 id="mapTitle">The Western Lands of Middle-earth</h1>
+<div id="mapSubtitle">A Map of the Known Realms</div>
 </div>
-          <h3 id="journeyEventHeading">Resolve Journey Event</h3>
-          <p id="journeyEventLocationText" class="journey-small-note"></p>
-          <section id="journeyEventResultPanel" class="journey-event-result" hidden>
-            <div class="journey-event-result-kicker">EVENT RESOLVED</div>
-            <h4 id="journeyEventResultTitle">A Journey Event</h4>
-            <p id="journeyEventResultRolls" class="journey-event-result-rolls"></p>
-            <p id="journeyEventResultNotes"></p>
-            <button id="journeyContinueAfterEventButton" class="journey-engine-button" type="button">Continue Journey</button>
-          </section>
-          <div id="journeyEventResolveControls">
-            <div class="journey-regional-event-picker">
-              <div class="journey-boat-heading">Regional scene (optional)</div>
-              <p class="journey-muted-note">Choose a scene from the Lorekeeper's Event Library to give this rules-generated Journey Event a specific Middle-earth story. The selected scene adds narration and Loremaster notes; it does not silently replace the Journey Event's mechanical result.</p>
-              <select id="journeyRegionalEventSelect" class="journey-field"><option value="">No regional scene selected</option></select>
-              <button id="applyJourneyRegionalEventButton" class="journey-engine-button" type="button">Use this regional scene</button>
-              <div id="journeyRegionalEventPreview" class="journey-regional-event-preview" hidden></div>
-            </div>
-          <div class="journey-roll-group">
-            <h4>1. Choose who faces the event</h4>
-            <p class="journey-small-note">Roll a d3 to select the tested role. This is not an advantage/disadvantage roll: use one d3 result, then choose a hero assigned to that role.</p>
-            <label class="journey-field-label" for="journeyEventTargetDie">Target roll (d3)</label>
-            <select id="journeyEventTargetDie" class="journey-field"><option value="1">1 — Scouts (Wisdom / Explore)</option><option value="2">2 — Look-outs (Wisdom / Perception)</option><option value="3">3 — Hunters (Wisdom / Hunting)</option></select>
-            <div id="journeyEventTargetRoleText" class="journey-muted-note"></div>
-            <label class="journey-field-label" for="journeyEventTargetCharacter">Hero making the ability check</label>
-            <select id="journeyEventTargetCharacter" class="journey-field"><option value="">Choose target</option></select>
-            <label class="journey-field-label" for="journeyEventHelperCharacter">Eligible companion helping (optional)</label>
-            <select id="journeyEventHelperCharacter" class="journey-field"><option value="">No helper</option></select>
-            <p class="journey-small-note">A helper must share the tested role and have no other Journey role. Helping grants advantage on the ability check, not on the Journey Event table roll.</p>
-          </div>
-          <div class="journey-roll-group">
-            <h4>2. Determine the event</h4>
-            <div id="journeyEventD20ModeText" class="journey-roll-guidance"></div>
-            <label class="journey-field-label" for="journeyEventD20A">Journey Event d20 — first result</label>
-            <input id="journeyEventD20A" class="journey-field" type="number" min="1" max="20" placeholder="Enter d20 result">
-            <div id="journeyEventD20BWrap" hidden>
-              <label class="journey-field-label" for="journeyEventD20B">Second d20 result</label>
-              <input id="journeyEventD20B" class="journey-field" type="number" min="1" max="20" placeholder="Enter second d20 result">
-            </div>
-          </div>
-          <div class="journey-roll-group">
-            <h4>3. Resolve the ability check</h4>
-            <div id="journeyEventCheckModeText" class="journey-roll-guidance"></div>
-            <label class="journey-field-label" for="journeyEventCheckD20A">Ability check d20 — first result</label>
-            <input id="journeyEventCheckD20A" class="journey-field" type="number" min="1" max="20" placeholder="Enter d20 result">
-            <div id="journeyEventCheckD20BWrap" hidden>
-              <label class="journey-field-label" for="journeyEventCheckD20B">Second d20 result</label>
-              <input id="journeyEventCheckD20B" class="journey-field" type="number" min="1" max="20" placeholder="Enter second d20 result">
-            </div>
-            <label class="journey-field-label" for="journeyEventCheckBonus">Ability check bonus (ability + proficiency)</label>
-            <input id="journeyEventCheckBonus" class="journey-field" type="number" min="-20" max="30" step="1" value="0">
-            <p class="journey-small-note">Add the hero's ability modifier and proficiency bonus here. The engine applies the multiple-role −5 penalty, when applicable, and compares the final total against the terrain DC.</p>
-          </div>
-          <button id="resolveJourneyEventButton" class="journey-engine-button" type="button">Resolve Event Roll and Ability Check</button>
-          <div id="journeyEventResolutionStatus" class="journey-engine-status"></div>
-          <div id="journeyEventSavePanel" class="journey-save-panel" hidden>
-            <strong id="journeyEventSaveHeading">Additional saving throws</strong>
-            <p id="journeyEventSaveNote" class="journey-muted-note"></p>
-            <div id="journeyEventSaveRows"></div>
-            <button id="applyJourneyEventSavesButton" class="journey-engine-button" type="button">Apply saving throws and finish event</button>
-          </div>
-          </div>
-        </div></div>
-
-  <div id="journeyEventLibraryPanel" class="journey-event-library-overlay" role="dialog" aria-modal="true" aria-labelledby="journeyEventLibraryHeading" hidden>
-    <div class="journey-event-library-card">
-      <div class="journey-event-library-topline"><div><div class="journey-wizard-kicker">LOREKEEPER'S ATLAS</div><h2 id="journeyEventLibraryHeading">Regional Event Library</h2></div><button id="closeJourneyEventLibraryButton" class="journey-library-close" type="button">Close</button></div>
-      <p class="journey-muted-note">Create reusable encounters and scenes for the regions on the map. Events are stored in this browser. Matching regional scenes are offered for manual selection during Journey Event resolution. Trigger and frequency are Loremaster reference tags in this version; they do not yet automatically schedule events or weight random selection.</p>
-      <div class="journey-event-library-layout">
-        <div class="journey-event-library-list-column">
-          <label class="journey-field-label" for="journeyEventLibraryFilterRegion">Filter by region</label>
-          <select id="journeyEventLibraryFilterRegion" class="journey-field"><option value="">All regions</option></select>
-          <div id="journeyEventLibraryList" class="journey-event-library-list"></div>
-          <button id="newJourneyLibraryEventButton" class="journey-engine-button" type="button">+ New Event</button>
-          <button id="exportJourneyEventLibraryButton" class="journey-engine-button" type="button">Export Event Library</button>
-        </div>
-        <div class="journey-event-library-form-column">
-          <div class="journey-boat-heading">Event details</div>
-          <input id="journeyLibraryEventId" type="hidden">
-          <label class="journey-field-label" for="journeyLibraryEventTitle">Event title</label>
-          <input id="journeyLibraryEventTitle" class="journey-field" maxlength="100" placeholder="e.g. Riders beneath the Hills">
-          <div class="journey-engine-grid">
-            <div><label class="journey-field-label" for="journeyLibraryEventRegion">Region</label><select id="journeyLibraryEventRegion" class="journey-field"><option value="">Select region</option><option value="Any Region">Any Region</option></select></div>
-            <div><label class="journey-field-label" for="journeyLibraryEventCategory">Category</label><select id="journeyLibraryEventCategory" class="journey-field"><option value="combat">Combat</option><option value="favorable">Favorable</option><option value="adverse">Adverse</option><option value="discovery">Discovery</option><option value="social">Social</option><option value="environmental">Environmental</option><option value="hazard">Travel hazard</option><option value="roleplay">Roleplaying scene</option></select></div>
-            <div><label class="journey-field-label" for="journeyLibraryEventTrigger">Trigger guidance (Loremaster tag)</label><select id="journeyLibraryEventTrigger" class="journey-field"><option value="journey">Journey event</option><option value="entry">Entering region</option><option value="landmark">Specific landmark</option><option value="peril">Perilous area</option><option value="manual">Loremaster chooses</option></select></div>
-            <div><label class="journey-field-label" for="journeyLibraryEventFrequency">Frequency guidance (Loremaster tag)</label><select id="journeyLibraryEventFrequency" class="journey-field"><option value="common">Common</option><option value="uncommon" selected>Uncommon</option><option value="rare">Rare</option><option value="once">One-time</option></select></div>
-          </div>
-          <label class="journey-field-label" for="journeyLibraryEventLandmark">Specific landmark (optional)</label>
-          <input id="journeyLibraryEventLandmark" class="journey-field" maxlength="100" placeholder="e.g. The Argonath">
-          <label class="journey-field-label" for="journeyLibraryEventImage">Illustration URL (optional, direct image link)</label>
-          <input id="journeyLibraryEventImage" class="journey-field" type="url" placeholder="https://…">
-          <label class="journey-field-label" for="journeyLibraryEventDescription">Narrative shown to the table</label>
-          <textarea id="journeyLibraryEventDescription" class="journey-field journey-library-textarea" rows="4" maxlength="3000" placeholder="Describe what the Company sees, hears, or encounters."></textarea>
-          <label class="journey-field-label" for="journeyLibraryEventNotes">Loremaster notes (not shown in the player-facing narration)</label>
-          <textarea id="journeyLibraryEventNotes" class="journey-field journey-library-textarea" rows="4" maxlength="4000" placeholder="Secrets, NPC motives, tactics, DCs, consequences, clues, and encounter setup."></textarea>
-          <div class="journey-engine-grid">
-            <button id="saveJourneyLibraryEventButton" class="journey-engine-button" type="button">Save Event</button>
-            <button id="deleteJourneyLibraryEventButton" class="journey-engine-button" type="button" disabled>Delete Event</button>
-          </div>
-          <div id="journeyLibraryEventStatus" class="journey-engine-status">New events will be saved locally in this browser.</div>
-        </div>
-      </div>
-    </div>
+<div aria-label="Application workspace" class="header-actions workspace-navigation">
+<button aria-pressed="true" id="atlasModeButton" type="button">World Atlas</button>
+<button aria-pressed="false" id="workshopModeButton" type="button">Lorekeeper's Workshop</button>
+<button aria-pressed="false" id="journeyModeButton" type="button">Journey Mode</button>
+<button hidden="" id="backButton" type="button">← Return to the World Map</button>
+</div>
+</header>
+<main id="mapShell">
+<div id="map"></div>
+<aside aria-label="Map legend" id="mapLegend">
+<strong>Settlements &amp; Sites</strong>
+<div class="legend-grid">
+<div class="legend-item"><span class="legend-symbol">♜</span>City</div>
+<div class="legend-item"><span class="legend-symbol">⌂</span>Settlement</div>
+<div class="legend-item"><span class="legend-symbol">⬟</span>Stronghold</div>
+<div class="legend-item"><span class="legend-symbol">⌑</span>Ruin</div>
+<div class="legend-item"><span class="legend-symbol">✥</span>History</div>
+<div class="legend-item"><span class="legend-symbol">◆</span>Landmark</div>
+<div class="legend-item"><span class="legend-symbol">⋈</span>Crossing</div>
+<div class="legend-item"><span class="legend-symbol">⚓</span>Harbor</div>
+<div class="legend-item"><span class="legend-symbol">✦</span>Beacon</div>
+<div class="legend-item"><span class="legend-symbol">⌖</span>Exploration</div>
+<div class="legend-item"><span class="legend-symbol">◉</span>Region</div>
+<div class="legend-item"><span class="legend-symbol">⬢</span>Fortification</div>
+</div>
+<div class="legend-divider"></div>
+<strong>Rivers &amp; Ways</strong>
+<div class="legend-item"><span class="legend-line" style="border-color:#7196a2"></span>River</div>
+<div class="legend-item"><span class="legend-line" style="border-color:#c1a36b"></span>Traveled road</div>
+<div class="legend-item"><span class="legend-line path" style="border-color:#b49a78"></span>Traveled path</div>
+<div class="legend-item"><span class="legend-line footpath" style="border-color:#c8b99b"></span>Footpath</div>
+</aside>
+<aside aria-live="polite" class="workspace-panel" hidden="" id="workshopPanel">
+<div class="workspace-kicker">ADVENTURES OF THE SILVER PILGRIMS</div>
+<h2 class="workspace-title">The Lorekeeper's Workshop</h2>
+<p class="workspace-intro">Prepare and maintain the shared world used by the campaign. Changes made here are saved in this browser and are available to Journey Mode on this device.</p>
+  <div class="workshop-backup-actions">
+    <button id="workshopExportBackupButton" type="button" class="workshop-backup-button">Export Full Workshop Backup</button>
+    <button id="workshopImportBackupButton" type="button" class="workshop-backup-button">Import Workshop Backup</button>
+    <input id="workshopImportBackupFile" type="file" accept="application/json,.json" hidden>
   </div>
-
-  <aside id="infoPanel">
-    <div id="infoCategory">World Atlas</div>
-    <h2 id="infoTitle">The Western Lands</h2>
-    <div id="infoText">
+  <div id="workshopBackupStatus" class="workshop-inline-status">Your Workshop data is stored in this browser. Export a backup to move it to another device.</div>
+<nav aria-label="Lorekeeper tools" class="workshop-tabs">
+<button aria-pressed="true" data-workshop-tab="terrain" type="button">Map &amp; Terrain</button>
+<button aria-pressed="false" data-workshop-tab="places" type="button">Places</button>
+<button aria-pressed="false" data-workshop-tab="events" type="button">Events</button>
+<button aria-pressed="false" data-workshop-tab="regions" type="button">Regions</button>
+</nav>
+<section class="workshop-tab-panel" id="workshopTabTerrain">
+<h3>Map &amp; Terrain</h3>
+<p>Use these authoring tools to classify the map for journeys. Hex information is hidden during ordinary map viewing and appears here only while this editor is open.</p>
+<div class="workshop-inline-status" id="workshopTerrainMapStatus">Select a terrain tool, choose a brush, then click map hexes to edit. Changes are saved locally.</div>
+<details class="journey-map-tools-details" id="journeyMapToolsDetails">
+<summary>Map Tools <span>Terrain &amp; peril editing</span></summary>
+<div aria-label="Map editing modes" class="journey-map-edit-grid">
+<button aria-pressed="false" class="journey-tool-button" id="landClassificationEditorButton" type="button">Land Classification Editor</button>
+<button aria-pressed="false" class="journey-tool-button" id="eventTerrainEditorButton" type="button">Event Terrain Editor</button>
+<button aria-pressed="false" class="journey-tool-button" id="difficultGroundEditorButton" type="button">Difficult Ground Editor</button>
+<button aria-pressed="false" class="journey-tool-button" id="perilEditorButton" type="button">Perilous Area Editor</button>
+</div>
+<div class="journey-edit-panel" hidden="" id="journeyLandTools">
+<h3>Land Classification</h3>
+<p>Land classification determines the Journey Event table roll: Border Lands grant advantage, Dark Lands impose disadvantage, and Wild Lands use a normal roll. Impassable hexes block route planning. Choose a brush, then click a hex to assign it.</p>
+<div class="journey-brush-grid">
+<button aria-pressed="false" class="journey-brush-button" data-land-brush="border" type="button"><span class="journey-brush-swatch" style="background:#87964f"></span>Border Lands</button>
+<button aria-pressed="false" class="journey-brush-button" data-land-brush="wild" type="button"><span class="journey-brush-swatch" style="background:#d5b77f"></span>Wild Lands</button>
+<button aria-pressed="true" class="journey-brush-button" data-land-brush="dark" type="button"><span class="journey-brush-swatch" style="background:#b65d43"></span>Dark Lands</button>
+<button aria-pressed="false" class="journey-brush-button" data-land-brush="impassable" type="button"><span class="journey-brush-swatch" style="background:#77736e"></span>Impassable</button>
+<button aria-pressed="false" class="journey-brush-button" data-land-brush="auto" type="button"><span class="journey-brush-swatch" style="background:linear-gradient(135deg,#87964f,#b65d43,#d5b77f)"></span>Automatic / Restore</button>
+</div>
+<div class="journey-brush-status" id="journeyLandBrushStatus">Brush: Dark Lands</div>
+<div class="journey-editor-status" id="journeyLandEditorStatus">Editing is off. Press Land Classification Editor above to begin.</div>
+</div>
+<div class="journey-edit-panel" hidden="" id="journeyEventTerrainTools">
+<h3>Journey Event Terrain</h3>
+<p>This terrain sets the DC for the event's role check: Road DC 10, Open Terrain DC 15, and Hard Terrain DC 20. It is separate from land classification and from difficult-ground travel pace.</p>
+<div class="journey-brush-grid">
+<button aria-pressed="true" class="journey-brush-button" data-event-terrain-brush="road" type="button"><span class="journey-brush-swatch" style="background:#c49a54"></span>Road · DC 10</button>
+<button aria-pressed="false" class="journey-brush-button" data-event-terrain-brush="open" type="button"><span class="journey-brush-swatch" style="background:#d5b77f"></span>Open · DC 15</button>
+<button aria-pressed="false" class="journey-brush-button" data-event-terrain-brush="hard" type="button"><span class="journey-brush-swatch" style="background:#806c55"></span>Hard · DC 20</button>
+<button aria-pressed="false" class="journey-brush-button" data-event-terrain-brush="auto" type="button"><span class="journey-brush-swatch" style="background:transparent;border-style:dashed"></span>Restore imported</button>
+</div>
+<div class="journey-brush-status" id="journeyEventTerrainBrushStatus">Brush: Road · DC 10</div>
+<div class="journey-editor-status" id="journeyEventTerrainEditorStatus">Editing is off. Press Event Terrain Editor above to begin.</div>
+</div>
+<div class="journey-edit-panel" hidden="" id="journeyDifficultGroundTools">
+<h3>Difficult Ground</h3>
+<p>Difficult ground takes twice the normal travel effort and cannot be crossed on horseback. Use Auto to follow the event-terrain default (Hard Terrain is difficult; Road and Open Terrain are not), unless an imported assignment already specifies otherwise.</p>
+<div class="journey-brush-grid">
+<button aria-pressed="true" class="journey-brush-button" data-difficult-brush="yes" type="button"><span class="journey-brush-swatch" style="background:#9b7650"></span>Difficult Ground</button>
+<button aria-pressed="false" class="journey-brush-button" data-difficult-brush="no" type="button"><span class="journey-brush-swatch" style="background:#58796c"></span>Normal Ground</button>
+<button aria-pressed="false" class="journey-brush-button" data-difficult-brush="auto" type="button"><span class="journey-brush-swatch" style="background:transparent;border-style:dashed"></span>Automatic / Restore</button>
+</div>
+<div class="journey-brush-status" id="journeyDifficultBrushStatus">Brush: Difficult Ground</div>
+<div class="journey-editor-status" id="journeyDifficultEditorStatus">Editing is off. Press Difficult Ground Editor above to begin.</div>
+</div>
+<div class="journey-paint-tools" hidden="" id="journeyPerilTools">
+<div class="journey-classification-title">Perilous Area Editor</div>
+<p class="journey-small-note">Mark a connected or scattered region of especially dangerous country. Its Peril rating is the number of mandatory Journey Events the Company must resolve before leaving. A hex can belong to only one Perilous Area.</p>
+<label class="journey-field-label" for="perilAreaName">Area name</label>
+<input class="journey-field" id="perilAreaName" maxlength="70" placeholder="e.g. The Redhorn Pass" type="text"/>
+<label class="journey-field-label" for="perilAreaRating">Peril rating (events required)</label>
+<input class="journey-field" id="perilAreaRating" min="1" step="1" type="number" value="1"/>
+<button class="journey-tool-button" id="createPerilAreaButton" type="button">Create Perilous Area</button>
+<div class="journey-peril-card">
+<label class="journey-field-label" for="perilAreaSelect">Existing Perilous Areas</label>
+<select class="journey-field" id="perilAreaSelect">
+<option value="">No areas created yet</option>
+</select>
+<div class="journey-brush-grid">
+<button aria-pressed="true" class="journey-brush-button" data-peril-brush="add" type="button"><span class="journey-brush-swatch" style="background:#9a5744"></span>Add hexes</button>
+<button aria-pressed="false" class="journey-brush-button" data-peril-brush="remove" type="button"><span class="journey-brush-swatch" style="background:#77736e"></span>Remove hexes</button>
+<button aria-pressed="false" class="journey-brush-button" data-peril-brush="inspect" type="button"><span class="journey-brush-swatch" style="background:transparent"></span>Inspect</button>
+</div>
+<div class="journey-brush-status" id="journeyPerilBrushStatus">Tool: Add hexes to selected area</div>
+<div class="journey-peril-area-status" id="journeyPerilAreaStatus">Create an area or select an existing one.</div>
+<button class="journey-tool-button" id="savePerilAreaDetailsButton" type="button">Save name and rating</button>
+<div class="journey-paint-actions">
+<button id="exportPerilAreasButton" type="button">Export areas</button>
+<button id="deletePerilAreaButton" type="button">Delete selected</button>
+</div>
+</div>
+<p class="journey-small-note">Peril ratings are the number of Journey Events the Company must resolve before leaving that area. Changes save in this browser. Export a backup before changing devices or clearing browser data.</p>
+</div>
+</details>
+</section>
+<section class="workshop-tab-panel" hidden="" id="workshopTabPlaces">
+<h3>Points of Interest</h3>
+<p>Add campaign locations, update existing map entries, attach illustrations, and record the region each location belongs to. Select an existing place or create a new one by placing it on the map.</p>
+<label class="journey-field-label" for="workshopPoiSelect">Existing places on this map</label>
+<select class="journey-field" id="workshopPoiSelect"><option value="">Choose a place to edit</option></select>
+<input id="workshopPoiId" type="hidden"/>
+<div class="workshop-button-row">
+<button id="workshopPoiNewButton" type="button">New Place</button>
+<button aria-pressed="false" id="workshopPoiPickMapButton" type="button">Place on Map</button>
+</div>
+<div class="workshop-inline-status" id="workshopPoiPlacementStatus">Choose New Place, then Place on Map to set its coordinates by clicking the map.</div>
+<label class="journey-field-label" for="workshopPoiName">Name</label>
+<input class="journey-field" id="workshopPoiName" maxlength="100" placeholder="e.g. The Old Ford"/>
+<div class="journey-engine-grid">
+<div><label class="journey-field-label" for="workshopPoiCategory">Category</label>
+<select class="journey-field" id="workshopPoiCategory">
+<option>City</option><option>Settlement</option><option>Stronghold</option><option>Ruin</option><option>Historical Site</option><option>Landmark</option><option>Crossing</option><option>Harbor</option><option>Beacon</option><option>Exploration</option><option>Region</option><option>Fortification</option><option>Other</option>
+</select></div>
+<div><label class="journey-field-label" for="workshopPoiRegion">Associated region</label>
+<select class="journey-field" id="workshopPoiRegion"><option value="">No region assigned</option></select></div>
+</div>
+<div class="journey-engine-grid">
+<div><label class="journey-field-label" for="workshopPoiX">Map X coordinate</label><input class="journey-field" id="workshopPoiX" placeholder="Set on map" step="1" type="number"/></div>
+<div><label class="journey-field-label" for="workshopPoiY">Map Y coordinate</label><input class="journey-field" id="workshopPoiY" placeholder="Set on map" step="1" type="number"/></div>
+</div>
+<label class="journey-field-label" for="workshopPoiImage">Illustration URL (optional)</label>
+<input class="journey-field" id="workshopPoiImage" placeholder="https://…" type="url"/>
+<label class="journey-field-label" for="workshopPoiDescription">Description shown in the Atlas</label>
+<textarea class="journey-field" id="workshopPoiDescription" maxlength="3000" placeholder="Describe the place, its appearance, and what travelers may know." rows="4"></textarea>
+<label class="journey-field-label" for="workshopPoiLore">Loremaster notes</label>
+<textarea class="journey-field" id="workshopPoiLore" maxlength="4000" placeholder="Private history, secrets, NPCs, hooks, and campaign details." rows="3"></textarea>
+<div class="journey-engine-grid">
+<div><label class="journey-field-label" for="workshopPoiCanon">Lore status</label>
+<select class="journey-field" id="workshopPoiCanon"><option value="established">Tolkien-established</option><option value="campaign">Campaign addition</option><option value="uncertain">Needs verification</option></select></div>
+<div><label class="journey-field-label" for="workshopPoiTargetMap">Detailed map (optional)</label>
+<select class="journey-field" id="workshopPoiTargetMap"><option value="">None</option></select></div>
+</div>
+<div class="workshop-button-row">
+<button class="workshop-primary-button" id="workshopPoiSaveButton" type="button">Save Place</button>
+<button disabled="" id="workshopPoiDeleteButton" type="button">Delete Place</button>
+<button id="workshopPoiExportButton" type="button">Export Places</button>
+</div>
+<div class="workshop-inline-status" id="workshopPoiStatus">Places are saved locally in this browser. Export a backup before changing devices or clearing browser data.</div>
+</section>
+<section class="workshop-tab-panel" hidden="" id="workshopTabEvents">
+<h3>Regional Event Library</h3>
+<p>Create reusable narrative scenes for specific regions and landmarks. Journey Mode reads this library when the Loremaster selects a matching regional scene. Mechanical Journey Events remain governed by the rules table.</p>
+<button class="workshop-primary-button" id="workshopOpenEventLibraryButton" type="button">Open Event Library</button>
+<div class="workshop-inline-status">Event records include player-facing narration, private Loremaster notes, category, trigger guidance, frequency, and an optional illustration. Trigger and frequency are currently reference tags, not automatic scheduling rules.</div>
+<div aria-labelledby="journeyEventLibraryHeading" class="workshop-event-library" hidden="True" id="journeyEventLibraryPanel" role="dialog">
+<div class="journey-event-library-card">
+<div class="journey-event-library-topline"><div><div class="journey-wizard-kicker">LOREKEEPER'S ATLAS</div><h2 id="journeyEventLibraryHeading">Regional Event Library</h2></div><button class="journey-library-close" id="closeJourneyEventLibraryButton" type="button">Close</button></div>
+<p class="journey-muted-note">Create reusable encounters and scenes for the regions on the map. Events are stored in this browser. Matching regional scenes are offered for manual selection during Journey Event resolution. Trigger and frequency are Loremaster reference tags in this version; they do not yet automatically schedule events or weight random selection.</p>
+<div class="journey-event-library-layout">
+<div class="journey-event-library-list-column">
+<label class="journey-field-label" for="journeyEventLibraryFilterRegion">Filter by region</label>
+<select class="journey-field" id="journeyEventLibraryFilterRegion"><option value="">All regions</option></select>
+<div class="journey-event-library-list" id="journeyEventLibraryList"></div>
+<button class="journey-engine-button" id="newJourneyLibraryEventButton" type="button">+ New Event</button>
+<button class="journey-engine-button" id="exportJourneyEventLibraryButton" type="button">Export Event Library</button>
+</div>
+<div class="journey-event-library-form-column">
+<div class="journey-boat-heading">Event details</div>
+<input id="journeyLibraryEventId" type="hidden"/>
+<label class="journey-field-label" for="journeyLibraryEventTitle">Event title</label>
+<input class="journey-field" id="journeyLibraryEventTitle" maxlength="100" placeholder="e.g. Riders beneath the Hills"/>
+<div class="journey-engine-grid">
+<div><label class="journey-field-label" for="journeyLibraryEventRegion">Region</label><select class="journey-field" id="journeyLibraryEventRegion"><option value="">Select region</option><option value="Any Region">Any Region</option></select></div>
+<div><label class="journey-field-label" for="journeyLibraryEventCategory">Category</label><select class="journey-field" id="journeyLibraryEventCategory"><option value="combat">Combat</option><option value="favorable">Favorable</option><option value="adverse">Adverse</option><option value="discovery">Discovery</option><option value="social">Social</option><option value="environmental">Environmental</option><option value="hazard">Travel hazard</option><option value="roleplay">Roleplaying scene</option></select></div>
+<div><label class="journey-field-label" for="journeyLibraryEventTrigger">Trigger guidance (Loremaster tag)</label><select class="journey-field" id="journeyLibraryEventTrigger"><option value="journey">Journey event</option><option value="entry">Entering region</option><option value="landmark">Specific landmark</option><option value="peril">Perilous area</option><option value="manual">Loremaster chooses</option></select></div>
+<div><label class="journey-field-label" for="journeyLibraryEventFrequency">Frequency guidance (Loremaster tag)</label><select class="journey-field" id="journeyLibraryEventFrequency"><option value="common">Common</option><option selected="" value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="once">One-time</option></select></div>
+</div>
+<label class="journey-field-label" for="journeyLibraryEventLandmark">Specific landmark (optional)</label>
+<input class="journey-field" id="journeyLibraryEventLandmark" maxlength="100" placeholder="e.g. The Argonath"/>
+<label class="journey-field-label" for="journeyLibraryEventImage">Illustration URL (optional, direct image link)</label>
+<input class="journey-field" id="journeyLibraryEventImage" placeholder="https://…" type="url"/>
+<label class="journey-field-label" for="journeyLibraryEventDescription">Narrative shown to the table</label>
+<textarea class="journey-field journey-library-textarea" id="journeyLibraryEventDescription" maxlength="3000" placeholder="Describe what the Company sees, hears, or encounters." rows="4"></textarea>
+<label class="journey-field-label" for="journeyLibraryEventNotes">Loremaster notes (not shown in the player-facing narration)</label>
+<textarea class="journey-field journey-library-textarea" id="journeyLibraryEventNotes" maxlength="4000" placeholder="Secrets, NPC motives, tactics, DCs, consequences, clues, and encounter setup." rows="4"></textarea>
+<div class="journey-engine-grid">
+<button class="journey-engine-button" id="saveJourneyLibraryEventButton" type="button">Save Event</button>
+<button class="journey-engine-button" disabled="" id="deleteJourneyLibraryEventButton" type="button">Delete Event</button>
+</div>
+<div class="journey-engine-status" id="journeyLibraryEventStatus">New events will be saved locally in this browser.</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="workshop-tab-panel" hidden="" id="workshopTabRegions">
+<h3>Regional Index</h3>
+<p>Regions are represented by map places whose category is <em>Region</em>. Create or edit these entries in Points of Interest, then associate settlements and events with them.</p>
+<div class="workshop-region-list" id="workshopRegionList"></div>
+<div class="workshop-inline-status">Current region association is explicit: the Loremaster selects the principal region for each Journey leg. Hex-by-hex regional boundaries and automatic border detection are not yet implemented.</div>
+</section>
+</aside>
+<aside aria-live="polite" hidden="" id="journeyPanel">
+<div class="journey-eyebrow">Loremaster's Travel Tools</div>
+<h2>Journey Mode</h2>
+<p>Use the prepared map, places, and regional event library to guide the Company through its travels. Journey Mode is for running the journey, not editing the world.</p>
+<div class="journey-status">
+<span class="journey-status-dot"></span>
+<strong id="journeyGridStatusText">Preparing the hex grid...</strong>
+</div>
+<div class="journey-wizard-header" id="journeyWizardHeader">
+<div class="journey-wizard-kicker">THE COMPANY'S ROAD</div>
+<div class="journey-wizard-title" id="journeyWizardTitle">Chart the Course</div>
+<div class="journey-wizard-description" id="journeyWizardDescription">Choose the beginning and end of the Company's journey.</div>
+<div class="journey-wizard-progress" id="journeyWizardProgress"><span style="width:20%"></span></div>
+<div class="journey-wizard-step-label" id="journeyWizardStepLabel">Step 1 of 5 · Route</div>
+</div>
+<div class="journey-wizard-nav">
+<button class="journey-wizard-nav-button" disabled="" id="journeyWizardBack" type="button">← Back</button>
+<button class="journey-wizard-nav-button primary" id="journeyWizardNext" type="button">Continue →</button>
+</div>
+<details class="journey-engine-section" id="journeyEngineSection" open="">
+<summary>The Company's Journey — Preparation and Play</summary>
+<p class="journey-instruction">The road is more than the distance between two places. First chart the route, then muster the Company and assign its duties. When the journey begins, this ledger will track progress, pause for perilous country and unexpected events, and calculate the burden the road leaves behind. Roll physical dice at the table; enter the results when the ledger asks for them.</p>
+<section class="journey-screen" data-journey-screen="route">
+<div class="journey-engine-card">
+<h3>1. Chart the Route</h3>
+<p class="journey-instruction">Choose where the Company sets out and where it hopes to arrive. Load a saved itinerary, or select the two marked places on the map and trace the actual path between them. The hex route is the rules-facing version of the Company's chosen road.</p>
+<label class="journey-field-label" for="journeySavedRouteSelect">Use a saved route</label>
+<select class="journey-field" id="journeySavedRouteSelect"><option value="">No saved routes</option></select>
+<button class="journey-engine-button" disabled="" id="journeyLoadSavedRouteButton" type="button">Load selected route</button>
+<p class="journey-muted-note">Saved routes are stored in this browser. Loading one replaces the current route setup but keeps the Company roster and role assignments.</p>
+<div class="journey-route-separator"></div>
+<div class="journey-classification-title">Or create a new route</div>
+<div class="journey-endpoint-readout">
+<div><span>FROM</span><strong id="journeyOriginReadout">Not selected</strong></div>
+<div class="journey-endpoint-arrow">→</div>
+<div><span>TO</span><strong id="journeyDestinationReadout">Not selected</strong></div>
+</div>
+<div class="journey-engine-grid">
+<button class="journey-engine-button" id="journeyPickOriginButton" type="button">1. Choose origin on map</button>
+<button class="journey-engine-button" disabled="" id="journeyPickDestinationButton" type="button">2. Choose destination on map</button>
+<button class="journey-engine-button wide" disabled="" id="journeyStartRouteButton" type="button">3. Trace route through hexes</button>
+</div>
+<div class="journey-engine-kpi"><span>Route length</span><strong id="journeyRouteCount">No route yet</strong></div>
+<div class="journey-engine-grid">
+<button class="journey-engine-button" disabled="" id="journeyConfirmRouteButton" type="button">Confirm route</button>
+<button class="journey-engine-button" disabled="" id="journeyClearRouteButton" type="button">Clear / reset route</button>
+</div>
+<div class="journey-engine-status" id="journeyRouteStatus">Step 1: choose “Choose origin on map,” then click a named place marker. Repeat for the destination.</div>
+<p class="journey-muted-note">Trace adjacent hexes in travel order, following passes, bridges, fords, roads, and the shape of the land. Click an earlier hex to remove the later part of the route. The starting hex is not counted. Each Journey leg is limited to 20 hexes; longer journeys should be divided into separate legs.</p>
+<div class="journey-engine-grid">
+<button class="journey-engine-button" disabled="" id="journeySaveRouteButton" type="button">Save current route</button>
+<button class="journey-engine-button" disabled="" id="journeyDeleteSavedRouteButton" type="button">Delete selected saved route</button>
+</div>
+<p class="journey-muted-note">After confirming a new route, save it here. On later journeys, select it from the saved-route list at the top of this section instead of tracing it again.</p>
+</div>
+</section>
+<section class="journey-screen" data-journey-screen="company" hidden="">
+<div class="journey-engine-card">
+<h3>2. Muster the Company</h3>
+<p class="journey-instruction">Add each travelling hero and enter the travel statistics shown on their character sheet. These values let the ledger calculate pace, role penalties, passive awareness, and fatigue. D&amp;D Beyond remains the character-sheet source; this page does not sync with it automatically.</p>
+<div id="journeyCharacterRows"></div>
+<button class="journey-engine-button" id="addJourneyCharacterButton" type="button">Add Player-hero</button>
+<div class="journey-classification-title" style="margin-top:11px">Assign the four Journey roles</div>
+<p class="journey-muted-note">Every Company needs exactly one Guide and at least one Hunter, Look-out, and Scout. A hero may take several duties, but normally suffers −5 on checks made for those roles. A hero carrying more than one duty cannot help another hero in a role they also cover. Some features waive the −5 penalty, but not the restriction on helping.</p>
+<div id="journeyRoleAssignments"></div>
+<p class="journey-muted-note">The checkboxes below assign Scout, Look-out, and Hunter duties; the Guide is selected separately. Review the role list before setting out—the engine uses these assignments whenever a journey event calls for a particular role.</p>
+</div>
+</section>
+<section class="journey-screen" data-journey-screen="conditions" hidden="">
+<div class="journey-engine-card">
+<h3>3. Prepare for the Road</h3>
+<p class="journey-instruction">Choose the season and how the Company will travel. The ledger will estimate travel time and apply the relevant journey procedures. The Loremaster remains responsible for deciding which routes are geographically possible.</p>
+<label class="journey-field-label" for="journeySeason">Season</label>
+<select class="journey-field" id="journeySeason">
+<option value="spring">Spring</option><option value="summer">Summer</option>
+<option value="autumn">Autumn</option><option value="winter">Winter</option>
+</select>
+<label class="journey-field-label" for="journeyCompanySpeed">Company travel speed (feet)</label>
+<input class="journey-field" id="journeyCompanySpeed" max="120" min="5" step="5" type="number" value="30"/>
+<p class="journey-muted-note">Use the Company's applicable walking speed, normally the slowest speed among the heroes travelling together. This value determines how many map hexes the Company can cover in a day.</p>
+<label class="journey-field-label" for="journeyPathfindingMethod">Guide's pathfinding check</label>
+<select class="journey-field" id="journeyPathfindingMethod">
+<option selected="" value="cartographer">Cartographer's tools (map carried)</option>
+<option value="travel">Wisdom (Travel)</option>
+<option value="navigator">Navigator's tools (sea travel; requires proficiency)</option>
+</select>
+<label class="journey-field-label" for="journeyTravelMode">Mode of travel</label>
+<select class="journey-field" id="journeyTravelMode">
+<option value="foot">On foot / land travel</option>
+<option value="river">By river boat</option>
+<option value="sea">By sea vessel</option>
+</select>
+<p class="journey-muted-note">Choose a boat mode only when the itinerary follows a navigable waterway or a sea route. The current regional map uses the existing hex itinerary as its distance reference; it does not yet validate river currents, portage points, coastlines, or open-water navigation.</p>
+<div class="journey-boat-options" hidden="" id="journeyBoatOptions">
+<div class="journey-boat-heading">Vessel and crew</div>
+<label class="journey-field-label" for="journeyVesselName">Vessel name / type</label>
+<input class="journey-field" id="journeyVesselName" maxlength="80" placeholder="e.g. River boat, coastal ship" type="text"/>
+<div class="journey-engine-grid">
+<div><label class="journey-field-label" for="journeyVesselHexesPerDay">Planned water hexes per day</label>
+<select class="journey-field" id="journeyVesselHexesPerDay"><option value="1">1 hex / day — slow</option><option selected="" value="2">2 hexes / day — steady</option><option value="3">3 hexes / day — swift</option></select></div>
+<div><label class="journey-field-label" for="journeyBoatCrew">Crew aboard</label><input class="journey-field" id="journeyBoatCrew" max="100" min="1" type="number" value="3"/></div>
+<div><label class="journey-field-label" for="journeyBoatRequiredCrew">Minimum crew required</label><input class="journey-field" id="journeyBoatRequiredCrew" max="100" min="1" type="number" value="2"/></div>
+<div><label class="journey-field-label" for="journeyBoatPassengers">Passengers</label><input class="journey-field" id="journeyBoatPassengers" max="100" min="0" type="number" value="6"/></div>
+<div class="wide"><label class="journey-field-label" for="journeyBoatCapacity">Passenger capacity</label><input class="journey-field" id="journeyBoatCapacity" max="200" min="0" type="number" value="8"/></div>
+</div>
+<label class="journey-engine-inline"><input id="journeyNavigatorProficient" type="checkbox"/> The Guide is proficient with Navigator's tools</label>
+<div class="journey-roll-guidance"><strong>Boat travel — first-pass campaign rules</strong><br/>Travel time uses the selected water hexes per day. The Company must meet the vessel's minimum crew and passenger capacity. When Navigator's tools are selected, the Guide must be proficient. These speed and crew fields are Loremaster-set campaign assumptions, not a complete official vessel-rules module. River and sea route geometry still requires manual geographic judgment.</div>
+</div>
+<label class="journey-field-label" for="journeyRegionContext">Region for this Journey leg</label>
+<select class="journey-field" id="journeyRegionContext"><option value="">Select a region (for regional events)</option></select>
+<p class="journey-muted-note">Choose the region the Company is primarily traveling through on this leg. The event library uses this selection to offer matching scenes. The map does not yet detect region boundaries along individual hexes; for a route through several regions, split it into legs or update this selection between legs.</p>
+<label class="journey-field-label" for="journeyForcedMarchDaysPlan">Planned forced-march days</label>
+<input class="journey-field" id="journeyForcedMarchDaysPlan" max="100" min="0" step="1" type="number" value="0"/>
+<p class="journey-muted-note" id="journeyTravelModeNote">Difficult-ground hexes count as twice the travel effort and cannot be crossed on horseback. On a forced-march day, the Company's speed is doubled before the travel-rate band is calculated; every hero then makes a DC 15 Constitution fatigue save. Forced march applies only to land travel in this version.</p>
+<button class="journey-engine-button" disabled="" id="journeyBeginButton" type="button">Begin Journey</button>
+<div class="journey-engine-status" id="journeyEngineStatus">Confirm a route, add the Company, and assign all four roles.</div>
+</div>
+</section>
+<div hidden="" id="journeyActiveControls">
+<section class="journey-screen" data-journey-screen="road" hidden="">
+<div class="journey-engine-card">
+<h3>The Road Unfolds</h3>
+<p class="journey-instruction">The Guide's pathfinding check determines how far the Company advances before the next event is placed. The map marks the Company's position. Travel pauses when an event must be resolved or when the Company enters a Perilous Area.</p>
+<div class="journey-engine-progress" id="journeyProgressText">No active journey.</div>
+<div class="journey-engine-kpi"><span>Journey Events resolved</span><strong id="journeyEventCount">0</strong></div>
+<div class="journey-engine-kpi"><span>Current fatigue DC</span><strong id="journeyFatigueDCReadout">10</strong></div>
+<div id="journeyPathfindingControls">
+<label class="journey-field-label" for="journeyPathfindingTotal">Guide's d20 + applicable bonus</label>
+<input class="journey-field" id="journeyPathfindingTotal" max="50" min="1" placeholder="Enter total result" step="1" type="number"/>
+<p class="journey-muted-note">The pathfinding check is DC 15. Enter the Guide's d20 result plus the relevant ability or tool bonus, before any multiple-role penalty. The ledger applies the −5 penalty when required. A Guide carrying the itinerary map may use proficient cartographer's tools instead of Wisdom (Travel).</p>
+<div class="journey-result-guide">
+<strong>How the adjusted result moves the Company</strong>
+<div><b>1–10:</b> The event occurs 1 hex ahead.</div>
+<div><b>11–14:</b> The event occurs 2 hexes ahead.</div>
+<div><b>15–19:</b> The event occurs 3 hexes ahead.</div>
+<div><b>20 or higher:</b> The event occurs 4 hexes ahead.</div>
+<p>The result locates the next event along the planned route; it does not mean the Company has completed that many hexes without consequence. A Perilous Area can interrupt progress sooner.</p>
+</div>
+<button class="journey-engine-button" id="journeyPathfindingButton" type="button">Resolve Pathfinding Check</button>
+</div>
+<div class="journey-muted-note" id="journeyForcedMarchSummary"></div>
+<button class="journey-engine-button" hidden="" id="journeyRecordForcedMarchButton" type="button">Record next forced-march day's saves</button>
+<div class="journey-save-panel" hidden="" id="journeyForcedMarchPanel">
+<strong>Forced March — DC 15 Constitution fatigue saves</strong>
+<p class="journey-muted-note">At the end of each forced-march day, every hero makes a DC 15 Constitution save. Enter only the raw d20 result; the ledger adds the hero's CON modifier. Mount bonuses do not apply to these daily saves. A failure adds exhaustion according to how far the modified total misses the DC.</p>
+<div id="journeyForcedMarchRows"></div>
+<button class="journey-engine-button" id="applyJourneyForcedMarchButton" type="button">Apply daily saves</button>
+</div>
+<button class="journey-engine-button" hidden="" id="journeyEndEarlyButton" type="button">End Journey here (Loremaster decision)</button>
+</div>
+</section>
+<section class="journey-screen" data-journey-screen="conclusion" hidden="">
+<div class="journey-save-panel" hidden="" id="journeyFatiguePanel">
+<h3>End-of-Journey Fatigue Saves</h3>
+<p class="journey-muted-note">When the Journey ends, each hero makes a Constitution save against the accumulated fatigue DC (<strong>DC <span id="journeyFatigueDCInline">10</span></strong>). Enter the raw d20 result. The ledger adds the hero's CON modifier and, when they rode for at least half the journey (rounded up), their mount's CON modifier. A failed save adds exhaustion; the degree of failure determines how many levels.</p>
+<div id="journeyFatigueRows"></div>
+<button class="journey-engine-button" id="applyJourneyFatigueButton" type="button">Apply fatigue saves and complete Journey</button>
+</div>
+<div class="journey-outcome-summary" hidden="" id="journeyOutcomeSummary"></div>
+<button class="journey-engine-button" hidden="" id="journeyBeginFatigueButton" type="button">Resolve end-of-journey fatigue</button>
+<button class="journey-engine-button" hidden="" id="journeyStartNewButton" type="button">Start a new Journey</button>
+</section>
+</div>
+<section class="journey-screen" data-journey-screen="conclusion" hidden="">
+<div class="journey-engine-card">
+<h3>Journey Chronicle</h3>
+<div id="journeyLogList"></div>
+<button class="journey-engine-button" id="exportJourneyLogButton" type="button">Export Journey Data</button>
+</div>
+</section>
+</details>
+</aside>
+<div aria-labelledby="journeyEventHeading" aria-modal="true" class="journey-event-panel" hidden="" id="journeyEventPanel" role="dialog"><div class="journey-event-card"><div aria-hidden="true" class="journey-event-art" data-event="pending" id="journeyEventArtwork">
+<div class="journey-event-art-sigil" id="journeyEventArtSigil">✧</div>
+<div class="journey-event-art-caption"><span>THE ROAD UNFOLDS</span><strong id="journeyEventArtTitle">A Journey Event</strong></div>
+</div>
+<h3 id="journeyEventHeading">Resolve Journey Event</h3>
+<p class="journey-small-note" id="journeyEventLocationText"></p>
+<section class="journey-event-result" hidden="" id="journeyEventResultPanel">
+<div class="journey-event-result-kicker">EVENT RESOLVED</div>
+<h4 id="journeyEventResultTitle">A Journey Event</h4>
+<p class="journey-event-result-rolls" id="journeyEventResultRolls"></p>
+<p id="journeyEventResultNotes"></p>
+<button class="journey-engine-button" id="journeyContinueAfterEventButton" type="button">Continue Journey</button>
+</section>
+<div id="journeyEventResolveControls">
+<div class="journey-regional-event-picker">
+<div class="journey-boat-heading">Regional scene (optional)</div>
+<p class="journey-muted-note">Choose a scene from the Lorekeeper's Event Library to give this rules-generated Journey Event a specific Middle-earth story. The selected scene adds narration and Loremaster notes; it does not silently replace the Journey Event's mechanical result.</p>
+<select class="journey-field" id="journeyRegionalEventSelect"><option value="">No regional scene selected</option></select>
+<button class="journey-engine-button" id="applyJourneyRegionalEventButton" type="button">Use this regional scene</button>
+<div class="journey-regional-event-preview" hidden="" id="journeyRegionalEventPreview"></div>
+</div>
+<div class="journey-roll-group">
+<h4>1. Choose who faces the event</h4>
+<p class="journey-small-note">Roll a d3 to select the tested role. This is not an advantage/disadvantage roll: use one d3 result, then choose a hero assigned to that role.</p>
+<label class="journey-field-label" for="journeyEventTargetDie">Target roll (d3)</label>
+<select class="journey-field" id="journeyEventTargetDie"><option value="1">1 — Scouts (Wisdom / Explore)</option><option value="2">2 — Look-outs (Wisdom / Perception)</option><option value="3">3 — Hunters (Wisdom / Hunting)</option></select>
+<div class="journey-muted-note" id="journeyEventTargetRoleText"></div>
+<label class="journey-field-label" for="journeyEventTargetCharacter">Hero making the ability check</label>
+<select class="journey-field" id="journeyEventTargetCharacter"><option value="">Choose target</option></select>
+<label class="journey-field-label" for="journeyEventHelperCharacter">Eligible companion helping (optional)</label>
+<select class="journey-field" id="journeyEventHelperCharacter"><option value="">No helper</option></select>
+<p class="journey-small-note">A helper must share the tested role and have no other Journey role. Helping grants advantage on the ability check, not on the Journey Event table roll.</p>
+</div>
+<div class="journey-roll-group">
+<h4>2. Determine the event</h4>
+<div class="journey-roll-guidance" id="journeyEventD20ModeText"></div>
+<label class="journey-field-label" for="journeyEventD20A">Journey Event d20 — first result</label>
+<input class="journey-field" id="journeyEventD20A" max="20" min="1" placeholder="Enter d20 result" type="number"/>
+<div hidden="" id="journeyEventD20BWrap">
+<label class="journey-field-label" for="journeyEventD20B">Second d20 result</label>
+<input class="journey-field" id="journeyEventD20B" max="20" min="1" placeholder="Enter second d20 result" type="number"/>
+</div>
+</div>
+<div class="journey-roll-group">
+<h4>3. Resolve the ability check</h4>
+<div class="journey-roll-guidance" id="journeyEventCheckModeText"></div>
+<label class="journey-field-label" for="journeyEventCheckD20A">Ability check d20 — first result</label>
+<input class="journey-field" id="journeyEventCheckD20A" max="20" min="1" placeholder="Enter d20 result" type="number"/>
+<div hidden="" id="journeyEventCheckD20BWrap">
+<label class="journey-field-label" for="journeyEventCheckD20B">Second d20 result</label>
+<input class="journey-field" id="journeyEventCheckD20B" max="20" min="1" placeholder="Enter second d20 result" type="number"/>
+</div>
+<label class="journey-field-label" for="journeyEventCheckBonus">Ability check bonus (ability + proficiency)</label>
+<input class="journey-field" id="journeyEventCheckBonus" max="30" min="-20" step="1" type="number" value="0"/>
+<p class="journey-small-note">Add the hero's ability modifier and proficiency bonus here. The engine applies the multiple-role −5 penalty, when applicable, and compares the final total against the terrain DC.</p>
+</div>
+<button class="journey-engine-button" id="resolveJourneyEventButton" type="button">Resolve Event Roll and Ability Check</button>
+<div class="journey-engine-status" id="journeyEventResolutionStatus"></div>
+<div class="journey-save-panel" hidden="" id="journeyEventSavePanel">
+<strong id="journeyEventSaveHeading">Additional saving throws</strong>
+<p class="journey-muted-note" id="journeyEventSaveNote"></p>
+<div id="journeyEventSaveRows"></div>
+<button class="journey-engine-button" id="applyJourneyEventSavesButton" type="button">Apply saving throws and finish event</button>
+</div>
+</div>
+</div></div>
+<aside id="infoPanel">
+<div id="infoCategory">World Atlas</div>
+<div hidden="True" id="infoImageWrap"><img alt="" id="infoImage"/></div><h2 id="infoTitle">The Western Lands</h2>
+<div id="infoText">
       Welcome to the Western Lands of Middle-earth.
 
       Select a marked location on the map to explore its history,
@@ -1074,18 +1158,14 @@
       You can drag the map to move around and use your mouse wheel
       to zoom in and out.
     </div>
-    <div id="infoActions"></div>
-  </aside>
-
-  <div id="coordinateReadout">
+<div id="infoActions"></div>
+</aside>
+<div id="coordinateReadout">
     Click the map to find a location's coordinates.
   </div>
-
 </main>
-
 <!-- Leaflet mapping library -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
 <script>
 
 // ==================================================
@@ -1606,6 +1686,362 @@ const maps = {
 };
 
 
+
+// ==================================================
+// SHARED CAMPAIGN WORLD DATA — WORLD ATLAS + WORKSHOP + JOURNEY MODE
+// ==================================================
+const WORLD_DATA_STORAGE_KEY = "silverPilgrimsWorldDataV1";
+function worldSlug(value) {
+  return String(value || "place").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 52) || "place";
+}
+function loadWorldDataStore() {
+  const fallback = { format:"silver-pilgrims-world-data-v1", placeOverrides:{}, additions:[] };
+  try {
+    const saved = JSON.parse(localStorage.getItem(WORLD_DATA_STORAGE_KEY) || "null");
+    if (!saved || saved.format !== fallback.format) return fallback;
+    return {
+      format:fallback.format,
+      placeOverrides:saved.placeOverrides && typeof saved.placeOverrides === "object" && !Array.isArray(saved.placeOverrides) ? saved.placeOverrides : {},
+      additions:Array.isArray(saved.additions) ? saved.additions.filter(function (item) { return item && typeof item.id === "string" && typeof item.mapId === "string" && typeof item.name === "string"; }) : []
+    };
+  } catch (error) {
+    console.warn("Could not load saved Workshop place data; using map defaults.", error);
+    return fallback;
+  }
+}
+let worldDataStore = loadWorldDataStore();
+function saveWorldDataStore() {
+  try {
+    localStorage.setItem(WORLD_DATA_STORAGE_KEY, JSON.stringify(worldDataStore));
+    return true;
+  } catch (error) {
+    console.error("Could not save Workshop world data.", error);
+    return false;
+  }
+}
+function getMapPlaces(mapId) {
+  const config = maps[mapId];
+  if (!config || !Array.isArray(config.places)) return [];
+  const placeNameOccurrences = {};
+  const base = config.places.map(function (place) {
+    const slug = worldSlug(place.name);
+    placeNameOccurrences[slug] = (placeNameOccurrences[slug] || 0) + 1;
+    const suffix = placeNameOccurrences[slug] > 1 ? "-" + placeNameOccurrences[slug] : "";
+    const id = place.id || ("base-" + mapId + "-" + slug + suffix);
+    const override = worldDataStore.placeOverrides[id] || {};
+    return { ...place, ...override, id:id, mapId:mapId, isBase:true };
+  }).filter(function (place) { return !place.deleted; });
+  const added = worldDataStore.additions.filter(function (place) { return place.mapId === mapId && !place.deleted; }).map(function (place) { return { ...place, isBase:false }; });
+  return base.concat(added);
+}
+function getAllWorldPlaces() {
+  return Object.keys(maps).flatMap(function (mapId) { return getMapPlaces(mapId); });
+}
+function getRegionPlaceNames() {
+  return Array.from(new Set(getAllWorldPlaces().filter(function (place) { return String(place.category || "").toLowerCase().includes("region"); }).map(function (place) { return place.name; }).filter(Boolean))).sort();
+}
+function exportWorldPlaces() {
+  const payload = { format:"silver-pilgrims-world-data-export-v1", exportedAt:new Date().toISOString(), data:worldDataStore };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a"); link.href = url; link.download = "silver-pilgrims-world-places.json"; link.click();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+function exportFullWorkshopBackup() {
+  const payload = {
+    format:"silver-pilgrims-workshop-backup-v1",
+    exportedAt:new Date().toISOString(),
+    worldData:worldDataStore,
+    terrain:{
+      land:Object.fromEntries(journeyManualOverrides),
+      eventTerrain:Object.fromEntries(journeyTerrainOverrides),
+      difficultGround:Object.fromEntries(journeyDifficultOverrides),
+      perilAreas:journeyPerilAreas
+    },
+    regionalEvents:journeyLoreEvents,
+    savedRoutes:journeySavedRoutes
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a"); link.href = url; link.download = "silver-pilgrims-full-workshop-backup.json"; link.click();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+function setWorkshopBackupStatus(message, warning) {
+  const node = document.getElementById("workshopBackupStatus");
+  if (!node) return;
+  node.textContent = message;
+  node.classList.toggle("is-warning", Boolean(warning));
+}
+function validateWorkshopHexMap(input, allowedValues) {
+  const clean = {};
+  if (!input || typeof input !== "object" || Array.isArray(input)) return clean;
+  Object.entries(input).forEach(function ([key, value]) {
+    if (/^-?\d+,-?\d+$/.test(key) && allowedValues.includes(value)) clean[key] = value;
+  });
+  return clean;
+}
+async function importFullWorkshopBackup(file) {
+  if (!file) return;
+  if (journeyEngineState.active || journeyEngineState.routePlanning) {
+    setWorkshopBackupStatus("Import is locked while a Journey is underway or a route is being traced. Finish the Journey first.", true); return;
+  }
+  if (file.size > 10 * 1024 * 1024) { setWorkshopBackupStatus("The selected backup is larger than 10 MB and was not imported.", true); return; }
+  try {
+    const payload = JSON.parse(await file.text());
+    if (!payload || payload.format !== "silver-pilgrims-workshop-backup-v1" || !payload.worldData || payload.worldData.format !== "silver-pilgrims-world-data-v1" || !payload.terrain) {
+      throw new Error("This file is not a recognized Silver Pilgrims Workshop backup.");
+    }
+    const nextWorldData = {
+      format:"silver-pilgrims-world-data-v1",
+      placeOverrides:payload.worldData.placeOverrides && typeof payload.worldData.placeOverrides === "object" && !Array.isArray(payload.worldData.placeOverrides) ? payload.worldData.placeOverrides : {},
+      additions:Array.isArray(payload.worldData.additions) ? payload.worldData.additions.filter(function (item) {
+        return item && typeof item.id === "string" && typeof item.mapId === "string" && maps[item.mapId] && typeof item.name === "string";
+      }) : []
+    };
+    const nextLand = validateWorkshopHexMap(payload.terrain.land, Object.keys(JOURNEY_MANUAL_CLASSES));
+    const nextEventTerrain = validateWorkshopHexMap(payload.terrain.eventTerrain, ["road", "open", "hard"]);
+    const nextDifficult = validateWorkshopHexMap(payload.terrain.difficultGround, ["yes", "no"]);
+    const nextPeril = normalizeJourneyPerilAreas(payload.terrain.perilAreas);
+    const nextEvents = Array.isArray(payload.regionalEvents) ? payload.regionalEvents.filter(function (item) {
+      return item && typeof item.id === "string" && typeof item.title === "string" && typeof item.region === "string" && typeof item.description === "string";
+    }) : [];
+    const nextRoutes = Array.isArray(payload.savedRoutes) ? payload.savedRoutes.filter(function (item) {
+      return item && typeof item.id === "string" && typeof item.name === "string" && typeof item.originName === "string" && typeof item.destinationName === "string" && Array.isArray(item.route) && item.route.length >= 2 && item.route.every(function (key) { return typeof key === "string" && /^-?\d+,-?\d+$/.test(key); });
+    }) : [];
+    if (!window.confirm("Import this Workshop backup? It will replace the current local Workshop places, terrain edits, Perilous Areas, regional events, and saved routes. Your active Journey character sheet and journey state will not be replaced.")) return;
+
+    const storageWrites = [
+      [WORLD_DATA_STORAGE_KEY, JSON.stringify(nextWorldData)],
+      [JOURNEY_EDIT_STORAGE_KEY, JSON.stringify(nextLand)],
+      [JOURNEY_TERRAIN_STORAGE_KEY, JSON.stringify(nextEventTerrain)],
+      [JOURNEY_DIFFICULT_STORAGE_KEY, JSON.stringify(nextDifficult)],
+      [JOURNEY_PERIL_STORAGE_KEY, JSON.stringify({format:"silver-pilgrims-peril-areas-v1", areas:nextPeril})],
+      [JOURNEY_EVENT_LIBRARY_KEY, JSON.stringify(nextEvents)],
+      [JOURNEY_ROUTE_LIBRARY_KEY, JSON.stringify(nextRoutes)]
+    ];
+    const priorValues = storageWrites.map(function (entry) { return localStorage.getItem(entry[0]); });
+    try {
+      storageWrites.forEach(function (entry) { localStorage.setItem(entry[0], entry[1]); });
+    } catch (writeError) {
+      storageWrites.forEach(function (entry, index) {
+        try { if (priorValues[index] === null) localStorage.removeItem(entry[0]); else localStorage.setItem(entry[0], priorValues[index]); } catch (_) {}
+      });
+      throw new Error("The browser could not store the whole backup. Existing local data was restored where possible. " + writeError.message);
+    }
+
+    worldDataStore = nextWorldData;
+    journeyManualOverrides = new Map(Object.entries(nextLand));
+    journeyTerrainOverrides = new Map(Object.entries(nextEventTerrain));
+    journeyDifficultOverrides = new Map(Object.entries(nextDifficult));
+    journeyPerilAreas = nextPeril;
+    rebuildJourneyPerilHexIndex();
+    journeyLoreEvents = nextEvents;
+    journeySavedRoutes = nextRoutes;
+    fillJourneyRegionSelects();
+    renderWorkshopPoiList();
+    renderWorkshopRegionList();
+    renderJourneyEventLibraryList();
+    renderJourneySavedRoutes();
+    updateJourneyPerilEditor();
+    refreshMapPlaceMarkers();
+    if (isJourneyGridVisible() && activeImageSize && activeLandSampler) drawJourneyHexGrid();
+    setWorkshopBackupStatus("Workshop backup imported. Places, terrain, Perilous Areas, regional events, and saved routes have been replaced with the backup data.", false);
+  } catch (error) {
+    console.error("Workshop backup import failed.", error);
+    setWorkshopBackupStatus(error && error.message ? error.message : "Workshop backup could not be imported.", true);
+  }
+}
+
+
+// ==================================================
+// LOREKEEPER WORKSHOP — POINTS OF INTEREST
+// ==================================================
+function workshopPoiField(id) { return document.getElementById(id); }
+function setWorkshopPoiStatus(message, warning) {
+  const node = workshopPoiField("workshopPoiStatus");
+  if (!node) return;
+  node.textContent = message;
+  node.classList.toggle("is-warning", Boolean(warning));
+}
+function setWorkshopPoiCoordinates(x, y) {
+  workshopPoiField("workshopPoiX").value = String(Math.round(Number(x)));
+  workshopPoiField("workshopPoiY").value = String(Math.round(Number(y)));
+  workshopPoiPlacementActive = false;
+  workshopPoiField("workshopPoiPickMapButton").setAttribute("aria-pressed", "false");
+  workshopPoiField("workshopPoiPlacementStatus").textContent = "Position selected: X " + Math.round(Number(x)) + ", Y " + Math.round(Number(y)) + ". Press Save Place to commit it.";
+}
+function populateWorkshopPoiRegions() {
+  const select = workshopPoiField("workshopPoiRegion");
+  if (!select) return;
+  const current = select.value;
+  select.replaceChildren(new Option("No region assigned", ""));
+  getRegionPlaceNames().forEach(function (name) { select.add(new Option(name, name)); });
+  if (current && Array.from(select.options).some(function (option) { return option.value === current; })) select.value = current;
+}
+function populateWorkshopPoiTargetMaps() {
+  const select = workshopPoiField("workshopPoiTargetMap");
+  if (!select) return;
+  const current = select.value;
+  select.replaceChildren(new Option("None", ""));
+  Object.keys(maps).filter(function (mapId) { return mapId !== "world"; }).forEach(function (mapId) { select.add(new Option(maps[mapId].title || mapId, mapId)); });
+  if (current && maps[current]) select.value = current;
+}
+function renderWorkshopPoiList() {
+  const select = workshopPoiField("workshopPoiSelect");
+  if (!select) return;
+  const current = select.value || workshopPoiField("workshopPoiId").value;
+  const places = getMapPlaces(activeMapId || "world").slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+  select.replaceChildren(new Option("Choose a place to edit", ""));
+  places.forEach(function (place) { select.add(new Option(place.name + " · " + place.category, place.id)); });
+  if (current && places.some(function (place) { return place.id === current; })) select.value = current;
+  populateWorkshopPoiRegions();
+  populateWorkshopPoiTargetMaps();
+}
+function clearWorkshopPoiForm() {
+  ["workshopPoiId","workshopPoiName","workshopPoiX","workshopPoiY","workshopPoiImage","workshopPoiDescription","workshopPoiLore"].forEach(function (id) { workshopPoiField(id).value = ""; });
+  workshopPoiField("workshopPoiCategory").value = "Landmark";
+  workshopPoiField("workshopPoiRegion").value = "";
+  workshopPoiField("workshopPoiCanon").value = "campaign";
+  workshopPoiField("workshopPoiTargetMap").value = "";
+  workshopPoiField("workshopPoiDeleteButton").disabled = true;
+  selectedWorkshopPoiId = null;
+  workshopPoiField("workshopPoiSelect").value = "";
+  workshopPoiPlacementActive = false;
+  workshopPoiField("workshopPoiPickMapButton").setAttribute("aria-pressed", "false");
+  workshopPoiField("workshopPoiPlacementStatus").textContent = "Choose Place on Map, then click the map to set the new location.";
+}
+function loadWorkshopPoi(id) {
+  const place = getMapPlaces(activeMapId || "world").find(function (item) { return item.id === id; });
+  if (!place) return;
+  selectedWorkshopPoiId = place.id;
+  workshopPoiField("workshopPoiId").value = place.id;
+  workshopPoiField("workshopPoiSelect").value = place.id;
+  workshopPoiField("workshopPoiName").value = place.name || "";
+  workshopPoiField("workshopPoiCategory").value = place.category || "Landmark";
+  populateWorkshopPoiRegions();
+  workshopPoiField("workshopPoiRegion").value = place.region || "";
+  workshopPoiField("workshopPoiX").value = Number.isFinite(place.x) ? String(place.x) : "";
+  workshopPoiField("workshopPoiY").value = Number.isFinite(place.y) ? String(place.y) : "";
+  workshopPoiField("workshopPoiImage").value = place.imageUrl || "";
+  workshopPoiField("workshopPoiDescription").value = place.description || "";
+  workshopPoiField("workshopPoiLore").value = place.loremasterNotes || "";
+  workshopPoiField("workshopPoiCanon").value = place.canonStatus || "campaign";
+  workshopPoiField("workshopPoiTargetMap").value = place.targetMap || "";
+  workshopPoiField("workshopPoiDeleteButton").disabled = false;
+  setWorkshopPoiStatus("Editing " + place.name + (place.isBase ? " (map record). Changes are stored as a local override." : " (custom place)."), false);
+  showInfo(place);
+}
+function saveWorkshopPoi() {
+  if (typeof journeyEngineState !== "undefined" && (journeyEngineState.active || journeyEngineState.routePlanning)) {
+    setWorkshopPoiStatus("World editing is locked while a Journey is underway or a route is being traced. Finish the Journey before changing shared campaign data.", true); return;
+  }
+  const id = workshopPoiField("workshopPoiId").value;
+  const name = workshopPoiField("workshopPoiName").value.trim();
+  const category = workshopPoiField("workshopPoiCategory").value;
+  const xRaw = workshopPoiField("workshopPoiX").value;
+  const yRaw = workshopPoiField("workshopPoiY").value;
+  const imageUrl = workshopPoiField("workshopPoiImage").value.trim();
+  const description = workshopPoiField("workshopPoiDescription").value.trim();
+  if (!name || xRaw === "" || yRaw === "" || !Number.isFinite(Number(xRaw)) || !Number.isFinite(Number(yRaw))) {
+    setWorkshopPoiStatus("A place needs a name and valid map coordinates. Use Place on Map to set its position.", true); return;
+  }
+  if (!activeImageSize || Number(xRaw) < 0 || Number(yRaw) < 0 || Number(xRaw) > activeImageSize.width || Number(yRaw) > activeImageSize.height) {
+    setWorkshopPoiStatus("Coordinates must fall inside the current map image. Use Place on Map to choose a valid point.", true); return;
+  }
+  if (imageUrl && !/^https?:\/\//i.test(imageUrl)) { setWorkshopPoiStatus("Illustration URL must begin with http:// or https://, or be left blank.", true); return; }
+  const mapId = activeMapId || "world";
+  const record = {
+    name:name, category:category, region:workshopPoiField("workshopPoiRegion").value,
+    x:Math.round(Number(xRaw)), y:Math.round(Number(yRaw)), imageUrl:imageUrl,
+    description:description, loremasterNotes:workshopPoiField("workshopPoiLore").value.trim(),
+    canonStatus:workshopPoiField("workshopPoiCanon").value,
+    targetMap:workshopPoiField("workshopPoiTargetMap").value || undefined,
+    mapId:mapId, deleted:false
+  };
+  let savedId = id;
+  if (id && id.startsWith("base-")) {
+    worldDataStore.placeOverrides[id] = { ...(worldDataStore.placeOverrides[id] || {}), ...record };
+  } else if (id) {
+    const index = worldDataStore.additions.findIndex(function (place) { return place.id === id; });
+    if (index >= 0) worldDataStore.additions[index] = { ...worldDataStore.additions[index], ...record };
+    else worldDataStore.additions.push({ ...record, id:id });
+  } else {
+    savedId = "poi-" + Date.now() + "-" + Math.random().toString(36).slice(2,7);
+    worldDataStore.additions.push({ ...record, id:savedId });
+  }
+  if (!saveWorldDataStore()) { setWorkshopPoiStatus("The browser could not save this place. Export or copy your data before leaving this page.", true); return; }
+  workshopPoiField("workshopPoiId").value = savedId;
+  selectedWorkshopPoiId = savedId;
+  renderWorkshopPoiList();
+  workshopPoiField("workshopPoiSelect").value = savedId;
+  workshopPoiField("workshopPoiDeleteButton").disabled = false;
+  refreshMapPlaceMarkers();
+  fillJourneyRegionSelects(); renderWorkshopRegionList();
+  setWorkshopPoiStatus("Saved " + name + ". The Atlas and Journey Mode now use this shared place record.", false);
+}
+function deleteWorkshopPoi() {
+  if (typeof journeyEngineState !== "undefined" && (journeyEngineState.active || journeyEngineState.routePlanning)) {
+    setWorkshopPoiStatus("World editing is locked while a Journey is underway or a route is being traced.", true); return;
+  }
+  const id = workshopPoiField("workshopPoiId").value;
+  if (!id) return;
+  const place = getMapPlaces(activeMapId || "world").find(function (item) { return item.id === id; });
+  if (!place || !window.confirm("Remove '" + place.name + "' from the active map?")) return;
+  if (id.startsWith("base-")) worldDataStore.placeOverrides[id] = { ...(worldDataStore.placeOverrides[id] || {}), deleted:true };
+  else worldDataStore.additions = worldDataStore.additions.filter(function (item) { return item.id !== id; });
+  saveWorldDataStore();
+  clearWorkshopPoiForm(); renderWorkshopPoiList(); refreshMapPlaceMarkers();
+  fillJourneyRegionSelects(); renderWorkshopRegionList();
+  setWorkshopPoiStatus("Removed " + place.name + " from the active map's visible place list.", false);
+}
+function refreshMapPlaceMarkers() {
+  if (!activeMapId || !activeImageSize) return;
+  markerLayer.clearLayers();
+  getMapPlaces(activeMapId).forEach(function (place) {
+    if (!Number.isFinite(place.x) || !Number.isFinite(place.y)) return;
+    const marker = L.marker([activeImageSize.height - Number(place.y), Number(place.x)], {icon:makePlaceIcon(place)}).addTo(markerLayer);
+    marker.bindTooltip(place.name);
+    marker.on("click", function (event) {
+      L.DomEvent.stopPropagation(event.originalEvent);
+      if (activeWorkspace === "workshop" && workshopActiveTab === "places") loadWorkshopPoi(place.id);
+      else showInfo(place);
+    });
+  });
+}
+function renderWorkshopRegionList() {
+  const container = document.getElementById("workshopRegionList");
+  if (!container) return;
+  container.replaceChildren();
+  const regions = getRegionPlaceNames();
+  if (!regions.length) { const empty = document.createElement("p"); empty.className = "journey-muted-note"; empty.textContent = "No region records are defined yet. Add a point of interest with category Region to begin."; container.appendChild(empty); return; }
+  regions.forEach(function (name) {
+    const associated = getAllWorldPlaces().filter(function (place) { return place.name !== name && place.region === name; }).length;
+    const row = document.createElement("div"); row.className = "workshop-region-item";
+    const left = document.createElement("span"); left.textContent = name;
+    const count = document.createElement("small"); count.textContent = associated + " associated places";
+    row.append(left, count); container.appendChild(row);
+  });
+}
+function initializeWorkshop() {
+  document.querySelectorAll("[data-workshop-tab]").forEach(function (button) { button.addEventListener("click", function () { setWorkshopTab(button.dataset.workshopTab); }); });
+  workshopPoiField("workshopPoiSelect").addEventListener("change", function () { if (this.value) loadWorkshopPoi(this.value); else clearWorkshopPoiForm(); });
+  workshopPoiField("workshopPoiNewButton").addEventListener("click", function () { clearWorkshopPoiForm(); setWorkshopPoiStatus("Enter the place details, then place it on the map and save.", false); });
+  workshopPoiField("workshopPoiPickMapButton").addEventListener("click", function () {
+    if (activeWorkspace !== "workshop" || workshopActiveTab !== "places") { setWorkspaceMode("workshop"); setWorkshopTab("places"); }
+    workshopPoiPlacementActive = !workshopPoiPlacementActive;
+    this.setAttribute("aria-pressed", String(workshopPoiPlacementActive));
+    workshopPoiField("workshopPoiPlacementStatus").textContent = workshopPoiPlacementActive ? "Placement active: click the map where this place belongs." : "Map placement cancelled.";
+  });
+  workshopPoiField("workshopPoiSaveButton").addEventListener("click", saveWorkshopPoi);
+  workshopPoiField("workshopPoiDeleteButton").addEventListener("click", deleteWorkshopPoi);
+  workshopPoiField("workshopPoiExportButton").addEventListener("click", exportWorldPlaces);
+  document.getElementById("workshopExportBackupButton").addEventListener("click", exportFullWorkshopBackup);
+  document.getElementById("workshopImportBackupButton").addEventListener("click", function () { document.getElementById("workshopImportBackupFile").click(); });
+  document.getElementById("workshopImportBackupFile").addEventListener("change", function () { if (this.files && this.files[0]) importFullWorkshopBackup(this.files[0]); this.value = ""; });
+  document.getElementById("workshopOpenEventLibraryButton").addEventListener("click", openJourneyEventLibrary);
+  populateWorkshopPoiTargetMaps(); populateWorkshopPoiRegions(); renderWorkshopPoiList(); renderWorkshopRegionList();
+}
+
 // ==================================================
 // 2. CREATE THE INTERACTIVE MAP
 // ==================================================
@@ -1625,6 +2061,10 @@ let lineLayer = L.featureGroup().addTo(map);
 let journeyOverlayLayer = L.featureGroup().addTo(map);
 let journeyHexRenderer = L.canvas({ padding: 0.5 });
 let journeyModeActive = false;
+let activeWorkspace = "atlas"; // atlas | workshop | journey
+let workshopActiveTab = "terrain";
+let workshopPoiPlacementActive = false;
+let selectedWorkshopPoiId = null;
 let activeMapId = null;
 let activeImageSize = null;
 let activeLandSampler = null;
@@ -2514,8 +2954,8 @@ function syncJourneyMapEditorUI() {
 
 function setJourneyMapEditMode(mode) {
   if (mode && !JOURNEY_EDITOR_MODES[mode]) return;
-  if (mode && (!journeyModeActive || activeMapId !== "world")) {
-    showInfo({ name: "Journey Mode required", category: "Map Editing", description: "Enter Journey Mode on the Western Lands map before editing Journey hex data." });
+  if (mode && (!(activeWorkspace === "workshop" && workshopActiveTab === "terrain") || activeMapId !== "world")) {
+    showInfo({ name: "Lorekeeper Workshop required", category: "Map Editing", description: "Open the Lorekeeper's Workshop, choose Map & Terrain, and then select an editing mode." });
     return;
   }
   if (mode && journeyEngineState && (journeyEngineState.active || journeyEngineState.routePlanning)) {
@@ -2535,7 +2975,7 @@ function setJourneyMapEditMode(mode) {
 function closeJourneyMapEditors(redraw) {
   journeyMapEditMode = null;
   syncJourneyMapEditorUI();
-  if (redraw !== false && journeyModeActive && activeImageSize && activeLandSampler) drawJourneyHexGrid();
+  if (redraw !== false && isJourneyGridVisible() && activeImageSize && activeLandSampler) drawJourneyHexGrid();
 }
 
 Object.entries(JOURNEY_EDITOR_MODES).forEach(function ([mode, config]) {
@@ -2774,7 +3214,22 @@ function showInfo(place) {
     place.name;
 
   document.getElementById("infoText").textContent =
-    place.description;
+    place.description || "No description has been added yet.";
+
+  const imageWrap = document.getElementById("infoImageWrap");
+  const infoImage = document.getElementById("infoImage");
+  if (imageWrap && infoImage) {
+    if (place.imageUrl && /^https?:\/\//i.test(place.imageUrl)) {
+      infoImage.onerror = function () { imageWrap.hidden = true; };
+      infoImage.onload = function () { imageWrap.hidden = false; };
+      infoImage.src = place.imageUrl;
+      infoImage.alt = place.name || "Map location";
+      imageWrap.hidden = false;
+    } else {
+      infoImage.removeAttribute("src");
+      imageWrap.hidden = true;
+    }
+  }
 
   const actions = document.getElementById("infoActions");
 
@@ -2814,31 +3269,89 @@ function showInfo(place) {
 // 4. JOURNEY MODE OVERLAY
 // ==================================================
 
-function setJourneyMode(enabled) {
-  if (enabled && activeMapId !== "world") return;
-  journeyModeActive = Boolean(enabled);
-  const button = document.getElementById("journeyModeButton");
-  const panel = document.getElementById("journeyPanel");
-  const legend = document.getElementById("mapLegend");
-  const coordinateReadout = document.getElementById("coordinateReadout");
-  button.setAttribute("aria-pressed", String(journeyModeActive));
-  button.textContent = journeyModeActive ? "Exit Journey Mode" : "Journey Mode";
-  panel.hidden = !journeyModeActive;
-  legend.hidden = journeyModeActive;
-  if (!journeyModeActive) {
-    closeJourneyMapEditors(false);
+function isJourneyGridVisible() {
+  return activeMapId === "world" && (activeWorkspace === "journey" || (activeWorkspace === "workshop" && workshopActiveTab === "terrain"));
+}
+function setWorkspaceMode(mode) {
+  if (!["atlas", "workshop", "journey"].includes(mode)) return;
+  if (mode === "journey" && activeMapId !== "world") {
+    showInfo({name:"Journey Mode requires the Western Lands map", category:"Journey Mode", description:"Return to the Western Lands overview before starting or continuing a Company journey."});
+    return;
+  }
+  // Never abandon an unresolved event card; resolve it or finish the active event first.
+  const eventPanel = document.getElementById("journeyEventPanel");
+  if (activeWorkspace === "journey" && mode !== "journey" && eventPanel && !eventPanel.hidden) {
+    showJourneyEngineStatus("Resolve or close the current Journey Event before leaving Journey Mode.", true);
+    return;
+  }
+  activeWorkspace = mode;
+  journeyModeActive = mode === "journey";
+  const atlasButton = document.getElementById("atlasModeButton");
+  const workshopButton = document.getElementById("workshopModeButton");
+  const journeyButton = document.getElementById("journeyModeButton");
+  atlasButton.setAttribute("aria-pressed", String(mode === "atlas"));
+  workshopButton.setAttribute("aria-pressed", String(mode === "workshop"));
+  journeyButton.setAttribute("aria-pressed", String(mode === "journey"));
+  document.getElementById("workshopPanel").hidden = mode !== "workshop";
+  document.getElementById("journeyPanel").hidden = mode !== "journey";
+  document.getElementById("mapLegend").hidden = mode !== "atlas";
+  document.getElementById("infoPanel").hidden = mode === "journey";
+  document.getElementById("coordinateReadout").textContent = mode === "journey"
+    ? "Journey Mode: hover over a hex to inspect it; click to follow the route or select a hex."
+    : mode === "workshop"
+      ? (workshopActiveTab === "terrain" ? "Workshop: select a terrain editor and click hexes to edit." : workshopActiveTab === "places" ? "Workshop: select a place or choose Place on Map to add one." : "Workshop: map coordinates are available by clicking the map.")
+      : "Click the map to find a location's coordinates.";
+
+  if (mode !== "workshop" || workshopActiveTab !== "terrain") closeJourneyMapEditors(false);
+  if (mode === "atlas") {
     journeyOverlayLayer.clearLayers();
     if (journeyRouteLayer) journeyRouteLayer.clearLayers();
     selectedJourneyHexLayer = null;
     journeyHexCount = 0;
     journeyPerilPreviewActive = false;
+    workshopPoiPlacementActive = false;
+    document.getElementById("workshopPoiPickMapButton").setAttribute("aria-pressed", "false");
     document.getElementById("journeyEventPanel").hidden = true;
-    journeyEndpointSelection = null;
-    coordinateReadout.textContent = "Click the map to find a location's coordinates.";
-    return;
+  } else if (isJourneyGridVisible() && activeImageSize && activeLandSampler) {
+    drawJourneyHexGrid();
+  } else {
+    journeyOverlayLayer.clearLayers();
+    selectedJourneyHexLayer = null;
+    if (journeyRouteLayer) journeyRouteLayer.clearLayers();
   }
-  coordinateReadout.textContent = "Journey Mode: choose locations or trace a route across the hexes.";
-  if (activeImageSize && activeLandSampler) drawJourneyHexGrid();
+  if (mode === "workshop") {
+    fillJourneyRegionSelects();
+    renderWorkshopPoiList();
+    renderWorkshopRegionList();
+  }
+}
+function setJourneyMode(enabled) { setWorkspaceMode(enabled ? "journey" : "atlas"); }
+
+function setWorkshopTab(tab) {
+  if (!["terrain", "places", "events", "regions"].includes(tab)) return;
+  workshopActiveTab = tab;
+  document.querySelectorAll("[data-workshop-tab]").forEach(function (button) {
+    button.setAttribute("aria-pressed", String(button.dataset.workshopTab === tab));
+  });
+  document.querySelectorAll(".workshop-tab-panel").forEach(function (panel) {
+    panel.hidden = panel.id !== "workshopTab" + tab.charAt(0).toUpperCase() + tab.slice(1);
+  });
+  workshopPoiPlacementActive = false;
+  const picker = document.getElementById("workshopPoiPickMapButton");
+  if (picker) picker.setAttribute("aria-pressed", "false");
+  if (tab !== "terrain") closeJourneyMapEditors(false);
+  if (tab === "terrain" && activeMapId === "world" && activeImageSize && activeLandSampler) {
+    drawJourneyHexGrid();
+  } else {
+    journeyOverlayLayer.clearLayers();
+    selectedJourneyHexLayer = null;
+  }
+  const readout = document.getElementById("coordinateReadout");
+  if (readout && activeWorkspace === "workshop") {
+    readout.textContent = tab === "terrain" ? "Workshop: select a terrain editor and click hexes to edit." : tab === "places" ? "Workshop: select a place or choose Place on Map to add one." : "Workshop: click the map to inspect image coordinates.";
+  }
+  if (tab === "places") renderWorkshopPoiList();
+  if (tab === "regions") renderWorkshopRegionList();
 }
 
 
@@ -3058,7 +3571,7 @@ function getJourneyHexGridBounds(width, height) {
 }
 
 function drawJourneyHexGrid() {
-  if (!journeyModeActive || activeMapId !== "world" || !activeImageSize || !activeLandSampler) {
+  if (!isJourneyGridVisible() || activeMapId !== "world" || !activeImageSize || !activeLandSampler) {
     return;
   }
 
@@ -3280,7 +3793,9 @@ function showMap(mapId) {
   }
 
   activeMapId = mapId;
+  workshopPoiPlacementActive = false;
   document.getElementById("journeyModeButton").disabled = mapId !== "world";
+  document.getElementById("workshopModeButton").disabled = false;
 
   document.getElementById("mapTitle").textContent =
     config.title;
@@ -3341,8 +3856,9 @@ function showMap(mapId) {
     });
 
     markerLayer.clearLayers();
+    if (activeWorkspace === "workshop") renderWorkshopPoiList();
 
-    config.places.forEach(function (place) {
+    getMapPlaces(mapId).forEach(function (place) {
 
       // Do not display a marker until its coordinates
       // have been entered.
@@ -3366,8 +3882,16 @@ function showMap(mapId) {
       marker.addTo(markerLayer);
       marker.bindTooltip(place.name);
       marker.on("click", function (event) {
+        L.DomEvent.stopPropagation(event.originalEvent);
+        if (activeWorkspace === "workshop" && workshopActiveTab === "places") {
+          if (workshopPoiPlacementActive) {
+            setWorkshopPoiCoordinates(place.x, place.y);
+          } else {
+            loadWorkshopPoi(place.id);
+          }
+          return;
+        }
         if (journeyModeActive && activeMapId === "world" && journeyEndpointSelection) {
-          L.DomEvent.stopPropagation(event.originalEvent);
           chooseJourneyEndpoint(place);
           return;
         }
@@ -3405,9 +3929,9 @@ function showMap(mapId) {
 
     // If Journey Mode was activated before the image finished loading,
     // draw the calibrated interactive grid now.
-    if (journeyModeActive && mapId === "world") {
+    if (isJourneyGridVisible() && mapId === "world") {
       drawJourneyHexGrid();
-    } else if (journeyEngineState && journeyEngineState.route.length) {
+    } else if (activeWorkspace === "journey" && mapId === "world" && journeyEngineState && journeyEngineState.route.length) {
       renderJourneyRoute();
     }
 
@@ -3439,10 +3963,12 @@ map.on("click", function (event) {
   }
 
   const x = Math.round(event.latlng.lng);
+  const y = Math.round(activeImageSize.height - event.latlng.lat);
 
-  const y = Math.round(
-    activeImageSize.height - event.latlng.lat
-  );
+  if (activeWorkspace === "workshop" && workshopActiveTab === "places" && workshopPoiPlacementActive) {
+    setWorkshopPoiCoordinates(x, y);
+    return;
+  }
 
   if (journeyModeActive && activeMapId === "world") {
     document.getElementById("coordinateReadout").textContent =
@@ -3466,12 +3992,9 @@ document.getElementById("backButton")
 
   });
 
-document.getElementById("journeyModeButton")
-  .addEventListener("click", function () {
-
-    setJourneyMode(!journeyModeActive);
-
-  });
+document.getElementById("atlasModeButton").addEventListener("click", function () { setWorkspaceMode("atlas"); });
+document.getElementById("workshopModeButton").addEventListener("click", function () { setWorkspaceMode("workshop"); });
+document.getElementById("journeyModeButton").addEventListener("click", function () { setWorkspaceMode(journeyModeActive ? "atlas" : "journey"); });
 
 // ==================================================
 // JOURNEY ENGINE — RULES FROM THE LORD OF THE RINGS ROLEPLAYING
@@ -3594,9 +4117,7 @@ function saveJourneyLoreEvents() {
 }
 
 function getJourneyRegionNames() {
-  const world = maps && maps.world;
-  const places = world && Array.isArray(world.places) ? world.places : [];
-  return Array.from(new Set(places.filter(function (place) { return String(place.category || "").toLowerCase().includes("region"); }).map(function (place) { return place.name; }))).sort();
+  return getRegionPlaceNames();
 }
 
 function fillJourneyRegionSelects() {
@@ -3670,6 +4191,7 @@ function loadJourneyLibraryEvent(id) {
   renderJourneyEventLibraryList();
 }
 function saveJourneyLibraryEvent() {
+  if (journeyEngineState.active || journeyEngineState.routePlanning) { setJourneyLibraryStatus("Event records are locked while a Journey is underway or a route is being traced. Finish the Journey before changing the shared event library.", true); return; }
   const title = journeyLibraryField("journeyLibraryEventTitle").value.trim();
   const region = journeyLibraryField("journeyLibraryEventRegion").value;
   const description = journeyLibraryField("journeyLibraryEventDescription").value.trim();
@@ -3697,6 +4219,7 @@ function saveJourneyLibraryEvent() {
   setJourneyLibraryStatus("Saved " + title + " for " + region + ". It is now available during matching Journey Events.", false);
 }
 function deleteJourneyLibraryEvent() {
+  if (journeyEngineState.active || journeyEngineState.routePlanning) { setJourneyLibraryStatus("Event records are locked while a Journey is underway or a route is being traced.", true); return; }
   const id = journeyLibraryField("journeyLibraryEventId").value;
   const item = journeyLoreEvents.find(function (entry) { return entry.id === id; });
   if (!item || !window.confirm("Delete the event '" + item.title + "'?")) return;
@@ -3708,6 +4231,14 @@ function exportJourneyEventLibrary() {
   const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "silver-pilgrims-event-library.json"; link.click(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
 }
 function openJourneyEventLibrary() {
+  const activeEventPanel = document.getElementById("journeyEventPanel");
+  if (activeWorkspace === "journey" && activeEventPanel && !activeEventPanel.hidden) {
+    showJourneyEngineStatus("Finish resolving the pending Journey Event before opening the Workshop.", true);
+    return;
+  }
+  if (activeWorkspace !== "workshop") setWorkspaceMode("workshop");
+  if (activeWorkspace !== "workshop") return;
+  setWorkshopTab("events");
   fillJourneyRegionSelects(); renderJourneyEventLibraryList();
   journeyLibraryField("journeyEventLibraryPanel").hidden = false;
   clearJourneyLibraryEventForm();
@@ -5342,7 +5873,6 @@ function initializeJourneyEngine() {
   document.getElementById("journeyWizardNext").addEventListener("click", journeyWizardNext);
   document.getElementById("journeyTravelMode").addEventListener("change", updateJourneyBoatUI);
   document.getElementById("journeyRegionContext").addEventListener("change", function () { journeyEngineState.regionName = this.value; saveJourneyEngineState(); });
-  document.getElementById("journeyEventLibraryButton").addEventListener("click", openJourneyEventLibrary);
   document.getElementById("journeyEventLibraryPanel").addEventListener("click", function (event) { if (event.target === this) closeJourneyEventLibrary(); });
   document.addEventListener("keydown", function (event) { if (event.key === "Escape") { closeJourneyEventLibrary(); if (!document.getElementById("journeyEventPanel").hidden) event.preventDefault(); } });
   document.getElementById("closeJourneyEventLibraryButton").addEventListener("click", closeJourneyEventLibrary);
@@ -5463,6 +5993,7 @@ function initializeJourneyEngine() {
 // 8. JOURNEY ENGINE INITIALIZATION
 // ==================================================
 
+initializeWorkshop();
 initializeJourneyEngine();
 
 // ==================================================
@@ -5472,6 +6003,5 @@ initializeJourneyEngine();
 showMap("world");
 
 </script>
-
 </body>
 </html>
