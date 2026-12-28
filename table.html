@@ -19,6 +19,13 @@
   button:hover{background:#3b493d}
   .info-panel{position:absolute;z-index:710;left:18px;bottom:16px;width:min(360px,calc(100% - 36px));max-height:30vh;overflow:auto;padding:13px 15px;background:rgba(20,26,21,.94);border:1px solid var(--line);box-shadow:0 4px 22px #0008}
   .info-panel[hidden]{display:none}.info-kicker{font:9px Georgia,serif;letter-spacing:2px;color:var(--gold);text-transform:uppercase}.info-title{font:normal 19px Georgia,serif;margin:5px 0 7px;color:#f0e4cb}.info-copy{font:12px/1.55 Georgia,serif;color:#d2c7ae;white-space:pre-line}
+  .info-hero[hidden],.info-gallery[hidden],.card img[hidden]{display:none}.info-hero{display:block;width:100%;max-height:190px;object-fit:cover;margin:8px 0;border:1px solid var(--line)}
+  .info-gallery{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.info-gallery button{padding:2px;background:#111713;border:1px solid var(--line);flex:0 0 62px}.info-gallery img{display:block;width:58px;height:44px;object-fit:cover}
+  .map-tools{position:absolute;z-index:730;right:18px;bottom:62px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:min(430px,calc(100% - 36px))}
+  .map-key,.route-planner,.company-panel{position:absolute;z-index:740;right:18px;bottom:110px;width:min(360px,calc(100% - 36px));max-height:58vh;overflow:auto;padding:14px 16px;background:rgba(20,26,21,.97);border:1px solid var(--line);box-shadow:0 5px 24px #0009}
+  .map-key[hidden],.route-planner[hidden],.company-panel[hidden]{display:none}.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px}.panel-heading h3{font:normal 18px Georgia,serif;color:#f0e4cb;margin:0}.key-section{margin:10px 0}.key-section h4{font:10px Georgia,serif;color:var(--gold);letter-spacing:1.6px;text-transform:uppercase;margin:0 0 6px}.key-row{display:flex;gap:9px;align-items:center;margin:6px 0;font:12px/1.4 Georgia,serif;color:#d8ceb9}.key-swatch{width:15px;height:15px;border:1px solid #c9b68e;flex:0 0 15px}.key-note{font:11px/1.5 Georgia,serif;color:var(--muted);margin:7px 0}.terrain-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:9px}.terrain-controls label{font:11px Georgia,serif;color:#d8ceb9}.route-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.route-actions button{flex:1}.route-progress{font:12px/1.5 Georgia,serif;color:#e4d5b8;margin:7px 0;white-space:pre-line}.route-proposal-status{font:11px/1.5 Georgia,serif;color:#d6c49c;padding:8px;background:rgba(157,132,82,.12);border-left:2px solid var(--gold);margin-top:8px}.route-hex-info{position:absolute;z-index:720;left:18px;top:90px;max-width:min(330px,calc(100% - 36px));padding:9px 12px;background:rgba(20,26,21,.92);border:1px solid var(--line);font:11px/1.5 Georgia,serif;color:#dfd2b9;pointer-events:none}.route-hex-info[hidden]{display:none}
+  .company-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}.company-card{display:flex;gap:8px;align-items:center;padding:7px;background:rgba(255,255,255,.04);border:1px solid rgba(199,167,106,.22);font:12px Georgia,serif;color:#e7dcc5}.company-card img{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}.company-initial{width:36px;height:36px;flex:0 0 36px;border-radius:50%;display:grid;place-items:center;background:#344638;border:1px solid var(--line);color:#e8dcc0}.info-panel{max-height:48vh}.toolbar{bottom:16px}
+
   .overlay{position:absolute;z-index:1000;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(4,8,6,.78);backdrop-filter:blur(4px)}
   .overlay[hidden]{display:none}
   .card{width:min(780px,94vw);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#29342c,#171d18);border:1px solid #b89b62;box-shadow:0 15px 60px #000b,inset 0 0 0 4px rgba(199,167,106,.09);padding:20px 22px}
@@ -55,7 +62,48 @@
   <section class="info-panel" id="tableInfoPanel" hidden>
     <div class="info-kicker" id="tableInfoKicker">Place</div>
     <h2 class="info-title" id="tableInfoTitle"></h2>
+    <img class="info-hero" id="tableInfoImage" alt="" hidden>
+    <div class="info-gallery" id="tableInfoGallery" hidden></div>
     <div class="info-copy" id="tableInfoDescription"></div>
+  </section>
+  <div class="map-tools">
+    <button id="tableMapKeyButton" type="button" aria-expanded="false">Map Key &amp; Terrain</button>
+    <button id="tableCompanyButton" type="button" aria-expanded="false">The Company</button>
+    <button id="tableProposeRouteButton" type="button">Propose a Journey</button>
+  </div>
+  <div class="route-hex-info" id="tableHexInfo" hidden></div>
+  <section class="company-panel" id="tableCompanyPanel" hidden>
+    <div class="panel-heading"><h3>The Silver Pilgrims</h3><button id="tableCloseCompanyButton" type="button">Close</button></div>
+    <div class="company-grid" id="tableCompanyGrid"></div>
+    <p class="key-note">The travelling Company. Character statistics and private notes remain with the Loremaster.</p>
+  </section>
+  <section class="map-key" id="tableMapKeyPanel" hidden>
+    <div class="panel-heading"><h3>Map Key &amp; Journey Guide</h3><button id="tableCloseMapKeyButton" type="button">Close</button></div>
+    <div class="key-section"><h4>Land Classification</h4>
+      <div class="key-row"><span class="key-swatch" style="background:#809b77"></span><span><strong>Border Lands</strong> — established lands where the Shadow's influence is weaker; Journey Event d20 rolls have advantage.</span></div>
+      <div class="key-row"><span class="key-swatch" style="background:#b4a17a"></span><span><strong>Wild Lands</strong> — less settled country; Journey Event d20 rolls are normal.</span></div>
+      <div class="key-row"><span class="key-swatch" style="background:#756d68"></span><span><strong>Dark Lands</strong> — lands where the Shadow is strong. Journey Event rolls are made with disadvantage.</span></div>
+      <div class="key-row"><span class="key-swatch" style="background:#373b3b"></span><span><strong>Impassable Lands</strong> — mapped routes cannot cross these hexes.</span></div>
+    </div>
+    <div class="key-section"><h4>Journey Event Terrain</h4>
+      <div class="key-row"><span class="key-swatch" style="background:#c5a66e"></span><span><strong>Road</strong> — ability check DC 10.</span></div>
+      <div class="key-row"><span class="key-swatch" style="background:#a99a78"></span><span><strong>Open Terrain</strong> — ability check DC 15.</span></div>
+      <div class="key-row"><span class="key-swatch" style="background:#756e61"></span><span><strong>Hard Terrain</strong> — ability check DC 20.</span></div>
+    </div>
+    <div class="key-section"><h4>Travel Considerations</h4>
+      <div class="key-row"><span class="key-swatch" style="background:#8d6642"></span><span><strong>Difficult Ground</strong> — counts as twice the travel effort and cannot be crossed on horseback.</span></div>
+      <p class="key-note">Perilous Areas and hidden encounters are not shown here. The Loremaster reveals dangers when the Company discovers them.</p>
+    </div>
+    <div class="terrain-controls"><label><input type="checkbox" id="tableShowLandOverlay"> Show land classifications</label><label><input type="checkbox" id="tableShowEventTerrain"> Show event terrain</label><label><input type="checkbox" id="tableShowDifficultGround"> Show difficult ground</label></div>
+    <p class="key-note">Click a hex to inspect its public travel information. Use the overlays to compare possible routes.</p>
+  </section>
+  <section class="route-planner" id="tableRoutePlanner" hidden>
+    <div class="panel-heading"><h3>Propose the Company's Route</h3><button id="tableCloseRoutePlannerButton" type="button">Close</button></div>
+    <p class="key-note">Begin at the Silver Pilgrims' marker. Select adjacent hexes in travel order, then click a named Point of Interest on your final hex to set the destination. You may trace up to 20 hexes after the starting hex. This is a proposal; the Loremaster must approve it.</p>
+    <div class="route-progress" id="tableRouteProgress">No route proposed.</div>
+    <div class="route-actions"><button id="tableUndoRouteHexButton" type="button" disabled>Undo last hex</button><button id="tableClearRouteButton" type="button" disabled>Clear route</button></div>
+    <div class="route-actions"><button id="tableSubmitRouteProposalButton" type="button" disabled>Submit to Loremaster</button></div>
+    <div class="route-proposal-status" id="tableRouteProposalStatus">Waiting to begin route planning.</div>
   </section>
   <div class="toolbar"><button id="tableFullscreenButton" type="button">Full Screen</button></div>
   <section class="overlay" id="tableSceneOverlay" hidden>
@@ -96,11 +144,20 @@
   const lineLayer = L.layerGroup().addTo(map);
   const routeLayer = L.layerGroup().addTo(map);
   const companyLayer = L.layerGroup().addTo(map);
+  const hexLayer = L.layerGroup().addTo(map);
+  const proposalLayer = L.layerGroup().addTo(map);
   let imageOverlay = null;
   let currentMapKey = "";
   let currentMapHeight = 0;
   let lastRenderedPayload = "";
   let channel = null;
+  let currentPayload = null;
+  let hexRecords = new Map();
+  let routeDrawing = false;
+  let proposedHexRoute = [];
+  let proposedDestination = null;
+  let submittedProposalId = null;
+  let showLandOverlay = false, showEventTerrain = false, showDifficultOverlay = false;
   map.setView([0,0],0);
 
   function escapeHtml(value){return String(value==null?"":value).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -114,6 +171,13 @@
     document.getElementById("tableInfoKicker").textContent=place.category||"Place";
     document.getElementById("tableInfoTitle").textContent=place.name||"Unnamed place";
     document.getElementById("tableInfoDescription").textContent=place.description||"No description is available.";
+    const main=document.getElementById("tableInfoImage"),gallery=document.getElementById("tableInfoGallery");
+    const images=[place.imageUrl].concat(Array.isArray(place.imageGallery)?place.imageGallery:[]).map(safeImageUrl).filter(Boolean);
+    gallery.replaceChildren();
+    if(images.length){main.src=images[0];main.alt=place.name||"Location illustration";main.hidden=false;
+      main.onerror=function(){main.hidden=true;};
+      if(images.length>1){images.forEach(function(url,index){const button=document.createElement("button");button.type="button";button.title="View image "+(index+1);const thumb=document.createElement("img");thumb.src=url;thumb.alt=(place.name||"Location")+" image "+(index+1);button.appendChild(thumb);button.addEventListener("click",function(){main.src=url;main.alt=thumb.alt;main.hidden=false;});gallery.appendChild(button);});gallery.hidden=false;}else gallery.hidden=true;
+    }else{main.removeAttribute("src");main.hidden=true;gallery.hidden=true;}
     document.getElementById("tableInfoPanel").hidden=false;
   }
   function makePlaceIcon(place){
@@ -155,9 +219,116 @@
       if(!Number.isFinite(Number(place.x))||!Number.isFinite(Number(place.y))) return;
       const marker=L.marker([currentMapHeight-Number(place.y),Number(place.x)],{icon:makePlaceIcon(place),keyboard:true,title:place.name});
       marker.bindTooltip(place.name,{className:"table-tooltip"});
-      marker.on("click",function(){showInfo(place);});
+      marker.on("click",function(){
+        showInfo(place);
+        if(routeDrawing){
+          if(String(place.category||"").toLowerCase().includes("region")){setRouteMessage("Region markers describe broad areas and cannot be journey destinations. Choose a specific settlement, landmark, ruin, or crossing.",true);return;}
+          const key=place.hexKey||nearestHexKey(Number(place.x),Number(place.y));
+          if(!key||!proposedHexRoute.includes(key)||proposedHexRoute[proposedHexRoute.length-1]!==key){setRouteMessage(place.name+" is not on the final hex of your traced route. Continue tracing to its hex, then select it.",true);return;}
+          proposedHexRoute=proposedHexRoute.slice(0,proposedHexRoute.indexOf(key)+1);
+          proposedDestination={id:place.id,name:place.name,hexKey:key};drawProposalRoute();updateRoutePlanner();
+          setRouteMessage("Destination set to "+place.name+". Review the path and submit it to the Loremaster.",false);
+        }
+      });
       marker.addTo(markerLayer);
     });
+  }
+  function hexCorners(center,geometry){
+    const corners=[],radius=Number(geometry.radius)||12.2,rotation=Number(geometry.rotationDegrees)||0;
+    for(let i=0;i<6;i++){const a=(-90+rotation+i*60)*Math.PI/180;corners.push([currentMapHeight-(center.y+radius*Math.sin(a)),center.x+radius*Math.cos(a)]);}
+    return corners;
+  }
+  function nearestHexKey(x,y){
+    let best=null,distance=Infinity;
+    hexRecords.forEach(function(record,key){const d=Math.hypot(record.x-x,record.y-y);if(d<distance){distance=d;best=key;}});
+    return distance<=30?best:null;
+  }
+  function terrainFill(record){
+    if(showDifficultOverlay&&record.difficult)return "#9a623b";
+    if(showEventTerrain){return record.eventTerrainId==="road"?"#c5a66e":record.eventTerrainId==="hard"?"#756e61":"#a99a78";}
+    if(showLandOverlay){return record.landId==="border"?"#809b77":record.landId==="dark"?"#756d68":record.landId==="impassable"?"#373b3b":"#b4a17a";}
+    return "#e8dcc0";
+  }
+  function renderHexGrid(grid){
+    hexLayer.clearLayers();hexRecords.clear();
+    if(!grid||!Array.isArray(grid.hexes)||!grid.geometry)return;
+    const geometry=grid.geometry;
+    grid.hexes.forEach(function(record){
+      if(!Number.isFinite(Number(record.q))||!Number.isFinite(Number(record.r))||!Number.isFinite(Number(record.x))||!Number.isFinite(Number(record.y)))return;
+      const key=record.q+","+record.r;hexRecords.set(key,record);
+      const polygon=L.polygon(hexCorners({x:Number(record.x),y:Number(record.y)},geometry),{color:"transparent",weight:0,opacity:0,fill:true,fillColor:terrainFill(record),fillOpacity:showLandOverlay||showEventTerrain||showDifficultOverlay?0.22:0.001,interactive:true,bubblingMouseEvents:false});
+      polygon._silverHexRecord=record;
+      polygon.on("mouseover",function(){
+        if(routeDrawing)polygon.setStyle({color:"#f4dfad",weight:1.5,opacity:.9,fillOpacity:.18});
+        const message="Land: "+record.landLabel+" · Event terrain: "+record.eventTerrainLabel+" (DC "+record.eventDc+") · Difficult ground: "+(record.difficult?"Yes":"No");
+        const readout=document.getElementById("tableHexInfo");readout.textContent=message;readout.hidden=false;
+      });
+      polygon.on("mouseout",function(){polygon.setStyle({color:"transparent",weight:0,opacity:0,fillOpacity:showLandOverlay||showEventTerrain||showDifficultOverlay?0.22:0.001});document.getElementById("tableHexInfo").hidden=true;});
+      polygon.on("click",function(){
+        if(routeDrawing){addRouteHex(key);return;}
+        const readout=document.getElementById("tableHexInfo");readout.textContent="Hex "+key+" · Land: "+record.landLabel+" · Event terrain: "+record.eventTerrainLabel+" (DC "+record.eventDc+") · Difficult ground: "+(record.difficult?"Yes":"No");readout.hidden=false;
+      });
+      polygon.addTo(hexLayer);
+    });
+    hexLayer.bringToFront();
+  }
+  function setRouteMessage(message,warning){const el=document.getElementById("tableRouteProposalStatus");el.textContent=message;el.style.borderLeftColor=warning?"#b65d43":"var(--gold)";}
+  function routeAdjacent(a,b){const p=a.split(",").map(Number),q=b.split(",").map(Number),dq=q[0]-p[0],dr=q[1]-p[1];return [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]].some(function(v){return v[0]===dq&&v[1]===dr;});}
+  function addRouteHex(key){
+    if(!proposedHexRoute.length)return;
+    const existing=proposedHexRoute.indexOf(key);
+    if(existing>=0){proposedHexRoute=proposedHexRoute.slice(0,existing+1);proposedDestination=null;drawProposalRoute();updateRoutePlanner();return;}
+    const last=proposedHexRoute[proposedHexRoute.length-1];
+    if(!routeAdjacent(last,key)){setRouteMessage("Choose a hex adjacent to the last selected hex. Routes must follow connected terrain.",true);return;}
+    const record=hexRecords.get(key);if(!record){setRouteMessage("That hex is not part of the mapped land grid.",true);return;}
+    if(record.landId==="impassable"){setRouteMessage("That hex is marked Impassable. Choose another passage.",true);return;}
+    if(proposedHexRoute.length>=21){setRouteMessage("A Journey leg is limited to 20 hexes after the starting hex. Submit this leg or plan a later leg.",true);return;}
+    proposedHexRoute.push(key);proposedDestination=null;drawProposalRoute();updateRoutePlanner();
+  }
+  function drawProposalRoute(){
+    proposalLayer.clearLayers();
+    const points=proposedHexRoute.map(function(key){const rec=hexRecords.get(key);return rec?[currentMapHeight-Number(rec.y),Number(rec.x)]:null;}).filter(Boolean);
+    if(points.length>1)L.polyline(points,{color:"#7db5d1",weight:5,opacity:.96,dashArray:"9 6",lineCap:"round"}).addTo(proposalLayer);
+    points.forEach(function(point,index){L.circleMarker(point,{radius:index===0?7:4,color:"#e9dfc8",weight:1.5,fillColor:index===0?"#739a78":"#83b4cd",fillOpacity:1}).addTo(proposalLayer);});
+    proposalLayer.bringToFront();companyLayer.bringToFront();markerLayer.bringToFront();
+  }
+  function updateRoutePlanner(){
+    document.getElementById("tableUndoRouteHexButton").disabled=!routeDrawing||proposedHexRoute.length<=1;
+    document.getElementById("tableClearRouteButton").disabled=!routeDrawing||proposedHexRoute.length<=1;
+    document.getElementById("tableSubmitRouteProposalButton").disabled=!(routeDrawing&&proposedDestination&&proposedHexRoute.length>=2);
+    const recordCounts={road:0,hard:0,open:0,difficult:0};
+    proposedHexRoute.slice(1).forEach(function(key){const record=hexRecords.get(key);if(!record)return;if(record.eventTerrainId==="road")recordCounts.road++;else if(record.eventTerrainId==="hard")recordCounts.hard++;else recordCounts.open++;if(record.difficult)recordCounts.difficult++;});
+    const dest=proposedDestination?"Destination: "+proposedDestination.name:"Destination not yet selected";
+    const routeStops=(currentPayload&&currentPayload.places||[]).filter(function(place){return place.hexKey&&proposedHexRoute.includes(place.hexKey)&&!String(place.category||"").toLowerCase().includes("region");}).map(function(place){return place.name;});
+    const itinerary=routeStops.length?"Places along this path: "+routeStops.join(" → "):"No named public places fall along the traced hexes yet.";
+    document.getElementById("tableRouteProgress").textContent=proposedHexRoute.length?((proposedHexRoute.length-1)+" / 20 hexes after the Company's starting position\n"+dest+"\nRoad: "+recordCounts.road+" · Open: "+recordCounts.open+" · Hard: "+recordCounts.hard+" · Difficult ground: "+recordCounts.difficult+"\n"+itinerary):"No route proposed.";
+  }
+  function beginRouteProposal(){
+    if(submittedProposalId){setRouteMessage("A proposal has already been submitted. Wait for the Loremaster's response.",true);return;}
+    if(routeDrawing){document.getElementById("tableRoutePlanner").hidden=false;return;}
+    const position=currentPayload&&currentPayload.companyPosition;
+    if(!position||!position.hexKey||!hexRecords.has(position.hexKey)){setRouteMessage("The Silver Pilgrims' current position is not available as a mapped hex. Ask the Loremaster to establish their starting position first.",true);return;}
+    routeDrawing=true;proposedHexRoute=[position.hexKey];proposedDestination=null;
+    document.getElementById("tableRoutePlanner").hidden=false;document.getElementById("tableRouteProposalStatus").textContent="Route drawing is active. Select adjacent hexes beginning at the Silver Pilgrims' marker.";
+    updateRoutePlanner();drawProposalRoute();
+  }
+  function clearRouteProposal(){proposedHexRoute=[];proposedDestination=null;drawProposalRoute();updateRoutePlanner();}
+  function submitRouteProposal(){
+    if(!proposedDestination||proposedHexRoute.length<2)return;
+    const proposal={id:"route-proposal-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),status:"pending",createdAt:Date.now(),route:proposedHexRoute.slice(),destinationId:proposedDestination.id,destinationName:proposedDestination.name,destinationHex:proposedDestination.hexKey,summary:{road:0,open:0,hard:0,difficult:0}};
+    proposal.route.slice(1).forEach(function(key){const r=hexRecords.get(key);if(!r)return;if(r.eventTerrainId==="road")proposal.summary.road++;else if(r.eventTerrainId==="hard")proposal.summary.hard++;else proposal.summary.open++;if(r.difficult)proposal.summary.difficult++;});
+    try{localStorage.setItem("silverPilgrimsRouteProposalV1",JSON.stringify(proposal));}catch(e){}
+    if(channel)channel.postMessage({type:"route-proposal",proposal:proposal});
+    submittedProposalId=proposal.id;routeDrawing=false;updateRoutePlanner();setRouteMessage("Route submitted to the Loremaster. The Company has not moved; wait for approval or a request to revise it.",false);
+  }
+  function receiveProposalResponse(response){
+    if(!response||!submittedProposalId||response.id!==submittedProposalId)return;
+    submittedProposalId=null;
+    if(response.status==="rejected"){setRouteMessage(response.message||"The Loremaster did not approve this route. You may propose another.",true);clearRouteProposal();}
+    else if(response.status==="loaded"){proposalLayer.clearLayers();setRouteMessage(response.message||"The route has been sent to the Loremaster for review. It is not yet active.",false);}
+  }
+  function setTerrainOverlay(){
+    hexLayer.eachLayer(function(layer){const record=layer._silverHexRecord;if(!record)return;layer.setStyle({fillColor:terrainFill(record),fillOpacity:showLandOverlay||showEventTerrain||showDifficultOverlay?0.22:0.001});});
   }
   function renderLines(lines){
     lineLayer.clearLayers();
@@ -183,7 +354,9 @@
         ? "The Silver Pilgrims travel "+mode+" toward "+(journey.destination||"their destination")+"\nHex "+Math.min(journey.currentIndex,journey.totalHexes)+" of "+journey.totalHexes+" · "+journey.days+" estimated travel day(s)"
         : journey.endedEarly
           ? "The Silver Pilgrims have ended their journey early\n"+journey.days+" actual travel day(s)"
-          : journey.ended ? "The Silver Pilgrims have reached "+(journey.destination||"their destination") : "The Silver Pilgrims prepare for the road";
+          : journey.ended ? "The Silver Pilgrims have reached "+(journey.destination||"their destination")
+          : journey.route && journey.route.length>1 ? (journey.routeConfirmed ? "The route to "+(journey.destination||"the chosen destination")+" has been approved. The Company is ready to depart." : "A proposed route to "+(journey.destination||"a chosen destination")+" is under Loremaster review.")
+          : "The Silver Pilgrims prepare for the road";
       const route=(journey.route||[]).filter(function(p){return Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y));});
       if(route.length>1){
         const points=route.map(function(p){return [currentMapHeight-Number(p.y),Number(p.x)];});
@@ -210,6 +383,17 @@
     if(url){image.src=url;image.alt=scene.title;image.hidden=false;}else{image.removeAttribute("src");image.hidden=true;}
     overlay.hidden=false;
   }
+  function renderCompany(company){
+    const grid=document.getElementById("tableCompanyGrid");grid.replaceChildren();
+    (company||[]).forEach(function(member){
+      const card=document.createElement("div");card.className="company-card";
+      const imageUrl=safeImageUrl(member.imageUrl);
+      if(imageUrl){const image=document.createElement("img");image.src=imageUrl;image.alt="Portrait of "+member.name;card.appendChild(image);}
+      else{const initial=document.createElement("div");initial.className="company-initial";initial.textContent=String(member.name||"?").trim().charAt(0).toUpperCase();card.appendChild(initial);}
+      const name=document.createElement("span");name.textContent=member.name||"Company member";card.appendChild(name);grid.appendChild(card);
+    });
+    if(!(company||[]).length){const empty=document.createElement("p");empty.className="key-note";empty.textContent="The Loremaster has not added the Company roster yet.";grid.appendChild(empty);}
+  }
   function renderFatigue(journey){
     const overlay=document.getElementById("tableFatigueOverlay"),grid=document.getElementById("tableFatigueGrid");
     if(!journey||!journey.ended||!journey.fatigue||!journey.fatigue.length){overlay.hidden=true;return;}
@@ -225,27 +409,49 @@
     overlay.hidden=false;
   }
   async function renderPayload(payload){
-    if(!payload||payload.format!=="silver-pilgrims-table-display-v1"||!payload.map)return;
+    if(!payload||(payload.format!=="silver-pilgrims-table-display-v1"&&payload.format!=="silver-pilgrims-table-display-v2")||!payload.map)return;
     const signature=JSON.stringify(payload);
     if(signature===lastRenderedPayload)return;
     lastRenderedPayload=signature;
     const mapMeta=payload.map;
+    currentPayload=payload;
     await ensureMap(mapMeta);
+    renderHexGrid(payload.grid);
     document.getElementById("tableMapTitle").textContent=mapMeta.title||"Middle-earth";
     document.getElementById("tableMapSubtitle").textContent=mapMeta.subtitle||"";
-    renderPlaces(payload.places);renderLines(payload.lines);
+    renderPlaces(payload.places);renderLines(payload.lines);renderCompany(payload.company);
+    const proposalButton=document.getElementById("tableProposeRouteButton");
+    if(proposalButton)proposalButton.disabled=!(payload.companyPosition&&payload.companyPosition.hexKey&&payload.grid&&Array.isArray(payload.grid.hexes)&&payload.grid.hexes.length);
     renderJourney(payload.journey,payload.companyPosition);
     renderScene(payload.journey);
     renderFatigue(payload.journey);
     document.getElementById("tableWaitScreen").hidden=true;
     document.getElementById("tableConnectionStatus").textContent="Connected to the Lorekeeper's Console.";
   }
-  function receiveMessage(data){if(data&&data.type==="state"&&data.payload)renderPayload(data.payload);}
+  function receiveMessage(data){
+    if(data&&data.type==="state"&&data.payload)renderPayload(data.payload);
+    else if(data&&data.type==="route-proposal-response")receiveProposalResponse(data.response);
+  }
   if(typeof BroadcastChannel!=="undefined"){
     try{channel=new BroadcastChannel(CHANNEL_NAME);channel.addEventListener("message",function(event){receiveMessage(event.data);});channel.postMessage({type:"request-state"});}catch(e){channel=null;}
   }
-  window.addEventListener("storage",function(event){if(event.key===STORAGE_KEY&&event.newValue){try{renderPayload(JSON.parse(event.newValue));}catch(e){}}});
+  window.addEventListener("storage",function(event){
+    if(event.key===STORAGE_KEY&&event.newValue){try{renderPayload(JSON.parse(event.newValue));}catch(e){}}
+    if(event.key==="silverPilgrimsRouteProposalResponseV1"&&event.newValue){try{receiveProposalResponse(JSON.parse(event.newValue));}catch(e){}}
+  });
   try{const saved=localStorage.getItem(STORAGE_KEY);if(saved)renderPayload(JSON.parse(saved));}catch(e){}
+  document.getElementById("tableMapKeyButton").addEventListener("click",function(){const panel=document.getElementById("tableMapKeyPanel");panel.hidden=!panel.hidden;this.setAttribute("aria-expanded",String(!panel.hidden));});
+  document.getElementById("tableCloseMapKeyButton").addEventListener("click",function(){document.getElementById("tableMapKeyPanel").hidden=true;document.getElementById("tableMapKeyButton").setAttribute("aria-expanded","false");});
+  document.getElementById("tableCompanyButton").addEventListener("click",function(){const panel=document.getElementById("tableCompanyPanel");panel.hidden=!panel.hidden;this.setAttribute("aria-expanded",String(!panel.hidden));});
+  document.getElementById("tableCloseCompanyButton").addEventListener("click",function(){document.getElementById("tableCompanyPanel").hidden=true;document.getElementById("tableCompanyButton").setAttribute("aria-expanded","false");});
+  document.getElementById("tableShowLandOverlay").addEventListener("change",function(){showLandOverlay=this.checked;if(this.checked){showEventTerrain=false;showDifficultOverlay=false;document.getElementById("tableShowEventTerrain").checked=false;document.getElementById("tableShowDifficultGround").checked=false;}setTerrainOverlay();});
+  document.getElementById("tableShowEventTerrain").addEventListener("change",function(){showEventTerrain=this.checked;if(this.checked){showLandOverlay=false;showDifficultOverlay=false;document.getElementById("tableShowLandOverlay").checked=false;document.getElementById("tableShowDifficultGround").checked=false;}setTerrainOverlay();});
+  document.getElementById("tableShowDifficultGround").addEventListener("change",function(){showDifficultOverlay=this.checked;if(this.checked){showLandOverlay=false;showEventTerrain=false;document.getElementById("tableShowLandOverlay").checked=false;document.getElementById("tableShowEventTerrain").checked=false;}setTerrainOverlay();});
+  document.getElementById("tableProposeRouteButton").addEventListener("click",function(){document.getElementById("tableRoutePlanner").hidden=false;beginRouteProposal();});
+  document.getElementById("tableCloseRoutePlannerButton").addEventListener("click",function(){if(routeDrawing){routeDrawing=false;clearRouteProposal();}document.getElementById("tableRoutePlanner").hidden=true;});
+  document.getElementById("tableUndoRouteHexButton").addEventListener("click",function(){if(routeDrawing&&proposedHexRoute.length>1){proposedHexRoute.pop();proposedDestination=null;drawProposalRoute();updateRoutePlanner();}});
+  document.getElementById("tableClearRouteButton").addEventListener("click",function(){if(routeDrawing){clearRouteProposal();setRouteMessage("Route cleared. Begin tracing again from the Company marker.",false);const pos=currentPayload&&currentPayload.companyPosition;if(pos&&pos.hexKey)proposedHexRoute=[pos.hexKey];updateRoutePlanner();drawProposalRoute();}});
+  document.getElementById("tableSubmitRouteProposalButton").addEventListener("click",submitRouteProposal);
   document.getElementById("tableFullscreenButton").addEventListener("click",function(){
     const target=document.getElementById("shell");
     if(!document.fullscreenElement&&target.requestFullscreen)target.requestFullscreen();else if(document.exitFullscreen)document.exitFullscreen();
