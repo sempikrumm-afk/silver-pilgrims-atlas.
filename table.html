@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Silver Pilgrims — Table Display</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{color-scheme:dark;--parchment:#e8dcc0;--muted:#b8ad95;--gold:#c7a76a;--green:#243129;--ink:#111713;--line:rgba(199,167,106,.46)}
+  *{box-sizing:border-box}
+  html,body{width:100%;height:100%;margin:0;background:#111713;color:var(--parchment);font-family:Georgia,serif;overflow:hidden}
+  #shell{position:relative;width:100%;height:100%;background:#151a16}
+  #map{position:absolute;inset:0;background:#151a16}
+  .topbar{position:absolute;z-index:700;left:18px;right:18px;top:14px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;background:linear-gradient(100deg,rgba(20,27,22,.94),rgba(31,40,32,.88));border:1px solid var(--line);box-shadow:0 4px 24px #0008;pointer-events:none}
+  .brand{min-width:0}.eyebrow{font:10px Georgia,serif;letter-spacing:2.5px;color:var(--gold);text-transform:uppercase}.title{font:normal clamp(18px,2.2vw,28px) Georgia,serif;color:#f1e7d2;margin-top:3px}.subtitle{font:11px Georgia,serif;color:var(--muted);margin-top:3px}
+  .journey-status{font:12px Georgia,serif;line-height:1.5;text-align:right;color:#e8dcc0;max-width:46%;white-space:pre-line}
+  .toolbar{position:absolute;right:18px;bottom:16px;z-index:720;display:flex;gap:8px}
+  button{font:12px Georgia,serif;color:var(--parchment);background:#273229;border:1px solid var(--line);padding:8px 11px;border-radius:3px;cursor:pointer}
+  button:hover{background:#3b493d}
+  .info-panel{position:absolute;z-index:710;left:18px;bottom:16px;width:min(360px,calc(100% - 36px));max-height:30vh;overflow:auto;padding:13px 15px;background:rgba(20,26,21,.94);border:1px solid var(--line);box-shadow:0 4px 22px #0008}
+  .info-panel[hidden]{display:none}.info-kicker{font:9px Georgia,serif;letter-spacing:2px;color:var(--gold);text-transform:uppercase}.info-title{font:normal 19px Georgia,serif;margin:5px 0 7px;color:#f0e4cb}.info-copy{font:12px/1.55 Georgia,serif;color:#d2c7ae;white-space:pre-line}
+  .overlay{position:absolute;z-index:1000;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(4,8,6,.78);backdrop-filter:blur(4px)}
+  .overlay[hidden]{display:none}
+  .card{width:min(780px,94vw);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#29342c,#171d18);border:1px solid #b89b62;box-shadow:0 15px 60px #000b,inset 0 0 0 4px rgba(199,167,106,.09);padding:20px 22px}
+  .card-kicker{font:10px Georgia,serif;letter-spacing:2.4px;text-transform:uppercase;color:var(--gold)}
+  .card h2{font:normal clamp(24px,3vw,36px) Georgia,serif;color:#f2e7d1;margin:7px 0 12px}
+  .card p{font:15px/1.7 Georgia,serif;color:#e0d5bd;white-space:pre-line}
+  .card img{display:block;width:100%;max-height:340px;object-fit:cover;margin:12px 0 16px;border:1px solid rgba(199,167,106,.5)}
+  .card-footer{margin-top:18px;padding-top:10px;border-top:1px solid var(--line);font:11px Georgia,serif;color:#b9ad93}
+  .fatigue-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px}
+  .fatigue-person{display:flex;gap:12px;align-items:flex-start;padding:12px;background:#101712;border:1px solid rgba(199,167,106,.32)}
+  .fatigue-person img{width:60px;height:60px;flex:0 0 60px;border-radius:50%;object-fit:cover;margin:0}
+  .fatigue-person strong{display:block;color:#f0e3c8;font:normal 17px Georgia,serif;margin-bottom:5px}
+  .fatigue-person p{font:12px/1.5 Georgia,serif;margin:3px 0;color:#cfc4ae}
+  .wait{position:absolute;z-index:900;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:radial-gradient(ellipse at center,#273329,#111713 70%)}
+  .wait[hidden]{display:none}.wait-inner{max-width:600px}.wait-mark{font-size:54px;color:#c7a76a;text-shadow:0 0 28px #c7a76a55}.wait h1{font:normal clamp(26px,4vw,42px) Georgia,serif;margin:10px 0;color:#efe4ce}.wait p{font:14px/1.7 Georgia,serif;color:#bdb39f}
+  .leaflet-container{background:#151a16;font-family:Georgia,serif}.leaflet-control-attribution{display:none!important}.leaflet-control-zoom a{background:#202922!important;color:#e8dcc0!important;border-color:#82704d!important}
+  .atlas-poi-marker{background:rgba(20,26,21,.9);border:1px solid #c7a76a;color:#eeddb8;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;font:14px Georgia,serif;box-shadow:0 2px 8px #0009}
+  .company-seal{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#52664f,#1e2b21 65%,#111713);border:2px solid #d1b678;box-shadow:0 0 0 3px rgba(208,182,120,.18),0 0 22px rgba(215,188,126,.45);color:#f2e3bc;font:26px Georgia,serif;text-shadow:0 1px 5px #000}
+  .table-tooltip{background:#18211a!important;border:1px solid #a88c56!important;color:#efe2c6!important;font:11px Georgia,serif!important;box-shadow:0 2px 8px #0008!important}
+  @media(max-width:700px){.topbar{left:8px;right:8px;top:8px;padding:9px 11px}.journey-status{font-size:10px;max-width:43%}.info-panel{left:8px;bottom:8px}.toolbar{right:8px;bottom:8px}.card{padding:15px}}
+</style>
+</head>
+<body>
+<div id="shell">
+  <div id="map" aria-label="Player-facing Middle-earth map"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="eyebrow">Adventures of the Silver Pilgrims</div>
+      <div class="title" id="tableMapTitle">The Western Lands of Middle-earth</div>
+      <div class="subtitle" id="tableMapSubtitle">A Map of the Known Realms</div>
+    </div>
+    <div class="journey-status" id="tableJourneyStatus">World Atlas · Awaiting the Loremaster's display state</div>
+  </header>
+  <section class="info-panel" id="tableInfoPanel" hidden>
+    <div class="info-kicker" id="tableInfoKicker">Place</div>
+    <h2 class="info-title" id="tableInfoTitle"></h2>
+    <div class="info-copy" id="tableInfoDescription"></div>
+  </section>
+  <div class="toolbar"><button id="tableFullscreenButton" type="button">Full Screen</button></div>
+  <section class="overlay" id="tableSceneOverlay" hidden>
+    <article class="card">
+      <div class="card-kicker" id="tableSceneKicker">A scene along the road</div>
+      <h2 id="tableSceneTitle"></h2>
+      <img id="tableSceneImage" alt="" hidden>
+      <p id="tableSceneDescription"></p>
+      <div class="card-footer" id="tableSceneFooter"></div>
+    </article>
+  </section>
+  <section class="overlay" id="tableFatigueOverlay" hidden>
+    <article class="card">
+      <div class="card-kicker">The Journey's End</div>
+      <h2>The weariness of the road</h2>
+      <p>The Company has reached the end of this journey. This is how each traveller fares.</p>
+      <div class="fatigue-grid" id="tableFatigueGrid"></div>
+      <div class="card-footer">Exhaustion and its effects carry forward to future journeys.</div>
+    </article>
+  </section>
+  <section class="wait" id="tableWaitScreen">
+    <div class="wait-inner">
+      <div class="wait-mark">✧</div>
+      <h1>The Road Awaits</h1>
+      <p>This display is ready for the Loremaster. Open the Lorekeeper's Console in another tab and select <strong>Open Table Display</strong>. The Atlas and journey scenes will appear here automatically.</p>
+      <p id="tableConnectionStatus">Waiting for the Lorekeeper's Console…</p>
+    </div>
+  </section>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  "use strict";
+  const CHANNEL_NAME = "silverPilgrimsTableDisplayV1";
+  const STORAGE_KEY = "silverPilgrimsTablePublicStateV1";
+  const map = L.map("map",{crs:L.CRS.Simple,minZoom:-3,maxZoom:3,zoomSnap:0.25,zoomControl:true,attributionControl:false,preferCanvas:true});
+  const markerLayer = L.layerGroup().addTo(map);
+  const lineLayer = L.layerGroup().addTo(map);
+  const routeLayer = L.layerGroup().addTo(map);
+  const companyLayer = L.layerGroup().addTo(map);
+  let imageOverlay = null;
+  let currentMapKey = "";
+  let currentMapHeight = 0;
+  let lastRenderedPayload = "";
+  let channel = null;
+  map.setView([0,0],0);
+
+  function escapeHtml(value){return String(value==null?"":value).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function safeImageUrl(value){
+    const raw=String(value||"").trim(); if(!raw) return "";
+    if(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(raw)) return raw;
+    try { const parsed=new URL(raw,window.location.href); return ["http:","https:"].includes(parsed.protocol) ? parsed.href : ""; }
+    catch(e){return "";}
+  }
+  function showInfo(place){
+    document.getElementById("tableInfoKicker").textContent=place.category||"Place";
+    document.getElementById("tableInfoTitle").textContent=place.name||"Unnamed place";
+    document.getElementById("tableInfoDescription").textContent=place.description||"No description is available.";
+    document.getElementById("tableInfoPanel").hidden=false;
+  }
+  function makePlaceIcon(place){
+    const category=String(place.category||"").toLowerCase();
+    let symbol="◆";
+    if(category.includes("city")) symbol="♜";
+    else if(category.includes("settlement")||category.includes("village")) symbol="⌂";
+    else if(category.includes("stronghold")||category.includes("fort")) symbol="⬟";
+    else if(category.includes("ruin")) symbol="⌑";
+    else if(category.includes("cross")) symbol="⋈";
+    else if(category.includes("harbor")||category.includes("port")) symbol="⚓";
+    else if(category.includes("region")) symbol="◉";
+    return L.divIcon({className:"",html:'<div class="atlas-poi-marker">'+symbol+'</div>',iconSize:[25,25],iconAnchor:[12,12]});
+  }
+  function ensureMap(meta){
+    const key=String(meta.id||"world")+"|"+String(meta.image||"");
+    if(key===currentMapKey && imageOverlay) return Promise.resolve(false);
+    return new Promise(function(resolve){
+      const image=new Image();
+      image.onload=function(){
+        const width=image.naturalWidth,height=image.naturalHeight;
+        const bounds=[[0,0],[height,width]];
+        if(imageOverlay) map.removeLayer(imageOverlay);
+        currentMapKey=key;currentMapHeight=height;
+        imageOverlay=L.imageOverlay(meta.image,bounds).addTo(map);
+        map.setMaxBounds(bounds);map.fitBounds(bounds,{padding:[24,24]});
+        resolve(true);
+      };
+      image.onerror=function(){
+        document.getElementById("tableConnectionStatus").textContent="The map image could not be loaded. Check that the repository includes the maps folder.";
+        resolve(false);
+      };
+      image.src=meta.image;
+    });
+  }
+  function renderPlaces(places){
+    markerLayer.clearLayers();
+    (places||[]).forEach(function(place){
+      if(!Number.isFinite(Number(place.x))||!Number.isFinite(Number(place.y))) return;
+      const marker=L.marker([currentMapHeight-Number(place.y),Number(place.x)],{icon:makePlaceIcon(place),keyboard:true,title:place.name});
+      marker.bindTooltip(place.name,{className:"table-tooltip"});
+      marker.on("click",function(){showInfo(place);});
+      marker.addTo(markerLayer);
+    });
+  }
+  function renderLines(lines){
+    lineLayer.clearLayers();
+    (lines||[]).forEach(function(line){
+      const points=(line.points||[]).filter(function(p){return Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y));});
+      if(points.length<2)return;
+      const latlngs=points.map(function(p){return [currentMapHeight-Number(p.y),Number(p.x)];});
+      const category=String(line.category||"").toLowerCase();
+      const color=category.includes("river")?"#739a9a":category.includes("road")?"#c5a66e":"#a99a78";
+      L.polyline(latlngs,{color:color,weight:category.includes("river")?3:2,opacity:line.opacity||0.85,dashArray:category.includes("footpath")?"4 5":null,lineCap:"round"}).bindTooltip(line.name||line.category||"Map feature",{className:"table-tooltip"}).addTo(lineLayer);
+    });
+  }
+  function renderJourney(journey,companyPosition){
+    routeLayer.clearLayers();companyLayer.clearLayers();
+    const status=document.getElementById("tableJourneyStatus");
+    if(!journey){
+      status.textContent="World Atlas · Explore the western lands";
+      document.getElementById("tableSceneOverlay").hidden=true;
+      document.getElementById("tableFatigueOverlay").hidden=true;
+    }else{
+      const mode=journey.travelMode==="river"?"by river":journey.travelMode==="sea"?"by sea":"on foot";
+      status.textContent=journey.active
+        ? "The Silver Pilgrims travel "+mode+" toward "+(journey.destination||"their destination")+"\nHex "+Math.min(journey.currentIndex,journey.totalHexes)+" of "+journey.totalHexes+" · "+journey.days+" estimated travel day(s)"
+        : journey.endedEarly
+          ? "The Silver Pilgrims have ended their journey early\n"+journey.days+" actual travel day(s)"
+          : journey.ended ? "The Silver Pilgrims have reached "+(journey.destination||"their destination") : "The Silver Pilgrims prepare for the road";
+      const route=(journey.route||[]).filter(function(p){return Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y));});
+      if(route.length>1){
+        const points=route.map(function(p){return [currentMapHeight-Number(p.y),Number(p.x)];});
+        L.polyline(points,{color:"#e0c17d",weight:4,opacity:.94,lineCap:"round",lineJoin:"round"}).addTo(routeLayer);
+        const current=route[Math.min(journey.currentIndex||0,route.length-1)];
+        if(current){L.circleMarker([currentMapHeight-current.y,current.x],{radius:9,color:"#fff0cb",weight:2,fillColor:"#b89554",fillOpacity:1}).bindTooltip("The Silver Pilgrims",{className:"table-tooltip"}).addTo(routeLayer);}
+      }
+    }
+    if(companyPosition&&Number.isFinite(Number(companyPosition.x))&&Number.isFinite(Number(companyPosition.y))){
+      const icon=L.divIcon({className:"",html:'<div class="company-seal" aria-label="The Silver Pilgrims">✧</div>',iconSize:[44,44],iconAnchor:[22,22]});
+      L.marker([currentMapHeight-Number(companyPosition.y),Number(companyPosition.x)],{icon:icon,title:"The Silver Pilgrims"}).bindTooltip("The Silver Pilgrims",{className:"table-tooltip",direction:"top"}).addTo(companyLayer);
+    }
+  }
+  function renderScene(journey){
+    const overlay=document.getElementById("tableSceneOverlay");
+    const event=journey&&journey.event,poi=journey&&journey.poi;
+    const scene=event||poi;
+    if(!scene){overlay.hidden=true;return;}
+    document.getElementById("tableSceneKicker").textContent=event?(scene.region+" · "+scene.category):("A PLACE BESIDE THE ROAD · "+scene.category+(scene.region?" · "+scene.region:""));
+    document.getElementById("tableSceneTitle").textContent=scene.title;
+    document.getElementById("tableSceneDescription").textContent=scene.description;
+    document.getElementById("tableSceneFooter").textContent=event?"A Journey Event along the road":"The Company has come upon this place during its journey.";
+    const image=document.getElementById("tableSceneImage"),url=safeImageUrl(scene.imageUrl);
+    if(url){image.src=url;image.alt=scene.title;image.hidden=false;}else{image.removeAttribute("src");image.hidden=true;}
+    overlay.hidden=false;
+  }
+  function renderFatigue(journey){
+    const overlay=document.getElementById("tableFatigueOverlay"),grid=document.getElementById("tableFatigueGrid");
+    if(!journey||!journey.ended||!journey.fatigue||!journey.fatigue.length){overlay.hidden=true;return;}
+    grid.replaceChildren();
+    journey.fatigue.forEach(function(person){
+      const card=document.createElement("div");card.className="fatigue-person";
+      const imageUrl=safeImageUrl(person.imageUrl);
+      if(imageUrl){const image=document.createElement("img");image.src=imageUrl;image.alt="Portrait of "+person.name;card.appendChild(image);}
+      const body=document.createElement("div"),name=document.createElement("strong"),feeling=document.createElement("p"),mechanics=document.createElement("p");
+      name.textContent=person.name;feeling.textContent=person.feeling;mechanics.textContent=person.mechanics;
+      body.append(name,feeling,mechanics);card.appendChild(body);grid.appendChild(card);
+    });
+    overlay.hidden=false;
+  }
+  async function renderPayload(payload){
+    if(!payload||payload.format!=="silver-pilgrims-table-display-v1"||!payload.map)return;
+    const signature=JSON.stringify(payload);
+    if(signature===lastRenderedPayload)return;
+    lastRenderedPayload=signature;
+    const mapMeta=payload.map;
+    await ensureMap(mapMeta);
+    document.getElementById("tableMapTitle").textContent=mapMeta.title||"Middle-earth";
+    document.getElementById("tableMapSubtitle").textContent=mapMeta.subtitle||"";
+    renderPlaces(payload.places);renderLines(payload.lines);
+    renderJourney(payload.journey,payload.companyPosition);
+    renderScene(payload.journey);
+    renderFatigue(payload.journey);
+    document.getElementById("tableWaitScreen").hidden=true;
+    document.getElementById("tableConnectionStatus").textContent="Connected to the Lorekeeper's Console.";
+  }
+  function receiveMessage(data){if(data&&data.type==="state"&&data.payload)renderPayload(data.payload);}
+  if(typeof BroadcastChannel!=="undefined"){
+    try{channel=new BroadcastChannel(CHANNEL_NAME);channel.addEventListener("message",function(event){receiveMessage(event.data);});channel.postMessage({type:"request-state"});}catch(e){channel=null;}
+  }
+  window.addEventListener("storage",function(event){if(event.key===STORAGE_KEY&&event.newValue){try{renderPayload(JSON.parse(event.newValue));}catch(e){}}});
+  try{const saved=localStorage.getItem(STORAGE_KEY);if(saved)renderPayload(JSON.parse(saved));}catch(e){}
+  document.getElementById("tableFullscreenButton").addEventListener("click",function(){
+    const target=document.getElementById("shell");
+    if(!document.fullscreenElement&&target.requestFullscreen)target.requestFullscreen();else if(document.exitFullscreen)document.exitFullscreen();
+  });
+  document.addEventListener("keydown",function(event){if(event.key.toLowerCase()==="f"){document.getElementById("tableFullscreenButton").click();}});
+})();
+</script>
+</body>
+</html>

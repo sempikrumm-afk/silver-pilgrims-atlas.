@@ -76,6 +76,8 @@
       border-color: #d0b477;
       color: #fff0cf;
     }
+    #openTableDisplayButton { background:#252a25; border-color:#696047; color:#c8b991; padding:7px 10px; font-size:12px; }
+    #openTableDisplayButton:hover { background:#343b34; color:#f0e3c8; }
 
     #backButton[hidden],
     #journeyPanel[hidden] {
@@ -752,6 +754,7 @@
 <button aria-pressed="true" id="atlasModeButton" type="button">World Atlas</button>
 <button aria-pressed="false" id="workshopModeButton" type="button">Lorekeeper's Workshop</button>
 <button aria-pressed="false" id="journeyModeButton" type="button">Journey Mode</button>
+<button id="openTableDisplayButton" type="button" title="Open the player-facing display in a separate tab">Open Table Display ↗</button>
 <button hidden="" id="backButton" type="button">← Return to the World Map</button>
 </div>
 </header>
@@ -1843,6 +1846,7 @@ function saveCompanyContinuityState(publishUpdate) {
     if (publishUpdate) markWorkshopDataDirty("Company position and rest updates");
     if (typeof renderCompanyPositionMarker === "function") renderCompanyPositionMarker();
     if (typeof renderJourneyRestInterlude === "function") renderJourneyRestInterlude();
+    if (typeof publishSilverPilgrimsTableDisplay === "function") publishSilverPilgrimsTableDisplay();
     return true;
   } catch (error) { console.error("Could not save Company continuity data.", error); showJourneyEngineStatus("The browser could not save the Company's current position or rest record. Check available site storage.", true); return false; }
 }
@@ -1871,6 +1875,7 @@ function saveWorldDataStore() {
   try {
     localStorage.setItem(WORLD_DATA_STORAGE_KEY, JSON.stringify(worldDataStore));
     markWorkshopDataDirty("place changes");
+    if (typeof publishSilverPilgrimsTableDisplay === "function") publishSilverPilgrimsTableDisplay();
     return true;
   } catch (error) {
     console.error("Could not save Workshop world data.", error);
@@ -3897,6 +3902,7 @@ function setWorkspaceMode(mode) {
     renderWorkshopPoiList();
     renderWorkshopRegionList();
   }
+  if (typeof publishSilverPilgrimsTableDisplay === "function") publishSilverPilgrimsTableDisplay();
 }
 function setJourneyMode(enabled) { setWorkspaceMode(enabled ? "journey" : "atlas"); }
 
@@ -4590,6 +4596,7 @@ function showMap(mapId) {
     } else if (activeWorkspace === "journey" && mapId === "world" && journeyEngineState && journeyEngineState.route.length) {
       renderJourneyRoute();
     }
+    if (typeof publishSilverPilgrimsTableDisplay === "function") publishSilverPilgrimsTableDisplay();
 
   };
 
@@ -4693,6 +4700,11 @@ function defaultJourneyEngineState() {
     routeConfirmed: false,
     active: false,
     arrived: false,
+    destinationReached: false,
+    endedEarly: false,
+    endReason: "",
+    plannedJourneyDays: 0,
+    actualJourneyDays: null,
     season: "spring",
     companySpeed: 30,
     pathfindingMethod: "travel",
@@ -5098,11 +5110,143 @@ function updateJourneyRouteLibraryControls() {
 function saveJourneyEngineState() {
   try {
     localStorage.setItem(JOURNEY_ENGINE_STORAGE_KEY, JSON.stringify(journeyEngineState));
+    if (typeof publishSilverPilgrimsTableDisplay === "function") publishSilverPilgrimsTableDisplay();
   } catch (error) {
     console.warn("Could not save Journey Engine progress in this browser.", error);
     showJourneyEngineStatus("Browser storage is full or unavailable. Export your Journey Log as a backup.", true);
   }
 }
+
+// ==================================================
+// TWO-DISPLAY BRIDGE — PLAYER-FACING DATA ONLY
+// ==================================================
+const SILVER_PILGRIMS_TABLE_CHANNEL_NAME = "silverPilgrimsTableDisplayV1";
+const SILVER_PILGRIMS_TABLE_STORAGE_KEY = "silverPilgrimsTablePublicStateV1";
+let silverPilgrimsTableChannel = null;
+let lastSilverPilgrimsTablePayload = "";
+
+function getSilverPilgrimsPublicPlace(place) {
+  if (!place || place.playerVisible === false || place.hiddenFromPlayers === true || place.secret === true || place.hidden === true || place.isHidden === true || place.visibility === "loremaster") return null;
+  if (place.x == null || place.y == null || place.x === "" || place.y === "") return null;
+  if (!Number.isFinite(Number(place.x)) || !Number.isFinite(Number(place.y))) return null;
+  return {
+    id:String(place.id || ""), mapId:String(place.mapId || "world"),
+    name:String(place.name || "Unnamed place"), category:String(place.category || "Place"),
+    x:Number(place.x), y:Number(place.y),
+    description:String(place.playerDescription || place.description || ""),
+    imageUrl:String(place.imageUrl || place.image || ""), region:String(place.region || "")
+  };
+}
+
+function createSilverPilgrimsTablePayload() {
+  const state = journeyEngineState;
+  const journeyModeForTable = Boolean(state && (state.active || activeWorkspace === "journey"));
+  // Workshop administration never changes the Table Display into an editor.
+  const mapId = journeyModeForTable ? "world" : (activeWorkspace === "workshop" ? "world" : (maps[activeMapId] ? activeMapId : "world"));
+  const mapConfig = maps[mapId] || maps.world;
+  const places = getMapPlaces(mapId).map(getSilverPilgrimsPublicPlace).filter(Boolean);
+  const lines = (mapConfig.lines || []).filter(function (line) {
+    return line && line.playerVisible !== false && line.hiddenFromPlayers !== true && Array.isArray(line.points);
+  }).map(function (line) {
+    return {
+      name:String(line.name || line.category || "Map feature"),
+      category:String(line.category || ""),
+      description:String(line.playerDescription || line.description || ""),
+      opacity:line.opacity == null ? 0.88 : Number(line.opacity),
+      points:line.points.filter(function (point) { return point && Number.isFinite(Number(point.x)) && Number.isFinite(Number(point.y)); })
+        .map(function (point) { return {x:Number(point.x),y:Number(point.y)}; })
+    };
+  });
+  const position = mapId === "world" && companyContinuityState && companyContinuityState.position ? {
+    x:Number(companyContinuityState.position.x), y:Number(companyContinuityState.position.y),
+    hexKey:String(companyContinuityState.position.hexKey || ""), placeName:"The Silver Pilgrims"
+  } : null;
+  const route = journeyModeForTable && Array.isArray(state.route) ? state.route.map(function (key) {
+    const parts = String(key).split(",").map(Number);
+    if (parts.length !== 2 || !parts.every(Number.isFinite)) return null;
+    const center = getJourneyHexCenter(parts[0],parts[1]);
+    return {x:Number(center.x),y:Number(center.y),key:String(key)};
+  }).filter(Boolean) : [];
+
+  let scene = null;
+  if (journeyModeForTable && state.eventReview) {
+    const review = state.eventReview;
+    const regional = review.regionalScene || null;
+    scene = {
+      kind:"event", title:String(regional && regional.title || review.name || "A Journey Event"),
+      region:String(regional && regional.region || review.regionName || state.regionName || "The road"),
+      category:String(regional && regional.category || "Journey Event"),
+      imageUrl:String(regional && regional.imageUrl || ""),
+      description:String(regional && regional.description || "The Company has encountered an event along the road.")
+    };
+  }
+  let poi = null;
+  if (journeyModeForTable && state.poiPause) {
+    const pause = state.poiPause;
+    const place = getAllWorldPlaces().find(function (item) { return item && item.id === pause.placeId; });
+    if (place && !isRegionPlace(place) && place.playerVisible !== false && !place.hiddenFromPlayers && !place.secret && !place.hidden && !place.isHidden && place.visibility !== "loremaster") {
+      poi = {
+        title:String(place.name || pause.placeName || "A place beside the road"),
+        category:String(place.category || "Point of Interest"), region:String(place.region || ""),
+        description:String(place.playerDescription || place.description || "The Company has reached a place beside the road."),
+        imageUrl:String(place.imageUrl || place.image || ""), status:String(pause.status || "decision")
+      };
+    }
+  }
+  const fatigue = journeyModeForTable && state.fatigueOutcomeCards && state.fatigueOutcomeCards.length ? state.fatigueOutcomeCards.map(function (card) {
+    return {name:String(card.name || "Company member"), imageUrl:String(card.imageDataUrl || ""), feeling:String(card.feeling || ""), mechanics:String(card.mechanics || "")};
+  }) : [];
+  const journey = journeyModeForTable ? {
+    active:Boolean(state.active), ended:Boolean(state.arrived), endedEarly:Boolean(state.endedEarly),
+    destinationReached:Boolean(state.destinationReached), endReason:String(state.endReason || ""),
+    origin:String(state.routeOriginName || "The Silver Pilgrims"), destination:String(state.routeDestinationName || ""),
+    currentIndex:Math.max(0,Number(state.currentIndex) || 0), totalHexes:Math.max(0,route.length - 1),
+    days:Math.max(0,Number(state.journeyDays) || 0), travelMode:String(state.travelMode || "foot"),
+    route:route, event:scene, poi:poi, fatigue:fatigue,
+    pending:Boolean(state.pendingEvent || state.pendingOutcome)
+  } : null;
+  return {
+    format:"silver-pilgrims-table-display-v1",
+    map:{id:mapId,title:String(mapConfig.title || "Middle-earth"),subtitle:String(mapConfig.subtitle || ""),image:String(mapConfig.image || ""),intro:String(mapConfig.intro || "")},
+    places:places, lines:lines, companyPosition:position, journey:journey
+  };
+}
+
+function publishSilverPilgrimsTableDisplay(force) {
+  try {
+    const payload = createSilverPilgrimsTablePayload();
+    const serialized = JSON.stringify(payload);
+    if (!force && serialized === lastSilverPilgrimsTablePayload) return;
+    lastSilverPilgrimsTablePayload = serialized;
+    if (silverPilgrimsTableChannel) silverPilgrimsTableChannel.postMessage({type:"state",payload:payload});
+    try { localStorage.setItem(SILVER_PILGRIMS_TABLE_STORAGE_KEY, serialized); } catch (storageError) { /* BroadcastChannel may still be available. */ }
+  } catch (error) { console.warn("Could not publish the player-facing Table Display state.", error); }
+}
+
+function openSilverPilgrimsTableDisplay() {
+  const target = new URL("table.html", window.location.href).toString();
+  const opened = window.open(target, "silverPilgrimsTableDisplay");
+  if (!opened) {
+    showJourneyEngineStatus("The browser blocked the Table Display popup. Allow popups for this site, then select Open Table Display again.", true);
+    return;
+  }
+  publishSilverPilgrimsTableDisplay(true);
+  showJourneyEngineStatus("Table Display opened in a separate tab. Keep this Lorekeeper window open to control what appears there.", false);
+}
+
+function initializeSilverPilgrimsTableBridge() {
+  if (typeof BroadcastChannel !== "undefined") {
+    try {
+      silverPilgrimsTableChannel = new BroadcastChannel(SILVER_PILGRIMS_TABLE_CHANNEL_NAME);
+      silverPilgrimsTableChannel.addEventListener("message", function (event) {
+        if (event.data && event.data.type === "request-state") publishSilverPilgrimsTableDisplay(true);
+      });
+    } catch (error) { silverPilgrimsTableChannel = null; }
+  }
+  publishSilverPilgrimsTableDisplay(true);
+  window.setInterval(function () { publishSilverPilgrimsTableDisplay(false); }, 900);
+}
+
 
 function journeyHtmlEscape(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (character) {
@@ -5737,6 +5881,10 @@ function beginJourney() {
   journeyEngineState.active = true;
   document.getElementById("journeyOutcomeSummary").hidden = true;
   journeyEngineState.arrived = false;
+  journeyEngineState.destinationReached = false;
+  journeyEngineState.endedEarly = false;
+  journeyEngineState.endReason = "";
+  journeyEngineState.actualJourneyDays = null;
   journeyEngineState.season = season;
   journeyEngineState.companySpeed = speed;
   journeyEngineState.pathfindingMethod = method;
@@ -5763,6 +5911,8 @@ function beginJourney() {
   journeyEngineState.fatigueDC = 10;
   journeyEngineState.journeyDays = plan.journeyDays;
   journeyEngineState.baseJourneyDays = plan.journeyDays;
+  journeyEngineState.plannedJourneyDays = plan.journeyDays;
+  journeyEngineState.actualJourneyDays = null;
   journeyEngineState.travelEffort = plan.travelEffort;
   journeyEngineState.events = [];
   journeyEngineState.log = [];
@@ -5847,6 +5997,10 @@ function markCompanyArrived() {
   journeyEngineState.currentIndex = Math.max(0, journeyEngineState.route.length - 1);
   journeyEngineState.arrived = true;
   journeyEngineState.active = false;
+  journeyEngineState.destinationReached = true;
+  journeyEngineState.endedEarly = false;
+  journeyEngineState.endReason = "destination";
+  journeyEngineState.actualJourneyDays = Math.max(1, Number(journeyEngineState.journeyDays) || 1);
   journeyEngineState.endedAt = new Date().toISOString();
   journeyEngineState.log.push("The Company reached " + journeyEngineState.routeDestinationName + ". The Journey is over.");
   saveCompanyPositionAtHex(journeyEngineState.route[journeyEngineState.currentIndex], journeyEngineState.routeDestinationName, true);
@@ -6490,11 +6644,55 @@ function finalizeJourneyEvent(event) {
   showJourneyEngineStatus("The dice are resolved. The regional scene is now revealed; review it before continuing the Journey.", false);
 }
 
+function calculateActualJourneyDurationAtCurrentPosition() {
+  const route = Array.isArray(journeyEngineState.route) ? journeyEngineState.route : [];
+  const endIndex = Math.max(0, Math.min(Number(journeyEngineState.currentIndex) || 0, route.length - 1));
+  const traveledRoute = route.slice(0, endIndex + 1);
+  if (traveledRoute.length <= 1) return 1;
+
+  const waterMode = journeyEngineState.travelMode === "river" || journeyEngineState.travelMode === "sea";
+  let effort = 0;
+  if (waterMode) {
+    effort = traveledRoute.length - 1;
+  } else {
+    for (let index = 1; index < traveledRoute.length; index++) {
+      const parts = traveledRoute[index].split(",").map(Number);
+      const terrain = getJourneyTerrainData(parts[0], parts[1]);
+      effort += terrain && terrain.difficult ? 2 : 1;
+    }
+  }
+
+  let baseDays = 1;
+  if (waterMode) {
+    const rate = Math.max(1, Math.min(3, Number(journeyEngineState.vesselHexesPerDay) || 1));
+    baseDays = Math.max(1, Math.ceil(effort / rate));
+  } else {
+    const speed = Number(journeyEngineState.companySpeed) || 30;
+    const normalCapacity = getJourneyHexesPerDay(speed);
+    const forcedCapacity = getJourneyHexesPerDay(speed * 2);
+    const forcedDaysActuallyTaken = Math.max(0, Math.floor(Number(journeyEngineState.forcedMarchDaysRecorded) || 0));
+    const remainingEffort = Math.max(0, effort - forcedDaysActuallyTaken * forcedCapacity);
+    baseDays = Math.max(1, forcedDaysActuallyTaken + Math.ceil(remainingEffort / normalCapacity));
+  }
+
+  const eventDayChanges = (journeyEngineState.events || []).reduce(function (sum, event) {
+    return sum + (Number(event && event.dayChange) || 0);
+  }, 0);
+  return Math.max(1, baseDays + eventDayChanges);
+}
+
 function concludeJourneyAtCurrentPosition(reason) {
   if (!journeyEngineState.active && !journeyEngineState.eventReview && !journeyEngineState.poiPause) return;
   const currentKey = journeyEngineState.route[journeyEngineState.currentIndex];
   const eventName = journeyEngineState.eventReview && journeyEngineState.eventReview.name;
-  journeyEngineState.log.push(reason || (eventName ? "The Journey concludes after " + eventName + "." : "The Loremaster concludes the Journey at the Company's current position."));
+  const plannedDays = Math.max(1, Number(journeyEngineState.plannedJourneyDays || journeyEngineState.baseJourneyDays || journeyEngineState.journeyDays) || 1);
+  const actualDays = calculateActualJourneyDurationAtCurrentPosition();
+  journeyEngineState.journeyDays = actualDays;
+  journeyEngineState.actualJourneyDays = actualDays;
+  journeyEngineState.destinationReached = false;
+  journeyEngineState.endedEarly = true;
+  journeyEngineState.endReason = "ended-early";
+  journeyEngineState.log.push((reason || (eventName ? "The Journey concludes after " + eventName + "." : "The Loremaster concludes the Journey at the Company's current position.")) + " Actual duration: " + actualDays + " day(s), based on the route traveled; original estimate was " + plannedDays + " day(s).");
   journeyEngineState.active = false;
   journeyEngineState.arrived = true;
   journeyEngineState.pendingEvent = null;
@@ -6570,6 +6768,10 @@ function continueAfterJourneyEvent() {
     journeyEngineState.currentIndex = Math.max(0, journeyEngineState.route.length - 1);
     journeyEngineState.arrived = true;
     journeyEngineState.active = false;
+    journeyEngineState.destinationReached = true;
+    journeyEngineState.endedEarly = false;
+    journeyEngineState.endReason = "destination";
+    journeyEngineState.actualJourneyDays = Math.max(1, Number(journeyEngineState.journeyDays) || 1);
     journeyEngineState.endedAt = journeyEngineState.endedAt || new Date().toISOString();
     const destinationHex = journeyEngineState.route[journeyEngineState.currentIndex];
     if (destinationHex) saveCompanyPositionAtHex(destinationHex, journeyEngineState.routeDestinationName, true);
@@ -6803,7 +7005,7 @@ function applyJourneyFatigueSaves() {
   journeyEngineState.fatigueOutcomeAcknowledged = false;
   journeyEngineState.fatigueResults = results;
   journeyEngineState.log.push("End-of-journey fatigue saves: " + results.join("; ") + ".");
-  journeyEngineState.log.push("Journey completed on " + new Date().toLocaleString() + ".");
+  journeyEngineState.log.push((journeyEngineState.endedEarly ? "Journey concluded early after " : "Journey completed after ") + journeyEngineState.journeyDays + " actual travel day(s) on " + new Date().toLocaleString() + ".");
   journeyEngineState.active = false;
   journeyEngineState.arrived = true;
   journeyEngineState.endedAt = journeyEngineState.endedAt || new Date().toISOString();
@@ -7016,7 +7218,7 @@ function updateJourneyEngineControls() {
   document.getElementById("journeyPathfindingControls").hidden = !active || arrived || Boolean(journeyEngineState.pendingEvent) || Boolean(journeyEngineState.eventReview) || Boolean(journeyEngineState.perilEncounter) || Boolean(journeyEngineState.poiPause);
   document.getElementById("journeyEventPanel").hidden = !(journeyEngineState.pendingEvent || journeyEngineState.eventReview);
   document.getElementById("journeyProgressText").textContent =
-    "The Silver Pilgrims → " + (journeyEngineState.routeDestinationName || "Journey in progress") + " | Hex " + Math.min(journeyEngineState.currentIndex, journeyEngineState.route.length - 1) + " of " + Math.max(0, journeyEngineState.route.length - 1) + " | " + journeyEngineState.journeyDays + " travel day(s)" + (journeyEngineState.journeyShortRestHours ? " + " + journeyEngineState.journeyShortRestHours + " rest hour(s)" : "") + " | Fatigue DC " + journeyEngineState.fatigueDC;
+    "The Silver Pilgrims → " + (journeyEngineState.endedEarly ? "Journey ended early" : (journeyEngineState.routeDestinationName || "Journey in progress")) + " | Hex " + Math.min(journeyEngineState.currentIndex, journeyEngineState.route.length - 1) + " of " + Math.max(0, journeyEngineState.route.length - 1) + " | " + journeyEngineState.journeyDays + " actual/estimated travel day(s)" + (journeyEngineState.journeyShortRestHours ? " + " + journeyEngineState.journeyShortRestHours + " rest hour(s)" : "") + " | Fatigue DC " + journeyEngineState.fatigueDC;
   document.getElementById("journeyForcedMarchSummary").textContent =
     journeyEngineState.forcedMarchDaysRecorded + " of " + journeyEngineState.plannedForcedMarchDays + " planned forced-march day(s) resolved." + (journeyEngineState.forcedMarchDaysWaived ? " Remaining planned days were not taken and have been waived." : "");
   document.getElementById("journeyRecordForcedMarchButton").disabled = journeyEngineState.travelMode !== "foot" || journeyEngineState.forcedMarchDaysRecorded >= journeyEngineState.plannedForcedMarchDays || Boolean(journeyEngineState.pendingEvent);
@@ -7224,6 +7426,8 @@ function restoreJourneyTravelSetup() {
 }
 
 function initializeJourneyEngine() {
+  const openTableButton = document.getElementById("openTableDisplayButton");
+  if (openTableButton) openTableButton.addEventListener("click", openSilverPilgrimsTableDisplay);
   if (!companyContinuityState.position && journeyEngineState.route && journeyEngineState.route[journeyEngineState.currentIndex]) {
     const key = journeyEngineState.route[journeyEngineState.currentIndex];
     saveCompanyPositionAtHex(key, "The Silver Pilgrims", false);
@@ -7428,7 +7632,7 @@ async function startSilverPilgrimsApplication() {
   // leave the application blank while a remote request is pending.
   showMap("world");
   try { await loadPublishedWorkshopDataOnStartup(); }
-  finally { startWorkshopLivePolling(); }
+  finally { startWorkshopLivePolling(); initializeSilverPilgrimsTableBridge(); }
 }
 startSilverPilgrimsApplication().catch(function (error) {
   console.error("Application startup failed:", error);
