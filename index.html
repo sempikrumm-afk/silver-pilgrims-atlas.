@@ -91,8 +91,8 @@
       z-index: 1000;
       top: 14px;
       left: 14px;
-      width: 280px;
-      max-width: calc(100% - 28px);
+      width: 370px;
+      max-width: min(430px, calc(100% - 28px));
       max-height: calc(100% - 28px);
       overflow-y: auto;
       padding: 15px 16px;
@@ -158,16 +158,6 @@
       border-color: #a58c5a;
     }
 
-    .journey-classification-legend {
-      margin-top: 10px;
-      padding-top: 9px;
-      border-top: 1px solid rgba(157,132,82,.45);
-    }
-
-    .journey-classification-legend[hidden] {
-      display: none;
-    }
-
     .journey-classification-title {
       color: #c9aa69;
       font-size: 10px;
@@ -175,35 +165,6 @@
       text-transform: uppercase;
       margin-bottom: 7px;
     }
-
-    .journey-classification-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin: 5px 0;
-      font-size: 12px;
-    }
-
-    .journey-classification-name {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .journey-land-swatch {
-      width: 12px;
-      height: 12px;
-      border: 1px solid rgba(238,229,208,.65);
-      border-radius: 2px;
-      flex: 0 0 12px;
-    }
-
-    .journey-classification-count {
-      color: #c9c0ac;
-      font-variant-numeric: tabular-nums;
-    }
-
 
     .journey-paint-tools {
       margin-top: 11px;
@@ -272,8 +233,139 @@
     .journey-muted-note { color:#aaa18f; font-size:10px; margin-top:5px; white-space:pre-line; }
     .journey-engine-progress { margin:7px 0; padding:8px; background:rgba(0,0,0,.22); border:1px solid rgba(157,132,82,.35); color:#e2d4b8; font-size:11px; line-height:1.5; }
     .journey-engine-kpi { display:flex; justify-content:space-between; gap:8px; margin:2px 0; }
-    .journey-event-panel { margin-top:9px; padding:9px; border:1px solid #9b8250; background:rgba(68,54,34,.28); }
+    .journey-instruction {
+      color: #d7cbb4;
+      font-size: 12px !important;
+      line-height: 1.55;
+      margin: 7px 0 10px !important;
+    }
+    .journey-route-separator {
+      margin: 13px 0 9px;
+      border-top: 1px solid rgba(157,132,82,.45);
+    }
+    .journey-endpoint-readout {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      margin: 9px 0;
+      padding: 9px;
+      background: rgba(0,0,0,.22);
+      border: 1px solid rgba(157,132,82,.4);
+    }
+    .journey-endpoint-readout div:not(.journey-endpoint-arrow) { min-width: 0; }
+    .journey-endpoint-readout span {
+      display: block;
+      color: #bca16e;
+      font: 10px Georgia,serif;
+      letter-spacing: 1.5px;
+      margin-bottom: 3px;
+    }
+    .journey-endpoint-readout strong {
+      display: block;
+      overflow-wrap: anywhere;
+      color: #f0e3c8;
+      font: normal 13px Georgia,serif;
+    }
+    .journey-endpoint-arrow { color: #c9aa69; font-size: 18px; }
+    .journey-event-panel {
+      position: absolute;
+      z-index: 1300;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(7, 10, 8, .76);
+      backdrop-filter: blur(3px);
+    }
     .journey-event-panel[hidden], .journey-save-panel[hidden] { display:none; }
+    .journey-event-card {
+      width: min(780px, 100%);
+      max-height: 100%;
+      overflow-y: auto;
+      padding: 15px;
+      border: 1px solid #b69a63;
+      background: linear-gradient(145deg, rgba(35,40,34,.99), rgba(22,26,23,.99));
+      box-shadow: 0 12px 42px rgba(0,0,0,.7), inset 0 0 0 3px rgba(157,132,82,.12);
+    }
+    .journey-event-card h3 {
+      margin: 10px 0 7px;
+      color: #f0e3c8;
+      font: normal 19px Georgia,serif;
+      letter-spacing: .2px;
+    }
+    .journey-event-result {
+      margin-top: 12px;
+      padding: 16px 18px;
+      border: 1px solid rgba(201,170,105,.55);
+      background: linear-gradient(135deg, rgba(16,22,18,.96), rgba(39,43,33,.96));
+      color: #e8dcc3;
+    }
+    .journey-event-result[hidden] { display:none; }
+    .journey-event-result-kicker {
+      color: #c9aa69;
+      font: 10px Georgia,serif;
+      letter-spacing: 2px;
+      margin-bottom: 5px;
+    }
+    .journey-event-result h4 {
+      margin: 0 0 8px;
+      color: #f2e6ca;
+      font: normal 20px Georgia,serif;
+    }
+    .journey-event-result p { line-height: 1.5; }
+    .journey-event-result-rolls { color: #c5b28b; font-size: 12px; }
+    #journeyEventResolveControls[hidden] { display:none; }
+    .journey-event-art {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-height: 130px;
+      padding: 18px 24px;
+      overflow: hidden;
+      border: 1px solid rgba(202,174,117,.55);
+      background:
+        radial-gradient(ellipse at 72% 45%, rgba(194,157,91,.22), transparent 35%),
+        linear-gradient(115deg, #151b18 0%, #29332d 48%, #171b18 100%);
+    }
+    .journey-event-art::before,
+    .journey-event-art::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      border: 1px solid rgba(207,181,128,.18);
+      transform: rotate(-18deg);
+    }
+    .journey-event-art::before { width: 250px; height: 170px; right: 8%; top: -45px; }
+    .journey-event-art::after { width: 180px; height: 120px; right: 16%; bottom: -75px; }
+    .journey-event-art-sigil {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 82px;
+      height: 82px;
+      flex: 0 0 82px;
+      border: 1px solid rgba(215,181,109,.76);
+      border-radius: 50%;
+      color: #e3c786;
+      background: radial-gradient(circle, rgba(169,132,67,.25), rgba(0,0,0,.22));
+      box-shadow: 0 0 28px rgba(188,149,77,.12), inset 0 0 0 5px rgba(207,181,128,.07);
+      font-size: 42px;
+      text-shadow: 0 2px 9px #000;
+    }
+    .journey-event-art-caption { position: relative; z-index: 1; display: grid; gap: 6px; }
+    .journey-event-art-caption span { color: #bea36c; font-size: 9px; letter-spacing: 2.4px; }
+    .journey-event-art-caption strong { color: #f0e3c8; font: normal 23px Georgia,serif; text-shadow: 0 2px 5px #000; }
+    .journey-event-art[data-event="despair"] { background: radial-gradient(ellipse at 75% 50%, rgba(104,112,128,.34), transparent 38%), linear-gradient(115deg,#101418,#273039 50%,#111617); }
+    .journey-event-art[data-event="terrible-misfortune"] { background: radial-gradient(ellipse at 78% 40%, rgba(177,83,49,.32), transparent 35%), linear-gradient(115deg,#171714,#36251f 55%,#111513); }
+    .journey-event-art[data-event="ill-choices"] { background: radial-gradient(ellipse at 74% 55%, rgba(166,137,77,.27), transparent 35%), linear-gradient(115deg,#171916,#37342a 52%,#121613); }
+    .journey-event-art[data-event="mishap"] { background: radial-gradient(ellipse at 74% 55%, rgba(142,110,71,.3), transparent 35%), linear-gradient(115deg,#171916,#393126 52%,#121613); }
+    .journey-event-art[data-event="short-cut"] { background: radial-gradient(ellipse at 74% 55%, rgba(119,149,111,.28), transparent 35%), linear-gradient(115deg,#141a16,#2b392d 52%,#111612); }
+    .journey-event-art[data-event="chance-meeting"] { background: radial-gradient(ellipse at 74% 55%, rgba(122,152,139,.27), transparent 35%), linear-gradient(115deg,#141a18,#2b3a34 52%,#111612); }
+    .journey-event-art[data-event="joyful-sight"] { background: radial-gradient(ellipse at 74% 45%, rgba(210,173,94,.35), transparent 38%), linear-gradient(115deg,#1c1a14,#49402a 52%,#171914); }
     .journey-save-panel { margin-top:8px; padding:8px; border:1px solid rgba(157,132,82,.55); }
     .journey-save-row { margin:6px 0; padding:7px; background:rgba(0,0,0,.16); border:1px solid rgba(157,132,82,.3); }
     .journey-save-row > strong { display:block; color:#e5d5b3; font-size:11px; margin-bottom:4px; }
@@ -282,8 +374,13 @@
     .journey-engine-inline { display:flex; align-items:center; gap:6px; color:#cfc4ae; font-size:11px; margin-top:6px; }
     .journey-engine-inline input { accent-color:#c4a66b; }
     @media (max-width:650px) {
-      #journeyPanel { width: min(340px, calc(100% - 20px)); }
+      #journeyPanel { width: min(370px, calc(100% - 20px)); }
       .journey-character-stat-grid { grid-template-columns:1fr 1fr; }
+      .journey-event-panel { padding: 9px; }
+      .journey-event-card { padding: 10px; }
+      .journey-event-art { min-height: 100px; padding: 12px; gap: 12px; }
+      .journey-event-art-sigil { width: 62px; height: 62px; flex-basis: 62px; font-size: 32px; }
+      .journey-event-art-caption strong { font-size: 18px; }
     }
 
     #mapShell {
@@ -469,7 +566,7 @@
       #journeyPanel {
         top: 10px;
         left: 10px;
-        width: 250px;
+        width: min(370px, calc(100% - 20px));
         padding: 12px 13px;
       }
     }
@@ -526,65 +623,10 @@
   <aside id="journeyPanel" hidden aria-live="polite">
     <div class="journey-eyebrow">Loremaster's Travel Tools</div>
     <h2>Journey Mode</h2>
-    <p>The calibrated hex grid is active. Hover over a hex to highlight it, or click to inspect its grid reference and provisional land classification.</p>
+    <p>Use the map to plan the route and inspect the hex grid. Journey rules, roles, and event resolution are organised in the Journey Planner below.</p>
     <div class="journey-status">
       <span class="journey-status-dot"></span>
       <strong id="journeyGridStatusText">Preparing the hex grid...</strong>
-    </div>
-    <button id="landClassificationButton" class="journey-tool-button" type="button" aria-pressed="false">
-      Show Land Classification Preview
-    </button>
-    <div id="journeyPaintTools" class="journey-paint-tools" hidden>
-      <div class="journey-classification-title">Manual hex editor</div>
-      <p class="journey-small-note">Choose a brush, then click any hex to assign that category. Choose Inspect to stop painting. The imported map classifications are built into this website. New corrections save in this browser automatically.</p>
-      <div class="journey-brush-grid">
-        <button class="journey-brush-button" type="button" data-land-brush="dark" aria-pressed="false"><span class="journey-brush-swatch" style="background:#b65d43"></span>Dark Lands</button>
-        <button class="journey-brush-button" type="button" data-land-brush="border" aria-pressed="false"><span class="journey-brush-swatch" style="background:#87964f"></span>Border Lands</button>
-        <button class="journey-brush-button" type="button" data-land-brush="wild" aria-pressed="false"><span class="journey-brush-swatch" style="background:#d5b77f"></span>Wild Lands</button>
-        <button class="journey-brush-button" type="button" data-land-brush="impassable" aria-pressed="false"><span class="journey-brush-swatch" style="background:#77736e"></span>Impassable</button>
-        <button class="journey-brush-button" type="button" data-land-brush="auto" aria-pressed="false"><span class="journey-brush-swatch" style="background:linear-gradient(135deg,#b65d43,#87964f,#d5b77f)"></span>Restore Auto</button>
-        <button class="journey-brush-button" type="button" data-land-brush="inspect" aria-pressed="true"><span class="journey-brush-swatch" style="background:transparent"></span>Inspect</button>
-      </div>
-      <div id="journeyBrushStatus" class="journey-brush-status">Tool: Inspect (no painting)</div>
-      <div class="journey-paint-actions">
-        <button id="exportLandEdits" type="button">Export edits</button>
-        <button id="clearLandEdits" type="button">Reset to imported baseline</button>
-      </div>
-      <p class="journey-small-note">608 imported hex classifications are built into this website. New edits save in this browser. Export a backup before clearing browser data or changing devices.</p>
-    </div>
-    <button id="terrainEditorButton" class="journey-tool-button" type="button" aria-pressed="false">
-      Show Terrain Editor
-    </button>
-    <div id="journeyTerrainTools" class="journey-paint-tools" hidden>
-      <div class="journey-classification-title">Journey terrain editor</div>
-      <p class="journey-small-note">Paint the terrain type used to set Journey Event DCs. Unedited hexes default to Open Terrain (DC 15). Hard Terrain also defaults to difficult ground for travel pace; you can override the difficult-ground flag separately.</p>
-      <div class="journey-classification-title" style="margin-top:9px">Event terrain (Journey Event DC)</div>
-      <div class="journey-brush-grid">
-        <button class="journey-brush-button" type="button" data-terrain-brush="road" aria-pressed="false"><span class="journey-brush-swatch" style="background:#c49a54"></span>Road · DC 10</button>
-        <button class="journey-brush-button" type="button" data-terrain-brush="open" aria-pressed="false"><span class="journey-brush-swatch" style="background:#d5b77f"></span>Open · DC 15</button>
-        <button class="journey-brush-button" type="button" data-terrain-brush="hard" aria-pressed="false"><span class="journey-brush-swatch" style="background:#806c55"></span>Hard · DC 20</button>
-        <button class="journey-brush-button" type="button" data-terrain-brush="terrain-auto" aria-pressed="false"><span class="journey-brush-swatch" style="background:linear-gradient(135deg,#c49a54,#d5b77f,#806c55)"></span>Use default</button>
-      </div>
-      <div class="journey-classification-title" style="margin-top:11px">Difficult ground (travel pace)</div>
-      <div class="journey-brush-grid">
-        <button class="journey-brush-button" type="button" data-terrain-brush="difficult" aria-pressed="false"><span class="journey-brush-swatch" style="background:#9a644d"></span>Difficult ground</button>
-        <button class="journey-brush-button" type="button" data-terrain-brush="not-difficult" aria-pressed="false"><span class="journey-brush-swatch" style="background:#6f8b77"></span>Not difficult</button>
-        <button class="journey-brush-button" type="button" data-terrain-brush="difficulty-auto" aria-pressed="false"><span class="journey-brush-swatch" style="background:#77736e"></span>Use default</button>
-        <button class="journey-brush-button" type="button" data-terrain-brush="inspect" aria-pressed="true"><span class="journey-brush-swatch" style="background:transparent"></span>Inspect</button>
-      </div>
-      <div id="journeyTerrainBrushStatus" class="journey-brush-status">Tool: Inspect (no painting)</div>
-      <div class="journey-paint-actions">
-        <button id="exportTerrainEdits" type="button">Export terrain</button>
-        <button id="clearTerrainEdits" type="button">Reset terrain edits</button>
-      </div>
-      <div class="journey-classification-legend" style="display:block">
-        <div class="journey-classification-title">Terrain counts</div>
-        <div class="journey-classification-row"><span>Road</span><span id="countTerrainRoad" class="journey-classification-count">—</span></div>
-        <div class="journey-classification-row"><span>Open</span><span id="countTerrainOpen" class="journey-classification-count">—</span></div>
-        <div class="journey-classification-row"><span>Hard</span><span id="countTerrainHard" class="journey-classification-count">—</span></div>
-        <div class="journey-classification-row"><span>Difficult ground</span><span id="countDifficultGround" class="journey-classification-count">—</span></div>
-      </div>
-      <p class="journey-small-note">Terrain edits are saved in this browser separately from land classifications. Export a backup before clearing browser data or changing devices.</p>
     </div>
     <button id="perilEditorButton" class="journey-tool-button" type="button" aria-pressed="false">
       Show Perilous Area Editor
@@ -618,31 +660,50 @@
       </div>
       <p class="journey-small-note">Peril ratings are the number of Journey Events the Company must resolve before leaving that area. Changes save in this browser. Export a backup before changing devices or clearing browser data.</p>
     </div>
-    <details id="journeyEngineSection" class="journey-engine-section">
-      <summary>Journey Engine — Book Rules</summary>
-      <p class="journey-small-note">Use the official Journey sequence. Enter physical dice results; the website applies the mapped hex data, modifiers, event outcomes, Peril requirements, travel days, and fatigue calculations. Current route plotting covers land hexes.</p>
+    <details id="journeyEngineSection" class="journey-engine-section" open>
+      <summary>Journey Planner</summary>
+      <p class="journey-instruction">Work from top to bottom. Plan the route on the map, prepare the Company, set the travel conditions, and begin. During play, use the Journey panel to resolve pathfinding, Journey Events, forced marches, and fatigue. Roll physical dice at the table and enter the results here.</p>
 
       <div class="journey-engine-card">
         <h3>1. Set the Journey Path</h3>
-        <label class="journey-field-label" for="journeyOriginSelect">Starting location</label>
-        <select id="journeyOriginSelect" class="journey-field"><option value="">Choose a location</option></select>
-        <label class="journey-field-label" for="journeyDestinationSelect">Destination</label>
-        <select id="journeyDestinationSelect" class="journey-field"><option value="">Choose a location</option></select>
+        <p class="journey-instruction">For a route you have already drawn, load it here. For a new itinerary, use the map controls below to choose its endpoints and trace it once.</p>
+        <label class="journey-field-label" for="journeySavedRouteSelect">Use a saved route</label>
+        <select id="journeySavedRouteSelect" class="journey-field"><option value="">No saved routes</option></select>
+        <button id="journeyLoadSavedRouteButton" class="journey-engine-button" type="button" disabled>Load selected route</button>
+        <p class="journey-muted-note">Saved routes are stored in this browser. Loading one replaces the current route setup but keeps the Company roster and role assignments.</p>
+        <div class="journey-route-separator"></div>
+        <div class="journey-classification-title">Or create a new route</div>
+        <div class="journey-endpoint-readout">
+          <div><span>FROM</span><strong id="journeyOriginReadout">Not selected</strong></div>
+          <div class="journey-endpoint-arrow">→</div>
+          <div><span>TO</span><strong id="journeyDestinationReadout">Not selected</strong></div>
+        </div>
+        <div class="journey-engine-grid">
+          <button id="journeyPickOriginButton" class="journey-engine-button" type="button">1. Choose origin on map</button>
+          <button id="journeyPickDestinationButton" class="journey-engine-button" type="button" disabled>2. Choose destination on map</button>
+          <button id="journeyStartRouteButton" class="journey-engine-button wide" type="button" disabled>3. Trace route through hexes</button>
+        </div>
         <div class="journey-engine-kpi"><span>Route length</span><strong id="journeyRouteCount">No route yet</strong></div>
         <div class="journey-engine-grid">
-          <button id="journeyStartRouteButton" class="journey-engine-button" type="button">Draw route on map</button>
           <button id="journeyConfirmRouteButton" class="journey-engine-button" type="button" disabled>Confirm route</button>
-          <button id="journeyClearRouteButton" class="journey-engine-button wide" type="button" disabled>Clear / reset route</button>
+          <button id="journeyClearRouteButton" class="journey-engine-button" type="button" disabled>Clear / reset route</button>
         </div>
-        <div id="journeyRouteStatus" class="journey-engine-status">Choose an origin and destination, then draw the route on the map.</div>
-        <p class="journey-muted-note">After starting route drawing, click adjacent hexes in travel order. The starting hex is not counted. A journey over 20 hexes must be divided into separate legs.</p>
+        <div id="journeyRouteStatus" class="journey-engine-status">Step 1: choose “Choose origin on map,” then click a named place marker. Repeat for the destination.</div>
+        <p class="journey-muted-note">When tracing, click neighbouring hexes in travel order. You can click an earlier hex to undo the later part of the route. The starting hex is not counted. Each leg is limited to 20 hexes.</p>
+        <div class="journey-engine-grid">
+          <button id="journeySaveRouteButton" class="journey-engine-button" type="button" disabled>Save current route</button>
+          <button id="journeyDeleteSavedRouteButton" class="journey-engine-button" type="button" disabled>Delete selected saved route</button>
+        </div>
+        <p class="journey-muted-note">After confirming a new route, save it here. On later journeys, select it from the saved-route list at the top of this section instead of tracing it again.</p>
       </div>
 
       <div class="journey-engine-card">
-        <h3>2. Company and Journey Roles</h3>
+        <h3>2. Prepare the Company</h3>
+        <p class="journey-instruction">Add each travelling Player-hero. These details let the planner calculate pace, role penalties, and fatigue. Enter the values from the character sheets; the site does not connect to D&amp;D Beyond.</p>
         <div id="journeyCharacterRows"></div>
         <button id="addJourneyCharacterButton" class="journey-engine-button" type="button">Add Player-hero</button>
-        <div class="journey-classification-title" style="margin-top:11px">Assign all four roles</div>
+        <div class="journey-classification-title" style="margin-top:11px">Assign the four Journey roles</div>
+        <p class="journey-muted-note">The Guide is one hero. Hunter, Look-out, and Scout each need at least one hero. A hero can take more than one role, but normally suffers −5 on applicable checks and cannot help in a role if also covering another role.</p>
         <div id="journeyRoleAssignments"></div>
         <p class="journey-muted-note">All four roles must be covered. The Guide is unique. Heroes may take multiple roles, but take a −5 penalty to applicable checks and cannot help companions assigned to the same role if they are covering other roles.</p>
         <label class="journey-field-label" for="journeySeason">Season</label>
@@ -661,7 +722,7 @@
         </select>
         <label class="journey-field-label" for="journeyForcedMarchDaysPlan">Planned forced-march days</label>
         <input id="journeyForcedMarchDaysPlan" class="journey-field" type="number" min="0" max="100" step="1" value="0">
-        <p class="journey-muted-note">Travel pace uses the Company's chosen speed. Difficult-ground hexes count as half speed and cannot be crossed on horseback. Each forced-march day doubles travel pace and requires DC 15 Constitution fatigue saves for every Player-hero. Sea-route hexes and navigator's tools are not yet supported by this land-map planner.</p>
+        <p class="journey-muted-note">The group speed normally uses the slowest applicable walking speed. Difficult-ground hexes count as twice the travel effort and cannot be crossed on horseback. A forced-march day doubles movement speed before the travel-rate band is calculated and requires DC 15 Constitution fatigue saves from every hero. This planner currently handles land journeys only; sea routes and Navigator's tools are not included.</p>
         <button id="journeyBeginButton" class="journey-engine-button" type="button" disabled>Begin Journey</button>
         <div id="journeyEngineStatus" class="journey-engine-status">Confirm a route, add the Company, and assign all four roles.</div>
       </div>
@@ -669,6 +730,7 @@
       <div id="journeyActiveControls" hidden>
         <div class="journey-engine-card">
           <h3>Journey in Progress</h3>
+          <p class="journey-instruction">The Company advances when the Guide succeeds at pathfinding. The planner tracks hex progress and pauses whenever a Journey Event or a Perilous Area requires your attention.</p>
           <div id="journeyProgressText" class="journey-engine-progress">No active journey.</div>
           <div class="journey-engine-kpi"><span>Journey Events resolved</span><strong id="journeyEventCount">0</strong></div>
           <div class="journey-engine-kpi"><span>Current fatigue DC</span><strong id="journeyFatigueDCReadout">10</strong></div>
@@ -689,9 +751,41 @@
           <button id="journeyEndEarlyButton" class="journey-engine-button" type="button" hidden>End Journey here (Loremaster decision)</button>
         </div>
 
-        <div id="journeyEventPanel" class="journey-event-panel" hidden>
-          <h3>Resolve Journey Event</h3>
+        
+
+        <div id="journeyFatiguePanel" class="journey-save-panel" hidden>
+          <h3>End-of-Journey Fatigue Saves</h3>
+          <p class="journey-muted-note">Each Player-hero makes a DC <span id="journeyFatigueDCInline">10</span> Constitution save. Enter the raw d20 result; the site adds the character's CON modifier and any qualifying mount bonus.</p>
+          <div id="journeyFatigueRows"></div>
+          <button id="applyJourneyFatigueButton" class="journey-engine-button" type="button">Apply fatigue saves and complete Journey</button>
+        </div>
+        <button id="journeyBeginFatigueButton" class="journey-engine-button" type="button" hidden>Resolve end-of-journey fatigue</button>
+        <button id="journeyStartNewButton" class="journey-engine-button" type="button" hidden>Start a new Journey</button>
+      </div>
+
+      <div class="journey-engine-card">
+        <h3>Journey Log</h3>
+        <div id="journeyLogList"></div>
+        <button id="exportJourneyLogButton" class="journey-engine-button" type="button">Export Journey Log</button>
+      </div>
+    </details>
+
+  </aside>
+
+  <div id="journeyEventPanel" class="journey-event-panel" role="dialog" aria-modal="true" aria-labelledby="journeyEventHeading" hidden><div class="journey-event-card"><div id="journeyEventArtwork" class="journey-event-art" data-event="pending" aria-hidden="true">
+  <div class="journey-event-art-sigil" id="journeyEventArtSigil">✧</div>
+  <div class="journey-event-art-caption"><span>THE ROAD UNFOLDS</span><strong id="journeyEventArtTitle">A Journey Event</strong></div>
+</div>
+          <h3 id="journeyEventHeading">Resolve Journey Event</h3>
           <p id="journeyEventLocationText" class="journey-small-note"></p>
+          <section id="journeyEventResultPanel" class="journey-event-result" hidden>
+            <div class="journey-event-result-kicker">EVENT RESOLVED</div>
+            <h4 id="journeyEventResultTitle">A Journey Event</h4>
+            <p id="journeyEventResultRolls" class="journey-event-result-rolls"></p>
+            <p id="journeyEventResultNotes"></p>
+            <button id="journeyContinueAfterEventButton" class="journey-engine-button" type="button">Continue Journey</button>
+          </section>
+          <div id="journeyEventResolveControls">
           <label class="journey-field-label" for="journeyEventTargetDie">Stage 1 — Target roll (d3)</label>
           <select id="journeyEventTargetDie" class="journey-field"><option value="1">1 — Scouts (Wisdom / Explore)</option><option value="2">2 — Look-outs (Wisdom / Perception)</option><option value="3">3 — Hunters (Wisdom / Hunting)</option></select>
           <div id="journeyEventTargetRoleText" class="journey-muted-note"></div>
@@ -718,35 +812,8 @@
             <div id="journeyEventSaveRows"></div>
             <button id="applyJourneyEventSavesButton" class="journey-engine-button" type="button">Apply saving throws and finish event</button>
           </div>
-        </div>
-
-        <div id="journeyFatiguePanel" class="journey-save-panel" hidden>
-          <h3>End-of-Journey Fatigue Saves</h3>
-          <p class="journey-muted-note">Each Player-hero makes a DC <span id="journeyFatigueDCInline">10</span> Constitution save. Enter the raw d20 result; the site adds the character's CON modifier and any qualifying mount bonus.</p>
-          <div id="journeyFatigueRows"></div>
-          <button id="applyJourneyFatigueButton" class="journey-engine-button" type="button">Apply fatigue saves and complete Journey</button>
-        </div>
-        <button id="journeyBeginFatigueButton" class="journey-engine-button" type="button" hidden>Resolve end-of-journey fatigue</button>
-        <button id="journeyStartNewButton" class="journey-engine-button" type="button" hidden>Start a new Journey</button>
-      </div>
-
-      <div class="journey-engine-card">
-        <h3>Journey Log</h3>
-        <div id="journeyLogList"></div>
-        <button id="exportJourneyLogButton" class="journey-engine-button" type="button">Export Journey Log</button>
-      </div>
-    </details>
-
-    <div id="journeyClassificationLegend" class="journey-classification-legend" hidden>
-      <div class="journey-classification-title">Provisional map classification</div>
-      <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#b65d43"></span>Dark Lands</span><span id="countDark" class="journey-classification-count">—</span></div>
-      <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#87964f"></span>Border Lands</span><span id="countBorder" class="journey-classification-count">—</span></div>
-      <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#d5b77f"></span>Wild Lands</span><span id="countWild" class="journey-classification-count">—</span></div>
-      <div class="journey-classification-row"><span class="journey-classification-name"><span class="journey-land-swatch" style="background:#77736e"></span>Impassable Areas (manual)</span><span id="countImpassable" class="journey-classification-count">Manual</span></div>
-      <p id="journeyClassificationReview" class="journey-small-note"></p>
-    </div>
-    <p class="journey-small-note">Use the manual hex editor to correct any cell. Choose a category brush, then click hexes to paint them. Your edits are saved in this browser; export a backup regularly.</p>
-  </aside>
+          </div>
+        </div></div>
 
   <aside id="infoPanel">
     <div id="infoCategory">World Atlas</div>
@@ -1316,9 +1383,7 @@ let activeImageSize = null;
 let activeLandSampler = null;
 let selectedJourneyHexLayer = null;
 let journeyHexCount = 0;
-let landClassificationPreviewActive = false;
 let journeyClassifiedHexes = new Map();
-let journeyActiveBrush = "inspect";
 const JOURNEY_IMPORTED_OVERRIDES = {
   "-17,50": "dark",
   "-18,51": "dark",
@@ -1955,9 +2020,6 @@ const JOURNEY_TERRAIN_TYPES = {
 };
 let journeyTerrainOverrides = loadJourneyMap(JOURNEY_TERRAIN_STORAGE_KEY, ["road", "open", "hard"], JOURNEY_IMPORTED_EVENT_TERRAIN);
 let journeyDifficultOverrides = loadJourneyMap(JOURNEY_DIFFICULT_STORAGE_KEY, ["yes", "no"], JOURNEY_IMPORTED_DIFFICULT_GROUND);
-let journeyTerrainPreviewActive = false;
-let journeyTerrainBrush = "inspect";
-let journeyTerrainCounts = { road: 0, open: 0, hard: 0, difficult: 0 };
 
 // Perilous Areas are named groups of hexes. Their rating is the mandatory
 // number of Journey Events the Company must resolve before leaving the area.
@@ -1995,14 +2057,6 @@ function loadJourneyMap(storageKey, allowedValues, baseline) {
   }
   return result;
 }
-function saveJourneyTerrainData() {
-  try {
-    localStorage.setItem(JOURNEY_TERRAIN_STORAGE_KEY, JSON.stringify(Object.fromEntries(journeyTerrainOverrides)));
-    localStorage.setItem(JOURNEY_DIFFICULT_STORAGE_KEY, JSON.stringify(Object.fromEntries(journeyDifficultOverrides)));
-  } catch (error) {
-    console.warn("Could not save Journey terrain data in this browser.", error);
-  }
-}
 function getJourneyTerrainData(q, r) {
   const key = q + "," + r;
   const type = journeyTerrainOverrides.get(key) || "open";
@@ -2020,31 +2074,6 @@ function getJourneyTerrainData(q, r) {
     manual: journeyTerrainOverrides.has(key)
   };
 }
-function updateJourneyTerrainCounts(records) {
-  journeyTerrainCounts = { road: 0, open: 0, hard: 0, difficult: 0 };
-  records.forEach(function (record) {
-    const terrain = getJourneyTerrainData(record.q, record.r);
-    journeyTerrainCounts[terrain.id]++;
-    if (terrain.difficult) journeyTerrainCounts.difficult++;
-  });
-  document.getElementById("countTerrainRoad").textContent = journeyTerrainCounts.road.toLocaleString();
-  document.getElementById("countTerrainOpen").textContent = journeyTerrainCounts.open.toLocaleString();
-  document.getElementById("countTerrainHard").textContent = journeyTerrainCounts.hard.toLocaleString();
-  document.getElementById("countDifficultGround").textContent = journeyTerrainCounts.difficult.toLocaleString();
-}
-function setJourneyTerrainBrush(brush) {
-  journeyTerrainBrush = brush;
-  document.querySelectorAll("[data-terrain-brush]").forEach(function (button) {
-    button.setAttribute("aria-pressed", String(button.dataset.terrainBrush === brush));
-  });
-  const labels = {
-    road: "Road (Journey Event DC 10)", open: "Open Terrain (DC 15)", hard: "Hard Terrain (DC 20)",
-    "terrain-auto": "Use default Open Terrain", difficult: "Difficult ground", "not-difficult": "Not difficult ground",
-    "difficulty-auto": "Use default difficult-ground setting", inspect: "Inspect (no painting)"
-  };
-  document.getElementById("journeyTerrainBrushStatus").textContent = "Tool: " + labels[brush];
-}
-
 function normalizeJourneyPerilAreas(areaList) {
   if (!Array.isArray(areaList)) return [];
   const seenIds = new Set();
@@ -2204,41 +2233,17 @@ function loadJourneyManualOverrides() {
   }
   return merged;
 }
-function saveJourneyManualOverrides() {
-  try { localStorage.setItem(JOURNEY_EDIT_STORAGE_KEY, JSON.stringify(Object.fromEntries(journeyManualOverrides))); }
-  catch (error) { console.warn("Could not save Journey hex edits in this browser.", error); }
-}
-function setJourneyBrush(brush) {
-  journeyActiveBrush = brush;
-  document.querySelectorAll("[data-land-brush]").forEach(function (button) {
-    button.setAttribute("aria-pressed", String(button.dataset.landBrush === brush));
-  });
-  const labels = { dark: "Dark Lands", border: "Border Lands", wild: "Wild Lands", impassable: "Impassable", auto: "Restore automatic classification", inspect: "Inspect (no painting)" };
-  document.getElementById("journeyBrushStatus").textContent = "Tool: " + labels[brush];
-}
-
 document.getElementById("perilEditorButton").addEventListener("click", function () {
   if (!journeyModeActive || activeMapId !== "world") return;
   journeyPerilPreviewActive = !journeyPerilPreviewActive;
-  if (journeyPerilPreviewActive) {
-    landClassificationPreviewActive = false;
-    journeyTerrainPreviewActive = false;
-    document.getElementById("landClassificationButton").setAttribute("aria-pressed", "false");
-    document.getElementById("landClassificationButton").textContent = "Show Land Classification Preview";
-    document.getElementById("journeyClassificationLegend").hidden = true;
-    document.getElementById("journeyPaintTools").hidden = true;
-    document.getElementById("terrainEditorButton").setAttribute("aria-pressed", "false");
-    document.getElementById("terrainEditorButton").textContent = "Show Terrain Editor";
-    document.getElementById("journeyTerrainTools").hidden = true;
-    document.getElementById("journeyPerilTools").hidden = false;
-    updateJourneyPerilEditor();
-    setJourneyPerilBrush("add");
-  } else {
-    document.getElementById("journeyPerilTools").hidden = true;
-  }
+  document.getElementById("journeyPerilTools").hidden = !journeyPerilPreviewActive;
   const button = document.getElementById("perilEditorButton");
   button.setAttribute("aria-pressed", String(journeyPerilPreviewActive));
   button.textContent = journeyPerilPreviewActive ? "Hide Perilous Area Editor" : "Show Perilous Area Editor";
+  if (journeyPerilPreviewActive) {
+    updateJourneyPerilEditor();
+    setJourneyPerilBrush("add");
+  }
   drawJourneyHexGrid();
 });
 
@@ -2339,13 +2344,6 @@ function applyJourneyManualOverride(record) {
   record.classification = { ...record.classification, id: chosen.id, label: chosen.label, color: chosen.color, manual: true, review: false };
 }
 
-let journeyClassificationCounts = {
-  dark: 0,
-  border: 0,
-  wild: 0,
-  impassable: 0,
-  review: 0
-};
 
 // Affine calibration fitted from the original Enedwaith references plus
 // the user's northern Forodwaith and southern Lamedon center measurements.
@@ -2461,51 +2459,32 @@ function showInfo(place) {
 // ==================================================
 
 function setJourneyMode(enabled) {
-  // Journey Mode operates on the existing world map only.
-  if (enabled && activeMapId !== "world") {
-    return;
-  }
-
+  if (enabled && activeMapId !== "world") return;
   journeyModeActive = Boolean(enabled);
-
   const button = document.getElementById("journeyModeButton");
   const panel = document.getElementById("journeyPanel");
   const legend = document.getElementById("mapLegend");
   const coordinateReadout = document.getElementById("coordinateReadout");
-
   button.setAttribute("aria-pressed", String(journeyModeActive));
   button.textContent = journeyModeActive ? "Exit Journey Mode" : "Journey Mode";
   panel.hidden = !journeyModeActive;
   legend.hidden = journeyModeActive;
-
   if (!journeyModeActive) {
     journeyOverlayLayer.clearLayers();
     if (journeyRouteLayer) journeyRouteLayer.clearLayers();
     selectedJourneyHexLayer = null;
     journeyHexCount = 0;
-    landClassificationPreviewActive = false;
-    const classificationButton = document.getElementById("landClassificationButton");
-    classificationButton.setAttribute("aria-pressed", "false");
-    classificationButton.textContent = "Show Land Classification Preview";
-    journeyTerrainPreviewActive = false;
-    const terrainButton = document.getElementById("terrainEditorButton");
-    terrainButton.setAttribute("aria-pressed", "false");
-    terrainButton.textContent = "Show Terrain Editor";
-    document.getElementById("journeyTerrainTools").hidden = true;
     journeyPerilPreviewActive = false;
     document.getElementById("perilEditorButton").setAttribute("aria-pressed", "false");
     document.getElementById("perilEditorButton").textContent = "Show Perilous Area Editor";
     document.getElementById("journeyPerilTools").hidden = true;
-    document.getElementById("journeyClassificationLegend").hidden = true;
-    document.getElementById("journeyPaintTools").hidden = true;
+    document.getElementById("journeyEventPanel").hidden = true;
+    journeyEndpointSelection = null;
     coordinateReadout.textContent = "Click the map to find a location's coordinates.";
     return;
   }
-
-  coordinateReadout.textContent = "Journey Mode: hover over a hex to highlight it; click to inspect it.";
-  if (activeImageSize && activeLandSampler) {
-    drawJourneyHexGrid();
-  }
+  coordinateReadout.textContent = "Journey Mode: choose locations or trace a route across the hexes.";
+  if (activeImageSize && activeLandSampler) drawJourneyHexGrid();
 }
 
 
@@ -2652,18 +2631,7 @@ function smoothJourneyClassifications(records) {
   });
 }
 
-function updateJourneyClassificationLegend() {
-  document.getElementById("countDark").textContent = journeyClassificationCounts.dark.toLocaleString();
-  document.getElementById("countBorder").textContent = journeyClassificationCounts.border.toLocaleString();
-  document.getElementById("countWild").textContent = journeyClassificationCounts.wild.toLocaleString();
-  document.getElementById("countImpassable").textContent = journeyClassificationCounts.impassable.toLocaleString();
-  document.getElementById("journeyClassificationReview").textContent =
-    journeyClassificationCounts.review.toLocaleString() + " cells have low-confidence color samples and should be checked. Impassable areas are managed separately.";
-}
-
 function getJourneyHexBaseStyle(hexData) {
-  const classification = hexData.landClass;
-  const terrain = hexData.terrainData;
   const perilArea = hexData.perilArea || null;
   if (journeyPerilPreviewActive && perilArea) {
     return {
@@ -2677,23 +2645,7 @@ function getJourneyHexBaseStyle(hexData) {
       dashArray: "4 2"
     };
   }
-  if (journeyTerrainPreviewActive && terrain) {
-    return {
-      ...JOURNEY_HEX_DEFAULT_STYLE,
-      color: terrain.difficult ? "#9a5744" : JOURNEY_HEX_DEFAULT_STYLE.color,
-      weight: terrain.difficult ? 1.15 : JOURNEY_HEX_DEFAULT_STYLE.weight,
-      fill: true,
-      fillColor: terrain.color,
-      fillOpacity: 0.38,
-      dashArray: terrain.difficult ? "3 2" : null
-    };
-  }
-  return {
-    ...JOURNEY_HEX_DEFAULT_STYLE,
-    fill: landClassificationPreviewActive && Boolean(classification),
-    fillColor: classification ? classification.color : JOURNEY_HEX_DEFAULT_STYLE.fillColor,
-    fillOpacity: landClassificationPreviewActive && classification ? 0.34 : 0
-  };
+  return { ...JOURNEY_HEX_DEFAULT_STYLE, fill: false, fillOpacity: 0 };
 }
 
 function getJourneyHexCenter(q, r) {
@@ -2760,7 +2712,6 @@ function drawJourneyHexGrid() {
   selectedJourneyHexLayer = null;
   journeyHexCount = 0;
   journeyClassifiedHexes = new Map();
-  journeyClassificationCounts = { dark: 0, border: 0, wild: 0, impassable: 0, review: 0 };
 
   const width = activeImageSize.width;
   const height = activeImageSize.height;
@@ -2790,11 +2741,7 @@ function drawJourneyHexGrid() {
   records.forEach(function (record) {
     applyJourneyManualOverride(record);
     journeyClassifiedHexes.set(record.q + "," + record.r, record);
-    if (journeyClassificationCounts[record.id] !== undefined) journeyClassificationCounts[record.id]++;
-    if (record.classification.review && !record.classification.manual) journeyClassificationCounts.review++;
   });
-  updateJourneyClassificationLegend();
-  updateJourneyTerrainCounts(records);
   if (journeyEngineState && journeyEngineState.pendingEvent) updatePendingJourneyEventLocationText();
   if (journeyPerilPreviewActive) updateJourneyPerilEditor();
 
@@ -2837,10 +2784,8 @@ function drawJourneyHexGrid() {
           color: "#ead6a8",
           weight: 1.7,
           opacity: 0.98,
-          fillColor: journeyPerilPreviewActive && hexData.perilArea ? hexData.perilArea.color :
-            (journeyTerrainPreviewActive && hexData.terrainData ? hexData.terrainData.color :
-              (landClassificationPreviewActive && hexData.landClass ? hexData.landClass.color : "#c8aa70")),
-          fillOpacity: (landClassificationPreviewActive || journeyTerrainPreviewActive || journeyPerilPreviewActive) ? 0.58 : 0.20
+          fillColor: journeyPerilPreviewActive && hexData.perilArea ? hexData.perilArea.color : "#c8aa70",
+          fillOpacity: journeyPerilPreviewActive && hexData.perilArea ? 0.58 : 0.20
         });
       }
       document.getElementById("coordinateReadout").textContent =
@@ -2904,47 +2849,6 @@ function drawJourneyHexGrid() {
         });
         return;
       }
-      if (journeyTerrainPreviewActive && journeyTerrainBrush !== "inspect") {
-        let terrainMessage = "";
-        if (journeyTerrainBrush === "road" || journeyTerrainBrush === "open" || journeyTerrainBrush === "hard") {
-          journeyTerrainOverrides.set(hexKey, journeyTerrainBrush);
-          terrainMessage = JOURNEY_TERRAIN_TYPES[journeyTerrainBrush].label + " assigned (Journey Event DC " + JOURNEY_TERRAIN_TYPES[journeyTerrainBrush].dc + ").";
-        } else if (journeyTerrainBrush === "terrain-auto") {
-          journeyTerrainOverrides.delete(hexKey);
-          terrainMessage = "Event terrain restored to the default Open Terrain (DC 15).";
-        } else if (journeyTerrainBrush === "difficult") {
-          journeyDifficultOverrides.set(hexKey, "yes");
-          terrainMessage = "Marked as difficult ground: half travel pace and no horseback travel.";
-        } else if (journeyTerrainBrush === "not-difficult") {
-          journeyDifficultOverrides.set(hexKey, "no");
-          terrainMessage = "Marked as not difficult ground.";
-        } else if (journeyTerrainBrush === "difficulty-auto") {
-          journeyDifficultOverrides.delete(hexKey);
-          terrainMessage = "Difficult-ground setting restored to its default (Hard Terrain is difficult).";
-        }
-        saveJourneyTerrainData();
-        drawJourneyHexGrid();
-        showInfo({
-          name: "Journey Hex " + q + ", " + r,
-          category: "Manual Terrain Classification",
-          description: terrainMessage + "\n\nSaved in this browser. Export terrain edits to back up your work."
-        });
-        return;
-      }
-      if (landClassificationPreviewActive && journeyActiveBrush !== "inspect") {
-        if (journeyActiveBrush === "auto") journeyManualOverrides.set(hexKey, "auto");
-        else journeyManualOverrides.set(hexKey, journeyActiveBrush);
-        saveJourneyManualOverrides();
-        const brushDescription = journeyActiveBrush === "auto" ? "Automatic classification restored" : JOURNEY_MANUAL_CLASSES[journeyActiveBrush].label + " assigned";
-        drawJourneyHexGrid();
-        showInfo({
-          name: "Journey Hex " + q + ", " + r,
-          category: "Manual Land Classification",
-          description: brushDescription + ".\n\nYour correction has been saved in this browser. Select Inspect to examine hexes without changing them."
-        });
-        return;
-      }
-
       if (selectedJourneyHexLayer && selectedJourneyHexLayer !== hexLayer) {
         selectedJourneyHexLayer.setStyle(getJourneyHexBaseStyle(selectedJourneyHexLayer.journeyHexData));
       }
@@ -2954,12 +2858,8 @@ function drawJourneyHexGrid() {
         color: "#f2d48e",
         weight: 2.1,
         opacity: 1,
-        fillColor: journeyPerilPreviewActive && hexData.perilArea
-          ? hexData.perilArea.color
-          : (journeyTerrainPreviewActive && hexData.terrainData
-            ? hexData.terrainData.color
-            : (hexData.landClass ? hexData.landClass.color : "#c5a15e")),
-        fillOpacity: (landClassificationPreviewActive || journeyTerrainPreviewActive || journeyPerilPreviewActive) ? 0.58 : 0.30
+        fillColor: journeyPerilPreviewActive && hexData.perilArea ? hexData.perilArea.color : "#c5a15e",
+        fillOpacity: journeyPerilPreviewActive && hexData.perilArea ? 0.58 : 0.30
       });
 
       document.getElementById("coordinateReadout").textContent =
@@ -3105,7 +3005,14 @@ function showMap(mapId) {
       const marker = L.marker(markerPosition, { icon: makePlaceIcon(place) });
       marker.addTo(markerLayer);
       marker.bindTooltip(place.name);
-      marker.on("click", function () { showInfo(place); });
+      marker.on("click", function (event) {
+        if (journeyModeActive && activeMapId === "world" && journeyEndpointSelection) {
+          L.DomEvent.stopPropagation(event.originalEvent);
+          chooseJourneyEndpoint(place);
+          return;
+        }
+        showInfo(place);
+      });
 
     });
 
@@ -3206,106 +3113,6 @@ document.getElementById("journeyModeButton")
 
   });
 
-document.getElementById("landClassificationButton")
-  .addEventListener("click", function () {
-    if (!journeyModeActive || activeMapId !== "world") return;
-    landClassificationPreviewActive = !landClassificationPreviewActive;
-    if (landClassificationPreviewActive) {
-      journeyTerrainPreviewActive = false;
-      journeyPerilPreviewActive = false;
-      document.getElementById("perilEditorButton").setAttribute("aria-pressed", "false");
-      document.getElementById("perilEditorButton").textContent = "Show Perilous Area Editor";
-      document.getElementById("journeyPerilTools").hidden = true;
-      document.getElementById("terrainEditorButton").setAttribute("aria-pressed", "false");
-      document.getElementById("terrainEditorButton").textContent = "Show Terrain Editor";
-      document.getElementById("journeyTerrainTools").hidden = true;
-    }
-    const button = document.getElementById("landClassificationButton");
-    button.setAttribute("aria-pressed", String(landClassificationPreviewActive));
-    button.textContent = landClassificationPreviewActive
-      ? "Hide Land Classification Preview"
-      : "Show Land Classification Preview";
-    document.getElementById("journeyClassificationLegend").hidden = !landClassificationPreviewActive;
-    document.getElementById("journeyPaintTools").hidden = !landClassificationPreviewActive;
-    if (landClassificationPreviewActive) setJourneyBrush("inspect");
-    drawJourneyHexGrid();
-  });
-
-document.getElementById("terrainEditorButton").addEventListener("click", function () {
-  if (!journeyModeActive || activeMapId !== "world") return;
-  journeyTerrainPreviewActive = !journeyTerrainPreviewActive;
-  if (journeyTerrainPreviewActive) {
-    landClassificationPreviewActive = false;
-    journeyPerilPreviewActive = false;
-    document.getElementById("perilEditorButton").setAttribute("aria-pressed", "false");
-    document.getElementById("perilEditorButton").textContent = "Show Perilous Area Editor";
-    document.getElementById("journeyPerilTools").hidden = true;
-    document.getElementById("landClassificationButton").setAttribute("aria-pressed", "false");
-    document.getElementById("landClassificationButton").textContent = "Show Land Classification Preview";
-    document.getElementById("journeyClassificationLegend").hidden = true;
-    document.getElementById("journeyPaintTools").hidden = true;
-    document.getElementById("journeyTerrainTools").hidden = false;
-    setJourneyTerrainBrush("inspect");
-  } else {
-    document.getElementById("journeyTerrainTools").hidden = true;
-  }
-  const button = document.getElementById("terrainEditorButton");
-  button.setAttribute("aria-pressed", String(journeyTerrainPreviewActive));
-  button.textContent = journeyTerrainPreviewActive ? "Hide Terrain Editor" : "Show Terrain Editor";
-  drawJourneyHexGrid();
-});
-
-document.querySelectorAll("[data-terrain-brush]").forEach(function (button) {
-  button.addEventListener("click", function () { setJourneyTerrainBrush(button.dataset.terrainBrush); });
-});
-
-document.getElementById("exportTerrainEdits").addEventListener("click", function () {
-  const payload = {
-    format: "silver-pilgrims-terrain-edits-v1",
-    eventTerrain: Object.fromEntries(journeyTerrainOverrides),
-    difficultGround: Object.fromEntries(journeyDifficultOverrides)
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "silver-pilgrims-terrain-edits.json";
-  link.click();
-  URL.revokeObjectURL(url);
-});
-
-document.getElementById("clearTerrainEdits").addEventListener("click", function () {
-  if (!window.confirm("Remove browser-only terrain changes and restore the terrain classifications embedded in this website?")) return;
-  journeyTerrainOverrides = new Map(Object.entries(JOURNEY_IMPORTED_EVENT_TERRAIN));
-  journeyDifficultOverrides = new Map(Object.entries(JOURNEY_IMPORTED_DIFFICULT_GROUND));
-  saveJourneyTerrainData();
-  drawJourneyHexGrid();
-  setJourneyTerrainBrush("inspect");
-});
-
-document.querySelectorAll("[data-land-brush]").forEach(function (button) {
-  button.addEventListener("click", function () { setJourneyBrush(button.dataset.landBrush); });
-});
-
-document.getElementById("exportLandEdits").addEventListener("click", function () {
-  const payload = { format: "silver-pilgrims-hex-edits-v1", edits: Object.fromEntries(journeyManualOverrides) };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "silver-pilgrims-hex-edits.json";
-  link.click();
-  URL.revokeObjectURL(url);
-});
-
-document.getElementById("clearLandEdits").addEventListener("click", function () {
-  if (!window.confirm("Discard browser-specific changes and restore the imported map classifications?")) return;
-  journeyManualOverrides = new Map(Object.entries(JOURNEY_IMPORTED_OVERRIDES));
-  saveJourneyManualOverrides();
-  drawJourneyHexGrid();
-  setJourneyBrush("inspect");
-});
-
 // ==================================================
 // JOURNEY ENGINE — RULES FROM THE LORD OF THE RINGS ROLEPLAYING
 // ==================================================
@@ -3356,6 +3163,7 @@ function defaultJourneyEngineState() {
     perilEncounter: null,
     pendingEvent: null,
     pendingOutcome: null,
+    eventReview: null,
     fatigueDC: 10,
     journeyDays: 0,
     baseJourneyDays: 0,
@@ -3392,8 +3200,67 @@ function loadJourneyEngineState() {
 }
 
 let journeyEngineState = loadJourneyEngineState();
+const JOURNEY_ROUTE_LIBRARY_KEY = "silverPilgrimsSavedJourneyRoutesV1";
+let journeySavedRoutes = loadJourneySavedRoutes();
 let journeyRouteLayer = L.featureGroup().addTo(map);
 let journeySaveRowsContext = null;
+let journeyEndpointSelection = null;
+
+function loadJourneySavedRoutes() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(JOURNEY_ROUTE_LIBRARY_KEY) || "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(function (item) {
+      return item && typeof item.id === "string" && typeof item.name === "string" &&
+        typeof item.originName === "string" && typeof item.destinationName === "string" &&
+        Array.isArray(item.route) && item.route.length >= 2 &&
+        item.route.every(function (key) { return typeof key === "string" && /^-?\d+,-?\d+$/.test(key); });
+    });
+  } catch (error) {
+    console.warn("Could not read saved Journey routes.", error);
+    return [];
+  }
+}
+
+function saveJourneyRouteLibrary() {
+  try {
+    localStorage.setItem(JOURNEY_ROUTE_LIBRARY_KEY, JSON.stringify(journeySavedRoutes));
+    return true;
+  } catch (error) {
+    console.warn("Could not save Journey routes in this browser.", error);
+    showJourneyEngineStatus("The browser could not save this route. Export or copy your route data before leaving this page.", true);
+    return false;
+  }
+}
+
+function renderJourneySavedRoutes() {
+  const select = document.getElementById("journeySavedRouteSelect");
+  if (!select) return;
+  const selected = select.value;
+  select.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = journeySavedRoutes.length ? "Choose a saved route" : "No saved routes";
+  select.appendChild(placeholder);
+  journeySavedRoutes.forEach(function (route) {
+    const option = document.createElement("option");
+    option.value = route.id;
+    option.textContent = route.name + " — " + route.originName + " to " + route.destinationName + " (" + (route.route.length - 1) + " hexes)";
+    select.appendChild(option);
+  });
+  if (journeySavedRoutes.some(function (route) { return route.id === selected; })) select.value = selected;
+  updateJourneyRouteLibraryControls();
+}
+
+function updateJourneyRouteLibraryControls() {
+  const select = document.getElementById("journeySavedRouteSelect");
+  const selected = select && journeySavedRoutes.some(function (route) { return route.id === select.value; });
+  const active = Boolean(journeyEngineState.active);
+  const canSave = Boolean(journeyEngineState.routeConfirmed && !active && !journeyEngineState.arrived);
+  document.getElementById("journeyLoadSavedRouteButton").disabled = !selected || active;
+  document.getElementById("journeyDeleteSavedRouteButton").disabled = !selected || active;
+  document.getElementById("journeySaveRouteButton").disabled = !canSave;
+}
 
 function saveJourneyEngineState() {
   try {
@@ -3526,29 +3393,71 @@ function renderJourneyRoleAssignments() {
   container.querySelectorAll("input").forEach(function (control) { control.disabled = locked; });
 }
 
-function populateJourneyLocationSelects() {
-  const origin = document.getElementById("journeyOriginSelect");
-  const destination = document.getElementById("journeyDestinationSelect");
-  if (!origin || !destination || !maps.world || !Array.isArray(maps.world.places)) return;
-  const existingOrigin = journeyEngineState.routeOriginName;
-  const existingDestination = journeyEngineState.routeDestinationName;
-  [origin, destination].forEach(function (select) {
-    select.replaceChildren();
-    const placeholder = document.createElement("option");
-    placeholder.value = "";
-    placeholder.textContent = "Choose a location";
-    select.appendChild(placeholder);
-    maps.world.places.filter(function (place) {
-      return Number.isFinite(place.x) && Number.isFinite(place.y);
-    }).sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (place) {
-      const option = document.createElement("option");
-      option.value = place.name;
-      option.textContent = place.name + (place.category ? " — " + place.category : "");
-      select.appendChild(option);
-    });
-  });
-  if (existingOrigin) origin.value = existingOrigin;
-  if (existingDestination) destination.value = existingDestination;
+function updateJourneyEndpointReadouts() {
+  const origin = document.getElementById("journeyOriginReadout");
+  const destination = document.getElementById("journeyDestinationReadout");
+  const pickDestination = document.getElementById("journeyPickDestinationButton");
+  const startRoute = document.getElementById("journeyStartRouteButton");
+  if (origin) origin.textContent = journeyEngineState.routeOriginName || "Not selected";
+  if (destination) destination.textContent = journeyEngineState.routeDestinationName || "Not selected";
+  if (pickDestination) pickDestination.disabled = !journeyEngineState.routeOriginName || Boolean(journeyEngineState.active || journeyEngineState.arrived);
+  if (startRoute) startRoute.disabled = !journeyEngineState.routeOriginName || !journeyEngineState.routeDestinationName || Boolean(journeyEngineState.active || journeyEngineState.arrived);
+}
+
+function chooseJourneyEndpoint(place) {
+  if (journeyEngineState.active || journeyEngineState.arrived) {
+    journeyEndpointSelection = null;
+    showJourneyEngineStatus("Start a new Journey before changing its route.", true);
+    return;
+  }
+  const nearest = findNearestJourneyHex(place.x, place.y);
+  if (!nearest) {
+    showJourneyEngineStatus("That place does not fall on a recognised land hex. Choose another marked location.", true);
+    return;
+  }
+  if (journeyHexIsImpassable(nearest.key)) {
+    showJourneyEngineStatus("That place maps to an Impassable hex. Choose another marked location.", true);
+    return;
+  }
+  if (journeyEndpointSelection === "origin") {
+    journeyEngineState.route = [];
+    journeyEngineState.routeOriginName = place.name;
+    journeyEngineState.routeOriginHex = nearest.key;
+    journeyEngineState.routeDestinationName = "";
+    journeyEngineState.routeDestinationHex = "";
+    journeyEngineState.routePlanning = false;
+    journeyEngineState.routeConfirmed = false;
+    journeyEngineState.active = false;
+    journeyEngineState.arrived = false;
+    journeyEndpointSelection = null;
+    journeyRouteLayer.clearLayers();
+    updateJourneyEndpointReadouts();
+    updateJourneyRouteStatus("Origin set to " + place.name + ". Next choose “Choose destination on map,” then click the destination marker.", false);
+    showJourneyEngineStatus("Origin selected: " + place.name + ".", false);
+  } else if (journeyEndpointSelection === "destination") {
+    if (!journeyEngineState.routeOriginName) {
+      showJourneyEngineStatus("Choose an origin before choosing a destination.", true);
+      return;
+    }
+    if (nearest.key === journeyEngineState.routeOriginHex) {
+      showJourneyEngineStatus("The origin and destination fall on the same hex. Choose a different place.", true);
+      return;
+    }
+    journeyEngineState.route = [];
+    journeyEngineState.routeDestinationName = place.name;
+    journeyEngineState.routeDestinationHex = nearest.key;
+    journeyEngineState.routePlanning = false;
+    journeyEngineState.routeConfirmed = false;
+    journeyEngineState.active = false;
+    journeyEngineState.arrived = false;
+    journeyEndpointSelection = null;
+    journeyRouteLayer.clearLayers();
+    updateJourneyEndpointReadouts();
+    updateJourneyRouteStatus("Destination set to " + place.name + ". Now choose “Trace route through hexes.”", false);
+    showJourneyEngineStatus("Destination selected: " + place.name + ".", false);
+  }
+  saveJourneyEngineState();
+  updateJourneyEngineControls();
 }
 
 function findJourneyPlace(name) {
@@ -3617,16 +3526,14 @@ function startJourneyRoutePlanning() {
     showJourneyEngineStatus("Activate Journey Mode and wait for the hex grid to load before planning a route.", true);
     return;
   }
-  const originName = document.getElementById("journeyOriginSelect").value;
-  const destinationName = document.getElementById("journeyDestinationSelect").value;
+  const originName = journeyEngineState.routeOriginName;
+  const destinationName = journeyEngineState.routeDestinationName;
   if (!originName || !destinationName || originName === destinationName) {
-    showJourneyEngineStatus("Choose two different locations for the journey.", true);
+    showJourneyEngineStatus("Choose an origin and destination by clicking marked places on the map.", true);
     return;
   }
-  const originPlace = findJourneyPlace(originName);
-  const destinationPlace = findJourneyPlace(destinationName);
-  const originHex = originPlace && findNearestJourneyHex(originPlace.x, originPlace.y);
-  const destinationHex = destinationPlace && findNearestJourneyHex(destinationPlace.x, destinationPlace.y);
+  const originHex = { key: journeyEngineState.routeOriginHex };
+  const destinationHex = { key: journeyEngineState.routeDestinationHex };
   if (!originHex || !destinationHex) {
     showJourneyEngineStatus("One of those locations does not map to a recognized land hex. Choose another location or inspect its map position.", true);
     return;
@@ -3636,7 +3543,7 @@ function startJourneyRoutePlanning() {
     return;
   }
   if (journeyHexIsImpassable(originHex.key) || journeyHexIsImpassable(destinationHex.key)) {
-    showJourneyEngineStatus("The origin or destination is marked Impassable. Correct its land classification before routing.", true);
+    showJourneyEngineStatus("The origin or destination falls in an Impassable hex. Choose a different marked location or adjust the place marker in the map data.", true);
     return;
   }
   journeyEngineState.route = [originHex.key];
@@ -3730,9 +3637,11 @@ function clearJourneyRoute() {
   journeyEngineState = defaultJourneyEngineState();
   journeyEngineState.characters = characters;
   journeyEngineState.roles = roles;
+  journeyEndpointSelection = null;
   saveJourneyEngineState();
   journeyRouteLayer.clearLayers();
-  updateJourneyRouteStatus("Choose an origin and destination, then draw the route on the map.", false);
+  updateJourneyEndpointReadouts();
+  updateJourneyRouteStatus("Step 1: choose an origin and destination by clicking marked places on the map.", false);
   updateJourneyEngineControls();
   renderJourneyLog();
 }
@@ -3952,6 +3861,28 @@ function updatePendingJourneyEventLocationText() {
     ". Event terrain: " + terrain.label + ", ability-check DC " + terrain.dc + ". Land type: " + land + ". Event d20: " + eventMode + ".";
 }
 
+function updateJourneyEventArtwork(eventId, eventName) {
+  const panel = document.getElementById("journeyEventArtwork");
+  const sigil = document.getElementById("journeyEventArtSigil");
+  const title = document.getElementById("journeyEventArtTitle");
+  const heading = document.getElementById("journeyEventHeading");
+  if (!panel || !sigil || !title || !heading) return;
+  const art = {
+    "terrible-misfortune": ["☄", "A Sudden Calamity"],
+    "despair": ["☾", "A Shadow Falls"],
+    "ill-choices": ["⚖", "The Wrong Turning"],
+    "mishap": ["⌁", "A Roadside Mishap"],
+    "short-cut": ["↗", "A Hidden Way"],
+    "chance-meeting": ["♧", "A Chance Encounter"],
+    "joyful-sight": ["✧", "A Joyful Sight"]
+  };
+  const chosen = art[eventId] || ["✧", "A Journey Event"];
+  panel.dataset.event = eventId || "pending";
+  sigil.textContent = chosen[0];
+  title.textContent = eventName || chosen[1];
+  heading.textContent = eventName ? "Journey Event — " + eventName : "Resolve Journey Event";
+}
+
 function beginJourneyEvent(routeIndex, isPerilEvent) {
   const key = journeyEngineState.route[routeIndex];
   const parts = key.split(",").map(Number);
@@ -3965,7 +3896,11 @@ function beginJourneyEvent(routeIndex, isPerilEvent) {
     areaId: isPerilEvent && journeyEngineState.perilEncounter ? journeyEngineState.perilEncounter.areaId : null
   };
   journeyEngineState.pendingOutcome = null;
+  journeyEngineState.eventReview = null;
+  document.getElementById("journeyEventResolveControls").hidden = false;
+  document.getElementById("journeyEventResultPanel").hidden = true;
   updatePendingJourneyEventLocationText();
+  updateJourneyEventArtwork(null, "A Journey Event");
   document.getElementById("journeyEventTargetDie").value = "1";
   document.getElementById("journeyEventD20A").value = "";
   document.getElementById("journeyEventD20B").value = "";
@@ -3976,7 +3911,6 @@ function beginJourneyEvent(routeIndex, isPerilEvent) {
   updateJourneyEngineControls();
   document.getElementById("journeyEventPanel").hidden = false;
   document.getElementById("journeyEventSavePanel").hidden = true;
-  document.getElementById("journeyEventPanel").scrollIntoView({ block: "nearest" });
   saveJourneyEngineState();
 }
 
@@ -4171,6 +4105,7 @@ function resolveJourneyEventCheck() {
   journeyEngineState.journeyDays = Math.max(1, journeyEngineState.journeyDays + event.dayChange);
   journeyEngineState.plannedForcedMarchDays = Math.min(journeyEngineState.plannedForcedMarchDays, journeyEngineState.journeyDays);
   journeyEngineState.pendingOutcome = event;
+  updateJourneyEventArtwork(event.eventId, event.name);
   saveJourneyEngineState();
   if (event.followUp) {
     renderJourneyEventSaveRows(event);
@@ -4272,13 +4207,48 @@ function applyJourneyEventSaves() {
   finalizeJourneyEvent(event);
 }
 
+function renderJourneyEventReview(event) {
+  const resultPanel = document.getElementById("journeyEventResultPanel");
+  if (!event) return;
+  const [eventQ, eventR] = String(event.hexKey || "0,0").split(",").map(Number);
+  const terrain = getJourneyTerrainData(eventQ, eventR);
+  const record = journeyClassifiedHexes && journeyClassifiedHexes.get(event.hexKey);
+  const land = record && record.landClass ? record.landClass.id : "wild";
+  document.getElementById("journeyEventLocationText").textContent =
+    "Hex " + event.hexKey + (event.perilArea ? " — " + event.perilArea : "") +
+    ". Event terrain: " + terrain.label + ", ability-check DC " + event.checkDC +
+    ". Land type: " + land + ". Event d20: " + event.tableMode + ".";
+  updateJourneyEventArtwork(event.eventId, event.name);
+  document.getElementById("journeyEventHeading").textContent = "Journey Event — Resolved";
+  document.getElementById("journeyEventResultTitle").textContent = event.name;
+  document.getElementById("journeyEventResultRolls").textContent =
+    "Journey Event roll " + event.tableRoll + " | " + event.targetAbility + " check " + event.checkTotal + " vs DC " + event.checkDC + " — " + (event.success ? "Success" : "Failure");
+  document.getElementById("journeyEventResultNotes").textContent = event.notes || "The event has been resolved.";
+  document.getElementById("journeyEventResolveControls").hidden = true;
+  document.getElementById("journeyEventSavePanel").hidden = true;
+  resultPanel.hidden = false;
+  document.getElementById("journeyEventPanel").hidden = false;
+}
+
 function finalizeJourneyEvent(event) {
   journeyEngineState.events.push(event);
   journeyEngineState.log.push(event.name + " at hex " + event.hexKey + ": " + event.notes + " Fatigue DC now " + journeyEngineState.fatigueDC + "; journey length " + journeyEngineState.journeyDays + " day(s).");
   journeyEngineState.pendingOutcome = null;
   journeyEngineState.pendingEvent = null;
+  journeyEngineState.eventReview = event;
+  renderJourneyEventReview(event);
+  saveJourneyEngineState();
+  updateJourneyEngineControls();
+  renderJourneyLog();
+  showJourneyEngineStatus("Event resolved. Review its consequences, then continue the Journey.", false);
+}
+
+function continueAfterJourneyEvent() {
+  if (!journeyEngineState.eventReview) return;
+  journeyEngineState.eventReview = null;
   document.getElementById("journeyEventPanel").hidden = true;
-  document.getElementById("journeyEventSavePanel").hidden = true;
+  document.getElementById("journeyEventResultPanel").hidden = true;
+  document.getElementById("journeyEventResolveControls").hidden = false;
 
   if (journeyEngineState.perilEncounter) {
     journeyEngineState.perilEncounter.eventsRemaining -= 1;
@@ -4410,6 +4380,71 @@ function applyJourneyFatigueSaves() {
   showJourneyEngineStatus("Fatigue saves recorded. The Journey Log is complete.", false);
 }
 
+function saveCurrentJourneyRoute() {
+  if (!journeyEngineState.routeConfirmed || journeyEngineState.active || journeyEngineState.arrived) return;
+  const suggested = journeyEngineState.routeOriginName + " to " + journeyEngineState.routeDestinationName;
+  const name = window.prompt("Name this route for the Journey route list:", suggested);
+  if (name == null) return;
+  const cleanName = name.trim().slice(0, 80);
+  if (!cleanName) {
+    showJourneyEngineStatus("Enter a name before saving the route.", true);
+    return;
+  }
+  const route = {
+    id: "route-" + Date.now() + "-" + (journeySavedRoutes.length + 1),
+    name: cleanName,
+    originName: journeyEngineState.routeOriginName,
+    destinationName: journeyEngineState.routeDestinationName,
+    originHex: journeyEngineState.routeOriginHex,
+    destinationHex: journeyEngineState.routeDestinationHex,
+    route: journeyEngineState.route.slice(),
+    savedAt: new Date().toISOString()
+  };
+  journeySavedRoutes.push(route);
+  if (!saveJourneyRouteLibrary()) {
+    journeySavedRoutes.pop();
+    return;
+  }
+  renderJourneySavedRoutes();
+  document.getElementById("journeySavedRouteSelect").value = route.id;
+  updateJourneyRouteLibraryControls();
+  showJourneyEngineStatus("Saved route: " + cleanName + ". You can load it from the route list on a future Journey.", false);
+}
+
+function loadSelectedJourneyRoute() {
+  const selectedId = document.getElementById("journeySavedRouteSelect").value;
+  const saved = journeySavedRoutes.find(function (route) { return route.id === selectedId; });
+  if (!saved || journeyEngineState.active) return;
+  const characters = journeyEngineState.characters;
+  const roles = journeyEngineState.roles;
+  journeyEngineState = defaultJourneyEngineState();
+  journeyEngineState.characters = characters;
+  journeyEngineState.roles = roles;
+  journeyEngineState.routeOriginName = saved.originName;
+  journeyEngineState.routeDestinationName = saved.destinationName;
+  journeyEngineState.routeOriginHex = saved.originHex;
+  journeyEngineState.routeDestinationHex = saved.destinationHex;
+  journeyEngineState.route = saved.route.slice();
+  journeyEngineState.routeConfirmed = true;
+  journeyEndpointSelection = null;
+  saveJourneyEngineState();
+  updateJourneyEndpointReadouts();
+  updateJourneyEngineControls();
+  updateJourneyRouteStatus("Loaded saved route: " + saved.name + ". Review the map line, then prepare the Company and begin.", false);
+  showJourneyEngineStatus("Loaded " + saved.name + ". The route is ready for a new Journey.", false);
+}
+
+function deleteSelectedJourneyRoute() {
+  const select = document.getElementById("journeySavedRouteSelect");
+  const saved = journeySavedRoutes.find(function (route) { return route.id === select.value; });
+  if (!saved || journeyEngineState.active) return;
+  if (!window.confirm("Delete the saved route '" + saved.name + "'? This does not delete the current Journey route.")) return;
+  journeySavedRoutes = journeySavedRoutes.filter(function (route) { return route.id !== saved.id; });
+  saveJourneyRouteLibrary();
+  renderJourneySavedRoutes();
+  showJourneyEngineStatus("Deleted saved route: " + saved.name + ".", false);
+}
+
 function updateJourneyEngineControls() {
   const planning = journeyEngineState.routePlanning;
   const confirmed = journeyEngineState.routeConfirmed;
@@ -4417,13 +4452,17 @@ function updateJourneyEngineControls() {
   const arrived = journeyEngineState.arrived;
   const routeText = journeyEngineState.route.length ? journeyEngineState.route.length - 1 + " hexes" : "No route yet";
   document.getElementById("journeyRouteCount").textContent = routeText;
-  document.getElementById("journeyStartRouteButton").disabled = active;
-  document.getElementById("journeyClearRouteButton").disabled = !journeyEngineState.route.length;
+  document.getElementById("journeyStartRouteButton").disabled = active || arrived || !journeyEngineState.routeOriginName || !journeyEngineState.routeDestinationName;
+  document.getElementById("journeyPickOriginButton").disabled = active || arrived;
+  document.getElementById("journeyPickDestinationButton").disabled = active || arrived || !journeyEngineState.routeOriginName;
+  document.getElementById("journeyClearRouteButton").disabled = !journeyEngineState.route.length && !journeyEngineState.routeOriginName && !journeyEngineState.routeDestinationName;
+  updateJourneyEndpointReadouts();
+  updateJourneyRouteLibraryControls();
   document.getElementById("journeyConfirmRouteButton").disabled = !planning || journeyEngineState.route.length < 2 || journeyEngineState.route[journeyEngineState.route.length - 1] !== journeyEngineState.routeDestinationHex || journeyEngineState.route.length - 1 > 20;
   document.getElementById("journeyBeginButton").disabled = !confirmed || active || arrived;
   document.getElementById("journeyActiveControls").hidden = !active && !arrived;
-  document.getElementById("journeyPathfindingControls").hidden = !active || arrived || Boolean(journeyEngineState.pendingEvent) || Boolean(journeyEngineState.perilEncounter);
-  document.getElementById("journeyEventPanel").hidden = !journeyEngineState.pendingEvent;
+  document.getElementById("journeyPathfindingControls").hidden = !active || arrived || Boolean(journeyEngineState.pendingEvent) || Boolean(journeyEngineState.eventReview) || Boolean(journeyEngineState.perilEncounter);
+  document.getElementById("journeyEventPanel").hidden = !(journeyEngineState.pendingEvent || journeyEngineState.eventReview);
   document.getElementById("journeyProgressText").textContent =
     journeyEngineState.routeOriginName + " → " + journeyEngineState.routeDestinationName + " | Hex " + Math.min(journeyEngineState.currentIndex, journeyEngineState.route.length - 1) + " of " + Math.max(0, journeyEngineState.route.length - 1) + " | " + journeyEngineState.journeyDays + " day(s) | Fatigue DC " + journeyEngineState.fatigueDC;
   document.getElementById("journeyForcedMarchSummary").textContent =
@@ -4471,8 +4510,15 @@ function exportJourneyLog() {
 }
 
 function restoreJourneyPendingUI() {
+  if (journeyEngineState.eventReview) {
+    renderJourneyEventReview(journeyEngineState.eventReview);
+    return;
+  }
   if (!journeyEngineState.pendingEvent) return;
+  document.getElementById("journeyEventResolveControls").hidden = false;
+  document.getElementById("journeyEventResultPanel").hidden = true;
   updatePendingJourneyEventLocationText();
+  updateJourneyEventArtwork(journeyEngineState.pendingOutcome && journeyEngineState.pendingOutcome.eventId, journeyEngineState.pendingOutcome && journeyEngineState.pendingOutcome.name);
   renderJourneyEventTargetOptions();
   document.getElementById("journeyEventPanel").hidden = false;
   if (journeyEngineState.pendingOutcome && journeyEngineState.pendingOutcome.followUp) {
@@ -4485,7 +4531,8 @@ function restoreJourneyPendingUI() {
   }
 }
 function initializeJourneyEngine() {
-  populateJourneyLocationSelects();
+  updateJourneyEndpointReadouts();
+  renderJourneySavedRoutes();
   renderJourneyCharacterRoster();
   updateJourneyRouteStatus();
   updateJourneyEngineControls();
@@ -4529,9 +4576,25 @@ function initializeJourneyEngine() {
     saveJourneyEngineState();
   });
 
+  document.getElementById("journeyPickOriginButton").addEventListener("click", function () {
+    if (journeyEngineState.active) return;
+    journeyEndpointSelection = "origin";
+    showJourneyEngineStatus("Choose the origin: click a named place marker on the map.", false);
+    updateJourneyRouteStatus("Origin selection is active. Click a named place marker on the map.", false);
+  });
+  document.getElementById("journeyPickDestinationButton").addEventListener("click", function () {
+    if (!journeyEngineState.routeOriginName || journeyEngineState.active) return;
+    journeyEndpointSelection = "destination";
+    showJourneyEngineStatus("Choose the destination: click a different named place marker on the map.", false);
+    updateJourneyRouteStatus("Destination selection is active. Click a different named place marker on the map.", false);
+  });
   document.getElementById("journeyStartRouteButton").addEventListener("click", startJourneyRoutePlanning);
   document.getElementById("journeyConfirmRouteButton").addEventListener("click", confirmJourneyRoute);
   document.getElementById("journeyClearRouteButton").addEventListener("click", clearJourneyRoute);
+  document.getElementById("journeySaveRouteButton").addEventListener("click", saveCurrentJourneyRoute);
+  document.getElementById("journeyLoadSavedRouteButton").addEventListener("click", loadSelectedJourneyRoute);
+  document.getElementById("journeyDeleteSavedRouteButton").addEventListener("click", deleteSelectedJourneyRoute);
+  document.getElementById("journeySavedRouteSelect").addEventListener("change", updateJourneyRouteLibraryControls);
   document.getElementById("journeyBeginButton").addEventListener("click", beginJourney);
   document.getElementById("journeyPathfindingButton").addEventListener("click", resolveJourneyPathfinding);
   document.getElementById("journeyEventTargetDie").addEventListener("change", renderJourneyEventTargetOptions);
@@ -4539,6 +4602,7 @@ function initializeJourneyEngine() {
   document.getElementById("journeyEventHelperCharacter").addEventListener("change", updateJourneyEventCheckModeText);
   document.getElementById("resolveJourneyEventButton").addEventListener("click", resolveJourneyEventCheck);
   document.getElementById("applyJourneyEventSavesButton").addEventListener("click", applyJourneyEventSaves);
+  document.getElementById("journeyContinueAfterEventButton").addEventListener("click", continueAfterJourneyEvent);
   document.getElementById("journeyRecordForcedMarchButton").addEventListener("click", renderJourneyForcedMarchRows);
   document.getElementById("applyJourneyForcedMarchButton").addEventListener("click", applyJourneyForcedMarchSaves);
   document.getElementById("journeyBeginFatigueButton").addEventListener("click", renderJourneyFatigueRows);
@@ -4560,9 +4624,10 @@ function initializeJourneyEngine() {
     journeyEngineState = defaultJourneyEngineState();
     journeyEngineState.characters = characters;
     journeyEngineState.roles = roles;
+    journeyEndpointSelection = null;
     saveJourneyEngineState();
     journeyRouteLayer.clearLayers();
-    populateJourneyLocationSelects();
+    updateJourneyEndpointReadouts();
     renderJourneyCharacterRoster();
     updateJourneyRouteStatus();
     updateJourneyEngineControls();
