@@ -393,7 +393,7 @@
       <span class="journey-status-dot"></span>
       <strong id="journeyGridStatusText">Preparing the hex grid...</strong>
     </div>
-    <p class="journey-small-note">Grid alignment is based on four reference clicks. Land, terrain, road, and Peril classifications will be connected next; they are not assigned yet.</p>
+    <p class="journey-small-note">Grid calibration is being checked across the full map. To record a reference, click the exact center of a printed hex in the north, center, or south. The information panel will show both the clicked map coordinate and the grid's predicted center.</p>
   </aside>
 
   <aside id="infoPanel">
@@ -965,28 +965,28 @@ let activeLandSampler = null;
 let selectedJourneyHexLayer = null;
 let journeyHexCount = 0;
 
-// Calibrated from the four user-recorded hex centers:
-// A (548,600), B (538,618), C (559,618), D (548,636).
-// This is a pointy-top hex lattice in the map image's pixel coordinate system.
+// Affine calibration fitted from the original Enedwaith references plus
+// the user's northern Forodwaith and southern Lamedon center measurements.
+// Centers are mapped from axial hex coordinates (q,r) into image pixels.
+// This captures the small scale and rotation differences across the full map.
 const JOURNEY_HEX_GRID = {
-  originX: 548,
-  originY: 600,
-  horizontalSpacing: 21,
-  horizontalStagger: 10.5,
-  // Measured from the user's reference centers: A to D spans 36 px
-  // across two rows, giving 18 px per row (rather than idealized 18.186 px).
-  verticalSpacing: 18,
-  radius: 21 / Math.sqrt(3),
-  verticalRadius: 12
+  originX: 548.26085,
+  originY: 599.68008,
+  qStepX: 21.23628,
+  qStepY: 0.03166,
+  rStepX: 10.61089,
+  rStepY: 18.33642,
+  radius: 12.23727,
+  rotationDegrees: 0.08543
 };
 
 const JOURNEY_HEX_DEFAULT_STYLE = {
-  color: "#dfc99e",
+  color: "#ddc69a",
   weight: 0.7,
-  opacity: 0.001,
-  fill: true,
+  opacity: 0.48,
+  fill: false,
   fillColor: "#dfc99e",
-  fillOpacity: 0.001
+  fillOpacity: 0
 };
 
 
@@ -1055,6 +1055,21 @@ function showInfo(place) {
     });
 
     actions.appendChild(button);
+  }
+
+  if (place.calibrationSample) {
+    const copyButton = document.createElement("button");
+    copyButton.textContent = "Copy calibration sample";
+    copyButton.addEventListener("click", async function () {
+      const sampleText = JSON.stringify(place.calibrationSample);
+      try {
+        await navigator.clipboard.writeText(sampleText);
+        copyButton.textContent = "Sample copied";
+      } catch (error) {
+        copyButton.textContent = "Copy unavailable — select the sample in the panel";
+      }
+    });
+    actions.appendChild(copyButton);
   }
 }
 
@@ -1152,23 +1167,56 @@ function createLandSampler(image, width, height) {
 function getJourneyHexCenter(q, r) {
   return {
     x: JOURNEY_HEX_GRID.originX +
-      JOURNEY_HEX_GRID.horizontalSpacing * q +
-      JOURNEY_HEX_GRID.horizontalStagger * r,
+      JOURNEY_HEX_GRID.qStepX * q +
+      JOURNEY_HEX_GRID.rStepX * r,
     y: JOURNEY_HEX_GRID.originY +
-      JOURNEY_HEX_GRID.verticalSpacing * r
+      JOURNEY_HEX_GRID.qStepY * q +
+      JOURNEY_HEX_GRID.rStepY * r
   };
 }
 
 function getJourneyHexCorners(center) {
   const corners = [];
+  const rotation = JOURNEY_HEX_GRID.rotationDegrees || 0;
   for (let i = 0; i < 6; i++) {
-    const angle = (-90 + i * 60) * Math.PI / 180;
+    const angle = (-90 + rotation + i * 60) * Math.PI / 180;
     corners.push([
       center.x + JOURNEY_HEX_GRID.radius * Math.cos(angle),
-      center.y + JOURNEY_HEX_GRID.verticalRadius * Math.sin(angle)
+      center.y + JOURNEY_HEX_GRID.radius * Math.sin(angle)
     ]);
   }
   return corners;
+}
+
+function getJourneyHexGridBounds(width, height) {
+  // Convert the four image corners back into axial q/r coordinates.
+  // A two-cell margin includes cells whose polygons touch the map edges.
+  const det =
+    JOURNEY_HEX_GRID.qStepX * JOURNEY_HEX_GRID.rStepY -
+    JOURNEY_HEX_GRID.rStepX * JOURNEY_HEX_GRID.qStepY;
+
+  const imageCorners = [
+    [0, 0], [width, 0], [0, height], [width, height]
+  ];
+
+  const axialCorners = imageCorners.map(function (point) {
+    const dx = point[0] - JOURNEY_HEX_GRID.originX;
+    const dy = point[1] - JOURNEY_HEX_GRID.originY;
+    return {
+      q: (dx * JOURNEY_HEX_GRID.rStepY - JOURNEY_HEX_GRID.rStepX * dy) / det,
+      r: (JOURNEY_HEX_GRID.qStepX * dy - dx * JOURNEY_HEX_GRID.qStepY) / det
+    };
+  });
+
+  const qValues = axialCorners.map(function (point) { return point.q; });
+  const rValues = axialCorners.map(function (point) { return point.r; });
+
+  return {
+    minQ: Math.floor(Math.min.apply(null, qValues)) - 2,
+    maxQ: Math.ceil(Math.max.apply(null, qValues)) + 2,
+    minR: Math.floor(Math.min.apply(null, rValues)) - 2,
+    maxR: Math.ceil(Math.max.apply(null, rValues)) + 2
+  };
 }
 
 function drawJourneyHexGrid() {
@@ -1182,19 +1230,10 @@ function drawJourneyHexGrid() {
 
   const width = activeImageSize.width;
   const height = activeImageSize.height;
-  const radius = JOURNEY_HEX_GRID.radius;
-  const verticalRadius = JOURNEY_HEX_GRID.verticalRadius;
-  const rowStep = JOURNEY_HEX_GRID.verticalSpacing;
+  const bounds = getJourneyHexGridBounds(width, height);
 
-  const minR = Math.ceil((-verticalRadius - JOURNEY_HEX_GRID.originY) / rowStep);
-  const maxR = Math.floor((height + verticalRadius - JOURNEY_HEX_GRID.originY) / rowStep);
-
-  for (let r = minR; r <= maxR; r++) {
-    const rowBaseX = JOURNEY_HEX_GRID.originX + JOURNEY_HEX_GRID.horizontalStagger * r;
-    const minQ = Math.ceil((-radius - rowBaseX) / JOURNEY_HEX_GRID.horizontalSpacing);
-    const maxQ = Math.floor((width + radius - rowBaseX) / JOURNEY_HEX_GRID.horizontalSpacing);
-
-    for (let q = minQ; q <= maxQ; q++) {
+  for (let r = bounds.minR; r <= bounds.maxR; r++) {
+    for (let q = bounds.minQ; q <= bounds.maxQ; q++) {
       const center = getJourneyHexCenter(q, r);
       if (center.x < 0 || center.x > width || center.y < 0 || center.y > height) continue;
       if (!activeLandSampler(center.x, center.y)) continue;
@@ -1263,13 +1302,31 @@ function drawJourneyHexGrid() {
         document.getElementById("coordinateReadout").textContent =
           "Selected hex q:" + q + " / r:" + r + " — X: " + hexData.x + " | Y: " + hexData.y;
 
+        const clickedX = Number(event.latlng.lng.toFixed(2));
+        const clickedY = Number((activeImageSize.height - event.latlng.lat).toFixed(2));
+        const offsetX = Number((clickedX - center.x).toFixed(2));
+        const offsetY = Number((clickedY - center.y).toFixed(2));
+        const calibrationSample = {
+          q: q,
+          r: r,
+          x: clickedX,
+          y: clickedY,
+          predictedX: Number(center.x.toFixed(2)),
+          predictedY: Number(center.y.toFixed(2)),
+          offsetX: offsetX,
+          offsetY: offsetY
+        };
+
         showInfo({
           name: "Journey Hex " + q + ", " + r,
-          category: "Journey Grid Reference",
+          category: "Journey Grid Reference · Calibration Sample",
           description:
             "Grid reference: q=" + q + ", r=" + r +
-            "\nCell center: X=" + hexData.x + ", Y=" + hexData.y +
-            "\n\nThis cell has been detected as land by sampling the map image. Its Border/Wild/Dark classification, terrain, road status, and Peril rating have not yet been assigned."
+            "\n\nYour click: X=" + clickedX + ", Y=" + clickedY +
+            "\nGrid center: X=" + calibrationSample.predictedX + ", Y=" + calibrationSample.predictedY +
+            "\nOffset: X=" + offsetX + ", Y=" + offsetY +
+            "\n\nFor calibration, click as close as possible to the center of a PRINTED hex. Record samples from far north, near the original calibration area, and far south. The q/r values identify the cell the current grid assigned.",
+          calibrationSample: calibrationSample
         });
       });
 
