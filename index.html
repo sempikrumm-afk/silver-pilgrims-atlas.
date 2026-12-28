@@ -727,6 +727,18 @@
     .journey-rest-status { font-size:12px;line-height:1.45;color:#c8bea9;margin:7px 0; }
     .journey-feeling { display:block;margin-top:5px;color:#d7c99e;font-style:italic; }
 
+    .journey-fatigue-outcome-overlay { position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(7,10,8,.84);backdrop-filter:blur(4px); }
+    .journey-fatigue-outcome-overlay[hidden] { display:none !important; }
+    .journey-fatigue-outcome-card { width:min(820px,100%);max-height:min(88vh,900px);overflow:auto;padding:22px 24px;color:#e6dcc5;background:linear-gradient(145deg,#222b25,#131915);border:1px solid #b69a62;box-shadow:0 18px 60px rgba(0,0,0,.65); }
+    .journey-fatigue-outcome-card h2 { margin:0 0 7px;color:#ead9b1;font:normal 28px Georgia,serif; }
+    .journey-fatigue-intro { color:#c7baa0;font:italic 14px Georgia,serif;line-height:1.5;margin:0 0 16px; }
+    .journey-fatigue-person-result { display:flex;gap:14px;align-items:flex-start;padding:13px 0;border-top:1px solid rgba(190,165,112,.28); }
+    .journey-fatigue-portrait { width:64px;height:64px;object-fit:cover;border-radius:50%;border:1px solid #b69a62;flex:0 0 auto; }
+    .journey-fatigue-person-copy h3 { margin:0 0 4px;color:#f0e6cf;font:normal 18px Georgia,serif; }
+    .journey-fatigue-person-copy p { margin:4px 0;font-size:12px;line-height:1.45; }
+    .journey-fatigue-feeling { color:#e4d09e;font:italic 14px Georgia,serif !important; }
+    .journey-fatigue-roll { color:#c7baa0; }
+    .journey-fatigue-mechanics { color:#b9c5b8; }
 </style>
 </head>
 <body>
@@ -1005,7 +1017,7 @@
 <section class="journey-screen" data-journey-screen="route">
 <div class="journey-engine-card">
 <h3>1. Chart the Route</h3>
-<p class="journey-instruction">Choose where the Company sets out and where it hopes to arrive. Load a saved itinerary, or select the two marked places on the map and trace the actual path between them. The hex route is the rules-facing version of the Company's chosen road.</p>
+<p class="journey-instruction">The Company always sets out from the Silver Pilgrims' current position, shown by its seal on the map. Begin tracing a route from that hex without choosing a destination first. When the route reaches a hex containing a named Point of Interest, click that place marker to make it the destination. A journey leg may contain up to 20 hexes after the Company's starting hex.</p>
 <label class="journey-field-label" for="journeySavedRouteSelect">Use a saved route</label>
 <select class="journey-field" id="journeySavedRouteSelect"><option value="">No saved routes</option></select>
 <button class="journey-engine-button" disabled="" id="journeyLoadSavedRouteButton" type="button">Load selected route</button>
@@ -1013,23 +1025,23 @@
 <div class="journey-route-separator"></div>
 <div class="journey-classification-title">Or create a new route</div>
 <div class="journey-endpoint-readout">
-<div><span>FROM</span><strong id="journeyOriginReadout">Not selected</strong></div>
+<div><span>FROM</span><strong id="journeyOriginReadout">The Silver Pilgrims</strong></div>
 <div class="journey-endpoint-arrow">→</div>
-<div><span>TO</span><strong id="journeyDestinationReadout">Not selected</strong></div>
+<div><span>TO</span><strong id="journeyDestinationReadout">Choose a Point of Interest at the route's end</strong></div>
 </div>
 <div class="journey-engine-grid">
-<button class="journey-engine-button" id="journeyPickOriginButton" type="button">1. Choose origin on map</button>
-<button class="journey-engine-button" id="journeyUseCompanyPositionButton" type="button">Use the Company's current position</button>
-<button class="journey-engine-button" disabled="" id="journeyPickDestinationButton" type="button">2. Choose destination on map</button>
-<button class="journey-engine-button wide" disabled="" id="journeyStartRouteButton" type="button">3. Trace route through hexes</button>
+<button class="journey-engine-button" id="journeyPickOriginButton" type="button">Set the Silver Pilgrims' first location</button>
+<button class="journey-engine-button" id="journeyUseCompanyPositionButton" hidden type="button">Use the Company's current position</button>
+<button class="journey-engine-button" hidden disabled="" id="journeyPickDestinationButton" type="button">Choose destination on map</button>
+<button class="journey-engine-button wide" disabled="" id="journeyStartRouteButton" type="button">Begin tracing route from the Silver Pilgrims</button>
 </div>
 <div class="journey-engine-kpi"><span>Route length</span><strong id="journeyRouteCount">No route yet</strong></div>
 <div class="journey-engine-grid">
-<button class="journey-engine-button" disabled="" id="journeyConfirmRouteButton" type="button">Confirm route</button>
+<button class="journey-engine-button" disabled="" id="journeyConfirmRouteButton" type="button">Confirm destination and route</button>
 <button class="journey-engine-button" disabled="" id="journeyClearRouteButton" type="button">Clear / reset route</button>
 </div>
-<div class="journey-engine-status" id="journeyRouteStatus">Step 1: choose “Choose origin on map,” then click a named place marker. Repeat for the destination.</div>
-<p class="journey-muted-note">Trace adjacent hexes in travel order, following passes, bridges, fords, roads, and the shape of the land. Click an earlier hex to remove the later part of the route. The starting hex is not counted. Each Journey leg is limited to 20 hexes; longer journeys should be divided into separate legs.</p>
+<div class="journey-engine-status" id="journeyRouteStatus">The Silver Pilgrims' current position will be used as the starting hex. Begin tracing, then click a Point of Interest marker located on the final hex to lock in the destination.</div>
+<p class="journey-muted-note">Trace adjacent hexes in travel order, following passes, bridges, fords, roads, and the shape of the land. Click an earlier hex to shorten the route. To set the destination, click a non-Region Point of Interest marker whose hex lies on the traced route; the route will end at that hex. The starting hex is not counted. Each Journey leg is limited to 20 hexes.</p>
 <div class="journey-engine-grid">
 <button class="journey-engine-button" disabled="" id="journeySaveRouteButton" type="button">Save current route</button>
 <button class="journey-engine-button" disabled="" id="journeyDeleteSavedRouteButton" type="button">Delete selected saved route</button>
@@ -1126,28 +1138,28 @@
 <button class="journey-engine-button" hidden="" id="journeySkipRemainingForcedMarchButton" type="button">Waive uncompleted forced-march days</button>
 <div class="journey-save-panel" hidden="" id="journeyForcedMarchPanel">
 <strong>Forced March — DC 15 Constitution fatigue saves</strong>
-<p class="journey-muted-note">At the end of each forced-march day, every hero makes a DC 15 Constitution save. Enter only the raw d20 result; the ledger adds the hero's CON modifier. Mount bonuses do not apply to these daily saves. A failure adds exhaustion according to how far the modified total misses the DC.</p>
+<p class="journey-muted-note">At the end of each forced-march day, every hero makes a DC 15 Constitution save. Enter the final saving-throw total after adding the hero's CON modifier. There is no upper limit on the total; the ledger compares exactly what you enter against DC 15. Mount bonuses do not apply to these daily saves.</p>
 <div id="journeyForcedMarchRows"></div>
 <button class="journey-engine-button" id="applyJourneyForcedMarchButton" type="button">Apply daily saves</button>
 </div>
+<div class="journey-rest-interlude" hidden id="journeyRestInterlude">
+  <h3>A Pause Upon the Road</h3>
+  <p class="journey-muted-note">The Company may rest while its Journey is underway, when no unresolved Journey Event or Perilous Area encounter is demanding attention. The first short rest of this Journey takes 8 hours; each additional short rest takes 1 hour. The ledger records the time spent resting but does not spend Hit Dice or restore class features—apply those changes on the characters' sheets.</p>
+  <div class="journey-rest-status" id="journeyRestStatus">No short rest has been taken during this Journey.</div>
+  <button class="journey-engine-button" id="journeyTakeShortRestButton" type="button">Take the first 8-hour Short Rest</button>
+</div>
+
 <button class="journey-engine-button" hidden="" id="journeyEndEarlyButton" type="button">End Journey here (Loremaster decision)</button>
 </div>
 </section>
 <section class="journey-screen" data-journey-screen="conclusion" hidden="">
 <div class="journey-save-panel" hidden="" id="journeyFatiguePanel">
 <h3>End-of-Journey Fatigue Saves</h3>
-<p class="journey-muted-note">When the Journey ends, each hero makes a Constitution save against the accumulated fatigue DC (<strong>DC <span id="journeyFatigueDCInline">10</span></strong>). Enter the raw d20 result. The ledger adds the hero's CON modifier and, when they rode for at least half the journey (rounded up), their mount's CON modifier. A failed save adds exhaustion; the degree of failure determines how many levels.</p>
+<p class="journey-muted-note">When the Journey ends, each hero makes a Constitution save against the accumulated fatigue DC (<strong>DC <span id="journeyFatigueDCInline">10</span></strong>). Enter the final saving-throw total, including the hero's CON modifier and, when they rode for at least half the Journey's travel days (rounded up), the mount's CON modifier. Totals above 20 are valid. The ledger does not add the modifiers again.</p>
 <div id="journeyFatigueRows"></div>
 <button class="journey-engine-button" id="applyJourneyFatigueButton" type="button">Apply fatigue saves and complete Journey</button>
 </div>
 <div class="journey-outcome-summary" hidden="" id="journeyOutcomeSummary"></div>
-
-<div class="journey-rest-interlude" hidden id="journeyRestInterlude">
-  <h3>Between Journeys — A Time to Rest</h3>
-  <p class="journey-muted-note">The Company may take a short rest before setting out again. The first short rest in this interval takes 8 hours; each additional short rest before the next Journey takes 1 hour. The ledger records the time, but does not automatically spend Hit Dice or restore class features. Apply those changes on the characters' sheets.</p>
-  <div class="journey-rest-status" id="journeyRestStatus">No short rest has been recorded in this interval.</div>
-  <button class="journey-engine-button" id="journeyTakeShortRestButton" type="button">Take a Short Rest</button>
-</div>
 
 <button class="journey-engine-button" hidden="" id="journeyBeginFatigueButton" type="button">Resolve end-of-journey fatigue</button>
 <button class="journey-engine-button" hidden="" id="journeyStartNewButton" type="button">Start a new Journey</button>
@@ -1264,6 +1276,15 @@
 </main>
 <!-- Leaflet mapping library -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<div class="journey-fatigue-outcome-overlay" hidden id="journeyFatigueOutcomeModal" role="dialog" aria-modal="true" aria-labelledby="journeyFatigueOutcomeTitle">
+  <div class="journey-fatigue-outcome-card">
+    <div class="workspace-kicker">THE ROAD HAS LEFT ITS MARK</div>
+    <h2 id="journeyFatigueOutcomeTitle">The Company's Condition</h2>
+    <p class="journey-fatigue-intro">The journey is complete. These are the effects the road has left upon each member of the Silver Pilgrims.</p>
+    <div id="journeyFatigueOutcomeCards"></div>
+    <button class="journey-engine-button" id="journeyFatigueOutcomeCloseButton" type="button">Continue to the Journey Chronicle</button>
+  </div>
+</div>
 <script>
 
 // ==================================================
@@ -4106,7 +4127,7 @@ function renderCompanyPositionMarker() {
   });
   const marker = L.marker([activeImageSize.height - position.y, position.x], {icon:icon, keyboard:true, title:"The Silver Pilgrims — current position"});
   marker.addTo(companyPositionLayer);
-  marker.bindTooltip("The Silver Pilgrims · " + (position.placeName || "Current position"), {className:"company-position-tooltip", direction:"top"});
+  marker.bindTooltip("The Silver Pilgrims", {className:"company-position-tooltip", direction:"top"});
   marker.on("click", function (event) {
     if (event.originalEvent) L.DomEvent.stopPropagation(event.originalEvent);
     showInfo({name:"The Silver Pilgrims",category:"Company's Current Position",description:(position.placeName || "Current position") + "\nGrid reference: " + position.hexKey + "\nLast recorded: " + (position.updatedAt ? new Date(position.updatedAt).toLocaleString() : "unknown") + "\n\nThis marker carries forward between journeys."});
@@ -4125,7 +4146,7 @@ function useJourneyCompanyPositionAsOrigin() {
     return;
   }
   journeyEngineState.route = [];
-  journeyEngineState.routeOriginName = position.placeName || "The Company's Current Position";
+  journeyEngineState.routeOriginName = "The Silver Pilgrims";
   journeyEngineState.routeOriginHex = key;
   journeyEngineState.routeOriginPlaceId = null;
   journeyEngineState.routeDestinationName = "";
@@ -4522,6 +4543,10 @@ function showMap(mapId) {
           }
           return;
         }
+        if (activeWorkspace === "journey" && activeMapId === "world" && journeyEngineState && journeyEngineState.routePlanning) {
+          lockJourneyDestinationAtPoi(place);
+          return;
+        }
         if (journeyModeActive && activeMapId === "world" && journeyEndpointSelection) {
           chooseJourneyEndpoint(place);
           return;
@@ -4700,6 +4725,11 @@ function defaultJourneyEngineState() {
     log: [],
     characterEffects: {},
     fatigueResults: null,
+    fatigueOutcomeCards: [],
+    fatigueOutcomeAcknowledged: false,
+    journeyShortRestCount: 0,
+    journeyShortRestHours: 0,
+    journeyRestHistory: [],
     startedAt: null,
     endedAt: null
   };
@@ -4722,7 +4752,11 @@ function loadJourneyEngineState() {
       pendingPoiAfterPeril: saved.pendingPoiAfterPeril && typeof saved.pendingPoiAfterPeril === "object" ? saved.pendingPoiAfterPeril : null,
       log: Array.isArray(saved.log) ? saved.log : [],
       characterEffects: saved.characterEffects && typeof saved.characterEffects === "object" ? saved.characterEffects : {},
-      forcedMarchExhaustion: saved.forcedMarchExhaustion && typeof saved.forcedMarchExhaustion === "object" ? saved.forcedMarchExhaustion : {}
+      forcedMarchExhaustion: saved.forcedMarchExhaustion && typeof saved.forcedMarchExhaustion === "object" ? saved.forcedMarchExhaustion : {},
+      fatigueOutcomeCards: Array.isArray(saved.fatigueOutcomeCards) ? saved.fatigueOutcomeCards : [],
+      journeyShortRestCount: Math.max(0, Math.floor(Number(saved.journeyShortRestCount) || 0)),
+      journeyShortRestHours: Math.max(0, Number(saved.journeyShortRestHours) || 0),
+      journeyRestHistory: Array.isArray(saved.journeyRestHistory) ? saved.journeyRestHistory.slice(-100) : []
     };
   } catch (error) {
     console.warn("Could not restore the saved Journey Engine session.", error);
@@ -5231,17 +5265,50 @@ function renderJourneyRoleAssignments() {
   container.querySelectorAll("input").forEach(function (control) { control.disabled = locked; });
 }
 
+function syncJourneyOriginToCompanyPosition(force) {
+  const position = companyContinuityState && companyContinuityState.position;
+  if (!position || journeyEngineState.active || journeyEngineState.arrived || journeyEngineState.routePlanning) return false;
+  const key = position.hexKey;
+  if (!key || journeyHexIsImpassable(key)) return false;
+  const hasRoute = journeyEngineState.route && journeyEngineState.route.length > 0;
+  const originMismatch = journeyEngineState.routeOriginHex !== key || (hasRoute && journeyEngineState.route[0] !== key);
+  if (!force && hasRoute && !originMismatch) {
+    journeyEngineState.routeOriginName = "The Silver Pilgrims";
+    journeyEngineState.routeOriginHex = key;
+    journeyEngineState.routeOriginPlaceId = null;
+    return false;
+  }
+  if (originMismatch || force) {
+    journeyEngineState.route = [];
+    journeyEngineState.routeDestinationName = "";
+    journeyEngineState.routeDestinationHex = "";
+    journeyEngineState.routeDestinationPlaceId = null;
+    journeyEngineState.routePlanning = false;
+    journeyEngineState.routeConfirmed = false;
+  }
+  journeyEngineState.routeOriginName = "The Silver Pilgrims";
+  journeyEngineState.routeOriginHex = key;
+  journeyEngineState.routeOriginPlaceId = null;
+  return true;
+}
+
 function updateJourneyEndpointReadouts() {
+  syncJourneyOriginToCompanyPosition(false);
   const origin = document.getElementById("journeyOriginReadout");
   const destination = document.getElementById("journeyDestinationReadout");
+  const pickOrigin = document.getElementById("journeyPickOriginButton");
   const pickDestination = document.getElementById("journeyPickDestinationButton");
   const startRoute = document.getElementById("journeyStartRouteButton");
-  if (origin) origin.textContent = journeyEngineState.routeOriginName || "Not selected";
-  if (destination) destination.textContent = journeyEngineState.routeDestinationName || "Not selected";
-  if (pickDestination) pickDestination.disabled = !journeyEngineState.routeOriginName || Boolean(journeyEngineState.active || journeyEngineState.arrived);
-  if (startRoute) startRoute.disabled = !journeyEngineState.routeOriginName || !journeyEngineState.routeDestinationName || Boolean(journeyEngineState.active || journeyEngineState.arrived);
+  if (origin) origin.textContent = journeyEngineState.routeOriginName || "Set the Company's first location";
+  if (destination) destination.textContent = journeyEngineState.routeDestinationName || "Not yet chosen — click a Point of Interest at the route's end";
+  if (pickOrigin) {
+    pickOrigin.hidden = Boolean(companyContinuityState.position);
+    pickOrigin.disabled = Boolean(companyContinuityState.position) || Boolean(journeyEngineState.active || journeyEngineState.arrived);
+  }
+  if (pickDestination) pickDestination.disabled = true;
+  if (startRoute) startRoute.disabled = !journeyEngineState.routeOriginHex || Boolean(journeyEngineState.active || journeyEngineState.arrived || journeyEngineState.routeConfirmed);
   const usePosition = document.getElementById("journeyUseCompanyPositionButton");
-  if (usePosition) usePosition.disabled = !companyContinuityState.position || Boolean(journeyEngineState.active || journeyEngineState.arrived);
+  if (usePosition) usePosition.hidden = true;
 }
 
 function chooseJourneyEndpoint(place) {
@@ -5265,9 +5332,10 @@ function chooseJourneyEndpoint(place) {
   }
   if (journeyEndpointSelection === "origin") {
     journeyEngineState.route = [];
-    journeyEngineState.routeOriginName = place.name;
+    journeyEngineState.routeOriginName = "The Silver Pilgrims";
     journeyEngineState.routeOriginHex = nearest.key;
-    journeyEngineState.routeOriginPlaceId = place.id || null;
+    journeyEngineState.routeOriginPlaceId = null;
+    saveCompanyPositionAtHex(nearest.key, place.name, true);
     journeyEngineState.routeDestinationName = "";
     journeyEngineState.routeDestinationHex = "";
     journeyEngineState.routeDestinationPlaceId = null;
@@ -5278,8 +5346,8 @@ function chooseJourneyEndpoint(place) {
     journeyEndpointSelection = null;
     journeyRouteLayer.clearLayers();
     updateJourneyEndpointReadouts();
-    updateJourneyRouteStatus("Origin set to " + place.name + ". Next choose “Choose destination on map,” then click the destination marker.", false);
-    showJourneyEngineStatus("Origin selected: " + place.name + ".", false);
+    updateJourneyRouteStatus("The Silver Pilgrims' first location is set at " + place.name + ". Begin tracing a route, then click a Point of Interest marker at the route's end to choose the destination.", false);
+    showJourneyEngineStatus("The Silver Pilgrims' starting position is set at " + place.name + ".", false);
   } else if (journeyEndpointSelection === "destination") {
     if (!journeyEngineState.routeOriginName) {
       showJourneyEngineStatus("Choose an origin before choosing a destination.", true);
@@ -5305,6 +5373,40 @@ function chooseJourneyEndpoint(place) {
   }
   saveJourneyEngineState();
   updateJourneyEngineControls();
+}
+
+function lockJourneyDestinationAtPoi(place) {
+  if (!place || isRegionPlace(place)) {
+    updateJourneyRouteStatus("Region markers are not destinations. Choose a specific settlement, landmark, ruin, crossing, or other Point of Interest.", true);
+    return false;
+  }
+  if (!journeyEngineState.routePlanning || journeyEngineState.route.length < 2) {
+    updateJourneyRouteStatus("Trace at least one hex from the Silver Pilgrims before selecting a destination.", true);
+    return false;
+  }
+  const nearest = findNearestJourneyHex(place.x, place.y);
+  if (!nearest || journeyHexIsImpassable(nearest.key)) {
+    updateJourneyRouteStatus("That Point of Interest does not sit on a traversable Journey hex.", true);
+    return false;
+  }
+  const routeIndex = journeyEngineState.route.indexOf(nearest.key);
+  if (routeIndex < 1) {
+    updateJourneyRouteStatus("The route has not reached " + place.name + " yet. Continue tracing adjacent hexes to its hex, then click its marker.", true);
+    return false;
+  }
+  journeyEngineState.route = journeyEngineState.route.slice(0, routeIndex + 1);
+  journeyEngineState.routeDestinationName = place.name;
+  journeyEngineState.routeDestinationHex = nearest.key;
+  journeyEngineState.routeDestinationPlaceId = place.id || null;
+  journeyEngineState.routePlanning = false;
+  journeyEngineState.routeConfirmed = false;
+  saveJourneyEngineState();
+  renderJourneyRoute();
+  updateJourneyRouteStatus("Destination locked: " + place.name + ". The route contains " + routeIndex + " hexes after the Silver Pilgrims' starting hex. Confirm the route to continue.", false);
+  updateJourneyEndpointReadouts();
+  updateJourneyEngineControls();
+  showJourneyEngineStatus(place.name + " is now the Journey destination.", false);
+  return true;
 }
 
 function findJourneyPlace(name) {
@@ -5348,7 +5450,7 @@ function renderJourneyRoute() {
   const first = positions[0];
   const last = positions[positions.length - 1];
   if (first) L.circleMarker(first, { radius: 6, color: "#f5e6c5", weight: 2, fillColor: "#6d8e68", fillOpacity: 1 }).bindTooltip("Journey origin").addTo(journeyRouteLayer);
-  if (last && positions.length > 1) L.circleMarker(last, { radius: 6, color: "#f5e6c5", weight: 2, fillColor: "#9b5744", fillOpacity: 1 }).bindTooltip("Journey destination").addTo(journeyRouteLayer);
+  if (last && positions.length > 1) L.circleMarker(last, { radius: 6, color: "#f5e6c5", weight: 2, fillColor: journeyEngineState.routeDestinationHex ? "#9b5744" : "#b69a62", fillOpacity: 1 }).bindTooltip(journeyEngineState.routeDestinationHex ? "Journey destination: " + journeyEngineState.routeDestinationName : "End of traced route — click a Point of Interest marker here to set the destination").addTo(journeyRouteLayer);
   if (journeyEngineState.currentIndex != null && positions[journeyEngineState.currentIndex]) {
     L.circleMarker(positions[journeyEngineState.currentIndex], { radius: 8, color: "#fff0c9", weight: 2, fillColor: "#c9a45f", fillOpacity: 1 }).bindTooltip("Company's current position").addTo(journeyRouteLayer);
   }
@@ -5361,9 +5463,9 @@ function updateJourneyRouteStatus(message, warning) {
   const routeCount = Math.max(0, journeyEngineState.route.length - 1);
   element.textContent = message || (journeyEngineState.route.length
     ? routeCount + " hexes after the starting hex. " + (journeyEngineState.routeConfirmed ? "Route confirmed." : "Continue selecting adjacent hexes.")
-    : "Choose an origin and destination, then draw the route on the map.");
+    : "The Silver Pilgrims' current hex is the origin. Begin tracing, then click a Point of Interest marker on the final hex to lock in the destination.");
   element.classList.toggle("is-warning", Boolean(warning));
-  document.getElementById("journeyConfirmRouteButton").disabled = !journeyEngineState.routePlanning ||
+  document.getElementById("journeyConfirmRouteButton").disabled = !journeyEngineState.routeDestinationHex ||
     journeyEngineState.route.length < 2 || journeyEngineState.route[journeyEngineState.route.length - 1] !== journeyEngineState.routeDestinationHex ||
     routeCount > 20;
 }
@@ -5374,42 +5476,34 @@ function startJourneyRoutePlanning() {
     showJourneyEngineStatus("Activate Journey Mode and wait for the hex grid to load before planning a route.", true);
     return;
   }
+  syncJourneyOriginToCompanyPosition(false);
   const originName = journeyEngineState.routeOriginName;
-  const destinationName = journeyEngineState.routeDestinationName;
-  if (!originName || !destinationName || originName === destinationName) {
-    showJourneyEngineStatus("Choose an origin and destination by clicking marked places on the map.", true);
+  const originKey = journeyEngineState.routeOriginHex;
+  if (!originName || !originKey) {
+    showJourneyEngineStatus("Set the Silver Pilgrims' first location before tracing the first Journey route.", true);
     return;
   }
-  const originHex = { key: journeyEngineState.routeOriginHex };
-  const destinationHex = { key: journeyEngineState.routeDestinationHex };
-  if (!originHex || !destinationHex) {
-    showJourneyEngineStatus("One of those locations does not map to a recognized land hex. Choose another location or inspect its map position.", true);
+  if (journeyHexIsImpassable(originKey)) {
+    showJourneyEngineStatus("The Silver Pilgrims' current position is marked Impassable. Correct the map classification before planning a route.", true);
     return;
   }
-  if (originHex.key === destinationHex.key) {
-    showJourneyEngineStatus("The selected locations map to the same hex. Choose a different destination.", true);
-    return;
-  }
-  if (journeyHexIsImpassable(originHex.key) || journeyHexIsImpassable(destinationHex.key)) {
-    showJourneyEngineStatus("The origin or destination falls in an Impassable hex. Choose a different marked location or adjust the place marker in the map data.", true);
-    return;
-  }
-  journeyEngineState.route = [originHex.key];
-  journeyEngineState.routeOriginName = originName;
-  journeyEngineState.routeDestinationName = destinationName;
-  journeyEngineState.routeOriginHex = originHex.key;
-  journeyEngineState.routeDestinationHex = destinationHex.key;
+  journeyEngineState.route = [originKey];
+  journeyEngineState.routeOriginName = "The Silver Pilgrims";
+  journeyEngineState.routeDestinationName = "";
+  journeyEngineState.routeDestinationHex = "";
+  journeyEngineState.routeDestinationPlaceId = null;
   journeyEngineState.routePlanning = true;
   journeyEngineState.routeConfirmed = false;
   journeyEngineState.active = false;
   journeyEngineState.arrived = false;
   journeyEngineState.pendingEvent = null;
   journeyEngineState.perilEncounter = null;
+  journeyEndpointSelection = null;
   saveJourneyEngineState();
   renderJourneyRoute();
-  updateJourneyRouteStatus("Route started at " + originName + " (hex " + originHex.key + "). Click adjacent hexes, one at a time, until you reach " + destinationName + ".", false);
+  updateJourneyRouteStatus("Route started from the Silver Pilgrims at hex " + originKey + ". Trace adjacent hexes (up to 20). When the route reaches a named Point of Interest, click its marker to lock it in as the destination.", false);
   updateJourneyEngineControls();
-  showJourneyEngineStatus("Route planning is active. Click the next adjacent hex on the map.", false);
+  showJourneyEngineStatus("Route tracing is active. The destination is not selected yet; draw the route to a Point of Interest.", false);
 }
 
 function areJourneyHexNeighbors(keyA, keyB) {
@@ -5442,26 +5536,22 @@ function handleJourneyRouteHexClick(hexKey) {
     updateJourneyRouteStatus("That hex is marked Impassable. The route cannot pass through it.", true);
     return true;
   }
-  if (route.length >= 22) {
-    updateJourneyRouteStatus("This leg is limited to 20 hexes after the starting hex. Divide longer itineraries into separate journeys.", true);
+  if (route.length >= 21) {
+    updateJourneyRouteStatus("This leg is limited to 20 hexes after the starting hex. Lock a Point of Interest within this limit or divide a longer itinerary into separate journeys.", true);
     return true;
   }
   route.push(hexKey);
   saveJourneyEngineState();
   renderJourneyRoute();
   const count = route.length - 1;
-  if (hexKey === journeyEngineState.routeDestinationHex) {
-    updateJourneyRouteStatus("Destination reached on the map. Confirm the route below. Journey length: " + count + " hexes.", count > 20);
-  } else {
-    updateJourneyRouteStatus("Route now contains " + count + " hexes after the starting hex. Continue toward " + journeyEngineState.routeDestinationName + ".", count > 20);
-  }
+  updateJourneyRouteStatus("Route now contains " + count + " hexes after the Silver Pilgrims' starting hex. Continue tracing. When you reach a Point of Interest, click its marker to lock the destination.", count > 20);
   return true;
 }
 
 function confirmJourneyRoute() {
   const route = journeyEngineState.route;
-  if (!journeyEngineState.routePlanning || route.length < 2 || route[route.length - 1] !== journeyEngineState.routeDestinationHex) {
-    updateJourneyRouteStatus("The route must connect the origin and destination before it can be confirmed.", true);
+  if (!journeyEngineState.routeDestinationHex || !journeyEngineState.routeDestinationName || route.length < 2 || route[route.length - 1] !== journeyEngineState.routeDestinationHex) {
+    updateJourneyRouteStatus("Trace the route to a non-Region Point of Interest and click its marker to lock the destination before confirming.", true);
     return;
   }
   const count = route.length - 1;
@@ -5565,6 +5655,10 @@ function validateJourneyRoles(roles) {
 function beginJourney() {
   if (journeyMapEditMode) {
     showJourneyEngineStatus("Close the active map-editing mode before beginning the Journey. Map editing is separate from travel play.", true);
+    return;
+  }
+  if (companyContinuityState.position && journeyEngineState.route[0] !== companyContinuityState.position.hexKey) {
+    showJourneyEngineStatus("This route does not begin at the Silver Pilgrims' current position. Return to Chart the Route and trace from their marker.", true);
     return;
   }
   if (!journeyEngineState.routeConfirmed || journeyEngineState.route.length < 2) {
@@ -5675,11 +5769,17 @@ function beginJourney() {
   journeyEngineState.characterEffects = journeyEngineState.characterEffects && typeof journeyEngineState.characterEffects === "object" ? journeyEngineState.characterEffects : {};
   journeyEngineState.characters.forEach(function (character) { ensureJourneyCharacterEffects(character.id); });
   journeyEngineState.fatigueResults = null;
-  companyContinuityState.interJourneyShortRestCount = 0;
-  saveCompanyContinuityState(false);
+  journeyEngineState.fatigueOutcomeCards = [];
+  journeyEngineState.fatigueOutcomeAcknowledged = false;
+  journeyEngineState.journeyShortRestCount = 0;
+  journeyEngineState.journeyShortRestHours = 0;
+  journeyEngineState.journeyRestHistory = [];
   journeyEngineState.startedAt = new Date().toISOString();
   journeyEngineState.endedAt = null;
-  saveCompanyPositionAtHex(journeyEngineState.route[0], journeyEngineState.routeOriginName, false);
+  const startingPlaceName = companyContinuityState.position && companyContinuityState.position.hexKey === journeyEngineState.route[0]
+    ? companyContinuityState.position.placeName
+    : "Starting position";
+  saveCompanyPositionAtHex(journeyEngineState.route[0], startingPlaceName, false);
   // Character effects persist between Journeys. Exhaustion, Shadow, Inspiration,
   // and their notes are campaign state, not temporary Journey setup.
   journeyEngineState.log.push("Journey begun: " + journeyEngineState.routeOriginName + " to " + journeyEngineState.routeDestinationName + ". " + (journeyEngineState.route.length - 1) + " mapped hexes; estimated " + plan.journeyDays + " day(s). Travel mode: " + (travelMode === "foot" ? "on foot" : (travelMode === "river" ? "river boat" : "sea vessel")) + (travelMode === "foot" ? "; Company speed " + speed + " ft." : "; vessel " + journeyEngineState.vesselName + "; planned rate " + journeyEngineState.vesselHexesPerDay + " hexes/day; crew " + journeyEngineState.boatCrew + "; passengers " + journeyEngineState.boatPassengers + "."));
@@ -6558,7 +6658,7 @@ function renderJourneyForcedMarchRows() {
     row.className = "journey-save-row";
     row.dataset.forcedCharacterId = character.id;
     const conMod = Number(character.conMod || 0);
-    row.innerHTML = `<strong>${journeyHtmlEscape(character.name)}</strong><div class="journey-muted-note">Constitution modifier: ${conMod >= 0 ? "+" : ""}${conMod}. No mount bonus applies.</div><label>Raw Constitution save d20<input class="journey-field" type="number" min="1" max="20" data-forced-save-roll placeholder="1–20"></label>`;
+    row.innerHTML = `<strong>${journeyHtmlEscape(character.name)}</strong><div class="journey-muted-note">Constitution modifier: ${conMod >= 0 ? "+" : ""}${conMod}. No mount bonus applies.</div><label>Final Constitution save total (including CON)<input class="journey-field" type="number" min="-30" step="1" data-forced-save-roll placeholder="Enter final total"></label>`;
     container.appendChild(row);
   });
   document.getElementById("journeyForcedMarchPanel").hidden = false;
@@ -6580,23 +6680,22 @@ function applyJourneyForcedMarchSaves() {
     const id = row.dataset.forcedCharacterId;
     const character = getJourneyCharacter(id);
     const input = row.querySelector("[data-forced-save-roll]");
-    const roll = input ? Number(input.value) : NaN;
-    if (!character || !Number.isInteger(roll) || roll < 1 || roll > 20) {
-      showJourneyEngineStatus("Enter a raw d20 result from 1 to 20 for " + (character ? character.name : "each Player-hero") + ". No forced-march fatigue has been applied yet.", true);
+    const total = input && input.value.trim() !== "" ? Number(input.value) : NaN;
+    if (!character || !Number.isInteger(total)) {
+      showJourneyEngineStatus("Enter the final Constitution save total (including CON) for " + (character ? character.name : "each Player-hero") + ". Totals may exceed 20. No forced-march fatigue has been applied yet.", true);
       if (input) input.focus(); return;
     }
     const conMod = Number(character.conMod || 0);
-    const total = roll + conMod;
     const effect = ensureJourneyCharacterEffects(id);
     const previousLevel = Number(effect.exhaustion || 0);
     const levels = fatigueLevelsFromSave(total, 15);
-    pending.push({id:id, character:character, roll:roll, conMod:conMod, total:total, previousLevel:previousLevel, levels:levels, nextLevel:Math.min(6, previousLevel + levels)});
+    pending.push({id:id, character:character, total:total, conMod:conMod, previousLevel:previousLevel, levels:levels, nextLevel:Math.min(6, previousLevel + levels)});
   }
   const results = [];
   pending.forEach(function (item) {
     const effect = ensureJourneyCharacterEffects(item.id);
     effect.exhaustion = item.nextLevel;
-    const detail = describeJourneyFatigueResult(item.character.name, item.total, 15, item.levels, item.previousLevel, "d20 " + item.roll + (item.conMod >= 0 ? " + CON " : " − CON ") + Math.abs(item.conMod));
+    const detail = describeJourneyFatigueResult(item.character.name, item.total, 15, item.levels, item.previousLevel, "Final Constitution save total entered (includes CON): " + item.total);
     effect.notes.push("Forced-march fatigue save: " + detail);
     journeyEngineState.forcedMarchExhaustion[item.id] = (journeyEngineState.forcedMarchExhaustion[item.id] || 0) + item.levels;
     results.push(detail);
@@ -6630,7 +6729,7 @@ function renderJourneyFatigueRows() {
     row.innerHTML = `
       <strong>${journeyHtmlEscape(character.name)}</strong>
       <div class="journey-muted-note">CON modifier ${Number(character.conMod || 0) >= 0 ? "+" : ""}${Number(character.conMod || 0)}; mount bonus ${mountBonus >= 0 ? "+" : ""}${mountBonus} ${mountedEnough ? "(mounted at least " + threshold + " day(s))" : "(not mounted for half the journey)"}.</div>
-      <label>Constitution save d20 result<input class="journey-field" type="number" min="1" max="20" data-fatigue-roll placeholder="1–20"></label>`;
+      <label>Final Constitution save total<input class="journey-field" type="number" min="-30" step="1" data-fatigue-roll placeholder="Enter final total"></label>`;
     container.appendChild(row);
   });
   document.getElementById("journeyFatiguePanel").hidden = false;
@@ -6656,9 +6755,9 @@ function applyJourneyFatigueSaves() {
     const id = row.dataset.fatigueCharacterId;
     const character = getJourneyCharacter(id);
     const input = row.querySelector("[data-fatigue-roll]");
-    const roll = input ? Number(input.value) : NaN;
-    if (!character || !Number.isInteger(roll) || roll < 1 || roll > 20) {
-      showJourneyEngineStatus("Enter a d20 result from 1 to 20 for " + (character ? character.name : "each Player-hero") + ". No fatigue has been applied yet.", true);
+    const total = input && input.value.trim() !== "" ? Number(input.value) : NaN;
+    if (!character || !Number.isInteger(total)) {
+      showJourneyEngineStatus("Enter the final Constitution save total, including CON and any qualifying mount bonus, for " + (character ? character.name : "each Player-hero") + ". Totals above 20 are valid. No fatigue has been applied yet.", true);
       if (input) input.focus(); return;
     }
     const daysMounted = Number(character.daysMounted || 0);
@@ -6668,11 +6767,10 @@ function applyJourneyFatigueSaves() {
     const mountedEnough = daysMounted >= threshold;
     const mountBonus = mountedEnough ? Number(character.mountConMod || 0) : 0;
     const conMod = Number(character.conMod || 0);
-    const total = roll + conMod + mountBonus;
     const levels = fatigueLevelsFromSave(total, journeyEngineState.fatigueDC);
     const effect = ensureJourneyCharacterEffects(id);
     const previousLevel = Number(effect.exhaustion || 0);
-    const breakdown = "d20 " + roll + (conMod >= 0 ? " + CON " : " − CON ") + Math.abs(conMod) + (mountBonus ? (mountBonus >= 0 ? " + mount " : " − mount ") + Math.abs(mountBonus) : "");
+    const breakdown = "Final Constitution save total (includes CON " + (conMod >= 0 ? "+" : "") + conMod + (mountedEnough ? "; mount " + (mountBonus >= 0 ? "+" : "") + mountBonus : "; no qualifying mount bonus") + ")";
     pending.push({id:id, character:character, total:total, levels:levels, previousLevel:previousLevel, newLevel:Math.min(6, previousLevel + levels), breakdown:breakdown});
   }
   // Apply all effects only after every row validates, so a missing die cannot
@@ -6686,6 +6784,23 @@ function applyJourneyFatigueSaves() {
     effect.lastJourneyFeeling = item.character.name + " " + getJourneyFeelingText(item.newLevel, item.previousLevel, item.levels);
     results.push(detail);
   });
+  journeyEngineState.fatigueOutcomeCards = pending.map(function (item) {
+    const newLevel = item.newLevel;
+    return {
+      characterId:item.id,
+      name:item.character.name,
+      imageDataUrl:item.character.imageDataUrl || "",
+      total:item.total,
+      dc:journeyEngineState.fatigueDC,
+      levelsGained:item.levels,
+      previousLevel:item.previousLevel,
+      newLevel:newLevel,
+      passed:item.levels === 0,
+      feeling:getJourneyFeelingText(newLevel, item.previousLevel, item.levels),
+      mechanics:describeJourneyExhaustion(newLevel)
+    };
+  });
+  journeyEngineState.fatigueOutcomeAcknowledged = false;
   journeyEngineState.fatigueResults = results;
   journeyEngineState.log.push("End-of-journey fatigue saves: " + results.join("; ") + ".");
   journeyEngineState.log.push("Journey completed on " + new Date().toLocaleString() + ".");
@@ -6697,10 +6812,53 @@ function applyJourneyFatigueSaves() {
   document.getElementById("journeyFatiguePanel").hidden = true;
   updateJourneyEngineControls(); renderJourneyCharacterRoster(); renderJourneyLog();
   const outcome = document.getElementById("journeyOutcomeSummary");
-  outcome.textContent = "THE JOURNEY'S FATIGUE\n" + results.join("\n\n") + "\n\nExhaustion carries forward between Journeys. The Company may take a short rest before setting out again; apply any Hit Dice and class-feature recovery on the character sheets.";
+  outcome.textContent = "THE JOURNEY'S FATIGUE\n" + results.join("\n\n") + "\n\nExhaustion carries forward between Journeys. Short rests are taken during a Journey, not after it has concluded.";
   outcome.hidden = false;
   showJourneyEngineStatus("All end-of-journey fatigue saves have been applied. Character exhaustion has been saved and will carry into the next Journey.", false);
-  renderJourneyRestInterlude();
+  renderJourneyFatigueOutcomeModal();
+}
+
+function renderJourneyFatigueOutcomeModal() {
+  const panel = document.getElementById("journeyFatigueOutcomeModal");
+  const list = document.getElementById("journeyFatigueOutcomeCards");
+  if (!panel || !list) return;
+  list.replaceChildren();
+  (journeyEngineState.fatigueOutcomeCards || []).forEach(function (card) {
+    const item = document.createElement("article");
+    item.className = "journey-fatigue-person-result";
+    if (card.imageDataUrl) {
+      const portrait = document.createElement("img");
+      portrait.className = "journey-fatigue-portrait";
+      portrait.src = card.imageDataUrl;
+      portrait.alt = "Portrait of " + card.name;
+      item.appendChild(portrait);
+    }
+    const body = document.createElement("div");
+    body.className = "journey-fatigue-person-copy";
+    const title = document.createElement("h3");
+    title.textContent = card.name;
+    const feeling = document.createElement("p");
+    feeling.className = "journey-fatigue-feeling";
+    feeling.textContent = card.feeling;
+    const roll = document.createElement("p");
+    roll.className = "journey-fatigue-roll";
+    roll.textContent = "Final save total " + card.total + " against DC " + card.dc + " — " + (card.passed ? "Success" : "Failed; gained " + card.levelsGained + " exhaustion level(s)") + ".";
+    const mechanics = document.createElement("p");
+    mechanics.className = "journey-fatigue-mechanics";
+    mechanics.textContent = card.mechanics;
+    body.append(title, feeling, roll, mechanics);
+    item.appendChild(body);
+    list.appendChild(item);
+  });
+  panel.hidden = false;
+}
+function closeJourneyFatigueOutcomeModal() {
+  const panel = document.getElementById("journeyFatigueOutcomeModal");
+  if (panel) panel.hidden = true;
+  journeyEngineState.fatigueOutcomeAcknowledged = true;
+  saveJourneyEngineState();
+  const next = document.getElementById("journeyStartNewButton");
+  if (next && journeyEngineState.arrived && journeyEngineState.fatigueResults) next.focus();
 }
 
 function renderJourneyRestInterlude() {
@@ -6708,30 +6866,33 @@ function renderJourneyRestInterlude() {
   const status = document.getElementById("journeyRestStatus");
   const button = document.getElementById("journeyTakeShortRestButton");
   if (!panel || !status || !button) return;
-  const count = Number(companyContinuityState.interJourneyShortRestCount || 0);
-  const total = Number(companyContinuityState.shortRestHoursTotal || 0);
+  const count = Number(journeyEngineState.journeyShortRestCount || 0);
+  const total = Number(journeyEngineState.journeyShortRestHours || 0);
   const nextHours = count === 0 ? 8 : 1;
   status.textContent = count === 0
-    ? "No short rest has been taken since this Journey ended. The first short rest takes 8 hours."
-    : count + " short rest(s) recorded in this interval · " + total + " total rest hour(s). The next short rest takes 1 hour.";
+    ? "No short rest has been taken during this Journey. The first rest takes 8 hours."
+    : count + " short rest(s) taken during this Journey · " + total + " rest hour(s) recorded separately from hex-based travel days. The next rest takes 1 hour.";
   button.textContent = "Take a " + nextHours + "-Hour Short Rest";
-  panel.hidden = !(journeyEngineState.arrived && journeyEngineState.fatigueResults);
+  const blockedByResolution = Boolean(journeyEngineState.pendingEvent || journeyEngineState.eventReview || journeyEngineState.perilEncounter || (journeyEngineState.poiPause && journeyEngineState.poiPause.status !== "stopped"));
+  panel.hidden = !(journeyEngineState.active && !blockedByResolution);
 }
 function takeJourneyShortRest() {
-  if (!journeyEngineState.arrived || !journeyEngineState.fatigueResults) {
-    showJourneyEngineStatus("Short rests between Journeys are available after the current Journey and its fatigue saves are complete.", true); return;
+  const blockedByResolution = Boolean(journeyEngineState.pendingEvent || journeyEngineState.eventReview || journeyEngineState.perilEncounter || (journeyEngineState.poiPause && journeyEngineState.poiPause.status !== "stopped"));
+  if (!journeyEngineState.active || journeyEngineState.arrived || blockedByResolution) {
+    showJourneyEngineStatus("A short rest can be taken during an active Journey when the Company is not resolving an event or Perilous Area encounter. Resolve the current interruption first.", true); return;
   }
-  const count = Number(companyContinuityState.interJourneyShortRestCount || 0);
+  const count = Number(journeyEngineState.journeyShortRestCount || 0);
   const hours = count === 0 ? 8 : 1;
-  companyContinuityState.interJourneyShortRestCount = count + 1;
-  companyContinuityState.shortRestHoursTotal = Number(companyContinuityState.shortRestHoursTotal || 0) + hours;
-  companyContinuityState.restHistory.push({hours:hours, takenAt:new Date().toISOString(), afterJourney:journeyEngineState.routeDestinationName || "Journey"});
-  companyContinuityState.restHistory = companyContinuityState.restHistory.slice(-100);
-  journeyEngineState.log.push("The Company takes a short rest of " + hours + " hour(s) at " + (journeyEngineState.routeDestinationName || "its current location") + ". Apply Hit Dice and any short-rest class-feature recovery on the character sheets.");
-  saveCompanyContinuityState(true);
+  journeyEngineState.journeyShortRestCount = count + 1;
+  journeyEngineState.journeyShortRestHours = Number(journeyEngineState.journeyShortRestHours || 0) + hours;
+  journeyEngineState.journeyRestHistory = Array.isArray(journeyEngineState.journeyRestHistory) ? journeyEngineState.journeyRestHistory : [];
+  const currentHex = journeyEngineState.route[journeyEngineState.currentIndex] || journeyEngineState.routeOriginHex || "unknown hex";
+  journeyEngineState.journeyRestHistory.push({hours:hours, takenAt:new Date().toISOString(), hex:currentHex, journeyDay:journeyEngineState.journeyDays});
+  journeyEngineState.journeyRestHistory = journeyEngineState.journeyRestHistory.slice(-100);
+  journeyEngineState.log.push("The Company takes a short rest of " + hours + " hour(s) during the Journey at hex " + currentHex + ". Apply Hit Dice and short-rest class-feature recovery on the characters' sheets.");
   saveJourneyEngineState();
   renderJourneyRestInterlude(); renderJourneyLog();
-  showJourneyEngineStatus("Short rest recorded: " + hours + " hour(s). The Journey ledger records the time; update Hit Dice and class-feature recovery on D&D Beyond.", false);
+  showJourneyEngineStatus("Short rest recorded: " + hours + " hour(s). This time is tracked separately from hex-based travel days; apply Hit Dice and class-feature recovery on the characters' sheets.", false);
 }
 
 function waiveRemainingForcedMarchDays() {
@@ -6794,6 +6955,10 @@ function loadSelectedJourneyRoute() {
     showJourneyEngineStatus("This saved route is incomplete or invalid. It has not replaced the current route.", true);
     return;
   }
+  if (companyContinuityState.position && saved.route[0] !== companyContinuityState.position.hexKey) {
+    showJourneyEngineStatus("This saved route begins at a different location. The Silver Pilgrims must always begin from their current map position; trace a new route from their marker instead.", true);
+    return;
+  }
   const characters = journeyEngineState.characters;
   const roles = journeyEngineState.roles;
   const characterEffects = journeyEngineState.characterEffects || {};
@@ -6801,11 +6966,11 @@ function loadSelectedJourneyRoute() {
   journeyEngineState.characters = characters;
   journeyEngineState.roles = roles;
   journeyEngineState.characterEffects = characterEffects;
-  journeyEngineState.routeOriginName = saved.originName;
+  journeyEngineState.routeOriginName = companyContinuityState.position ? "The Silver Pilgrims" : saved.originName;
   journeyEngineState.routeDestinationName = saved.destinationName;
   journeyEngineState.routeOriginHex = saved.originHex;
   journeyEngineState.routeDestinationHex = saved.destinationHex;
-  journeyEngineState.routeOriginPlaceId = saved.originPlaceId || null;
+  journeyEngineState.routeOriginPlaceId = companyContinuityState.position ? null : (saved.originPlaceId || null);
   journeyEngineState.routeDestinationPlaceId = saved.destinationPlaceId || null;
   journeyEngineState.route = saved.route.slice();
   journeyEngineState.routeConfirmed = true;
@@ -6839,19 +7004,19 @@ function updateJourneyEngineControls() {
   });
   const routeText = journeyEngineState.route.length ? journeyEngineState.route.length - 1 + " hexes" : "No route yet";
   document.getElementById("journeyRouteCount").textContent = routeText;
-  document.getElementById("journeyStartRouteButton").disabled = active || arrived || !journeyEngineState.routeOriginName || !journeyEngineState.routeDestinationName;
+  document.getElementById("journeyStartRouteButton").disabled = active || arrived || !journeyEngineState.routeOriginHex || confirmed;
   document.getElementById("journeyPickOriginButton").disabled = active || arrived;
   document.getElementById("journeyPickDestinationButton").disabled = active || arrived || !journeyEngineState.routeOriginName;
   document.getElementById("journeyClearRouteButton").disabled = !journeyEngineState.route.length && !journeyEngineState.routeOriginName && !journeyEngineState.routeDestinationName;
   updateJourneyEndpointReadouts();
   updateJourneyRouteLibraryControls();
-  document.getElementById("journeyConfirmRouteButton").disabled = !planning || journeyEngineState.route.length < 2 || journeyEngineState.route[journeyEngineState.route.length - 1] !== journeyEngineState.routeDestinationHex || journeyEngineState.route.length - 1 > 20;
+  document.getElementById("journeyConfirmRouteButton").disabled = confirmed || !journeyEngineState.routeDestinationHex || journeyEngineState.route.length < 2 || journeyEngineState.route[journeyEngineState.route.length - 1] !== journeyEngineState.routeDestinationHex || journeyEngineState.route.length - 1 > 20;
   document.getElementById("journeyBeginButton").disabled = !confirmed || active || arrived;
   document.getElementById("journeyActiveControls").hidden = !active && !arrived;
   document.getElementById("journeyPathfindingControls").hidden = !active || arrived || Boolean(journeyEngineState.pendingEvent) || Boolean(journeyEngineState.eventReview) || Boolean(journeyEngineState.perilEncounter) || Boolean(journeyEngineState.poiPause);
   document.getElementById("journeyEventPanel").hidden = !(journeyEngineState.pendingEvent || journeyEngineState.eventReview);
   document.getElementById("journeyProgressText").textContent =
-    journeyEngineState.routeOriginName + " → " + journeyEngineState.routeDestinationName + " | Hex " + Math.min(journeyEngineState.currentIndex, journeyEngineState.route.length - 1) + " of " + Math.max(0, journeyEngineState.route.length - 1) + " | " + journeyEngineState.journeyDays + " day(s) | Fatigue DC " + journeyEngineState.fatigueDC;
+    "The Silver Pilgrims → " + (journeyEngineState.routeDestinationName || "Journey in progress") + " | Hex " + Math.min(journeyEngineState.currentIndex, journeyEngineState.route.length - 1) + " of " + Math.max(0, journeyEngineState.route.length - 1) + " | " + journeyEngineState.journeyDays + " travel day(s)" + (journeyEngineState.journeyShortRestHours ? " + " + journeyEngineState.journeyShortRestHours + " rest hour(s)" : "") + " | Fatigue DC " + journeyEngineState.fatigueDC;
   document.getElementById("journeyForcedMarchSummary").textContent =
     journeyEngineState.forcedMarchDaysRecorded + " of " + journeyEngineState.plannedForcedMarchDays + " planned forced-march day(s) resolved." + (journeyEngineState.forcedMarchDaysWaived ? " Remaining planned days were not taken and have been waived." : "");
   document.getElementById("journeyRecordForcedMarchButton").disabled = journeyEngineState.travelMode !== "foot" || journeyEngineState.forcedMarchDaysRecorded >= journeyEngineState.plannedForcedMarchDays || Boolean(journeyEngineState.pendingEvent);
@@ -6868,8 +7033,7 @@ function updateJourneyEngineControls() {
   if (!canMakeFatigue) document.getElementById("journeyFatiguePanel").hidden = true;
   const poiPanel = document.getElementById("journeyPoiStopPanel");
   if (poiPanel) poiPanel.hidden = !journeyEngineState.poiPause;
-  const restPanel = document.getElementById("journeyRestInterlude");
-  if (restPanel) restPanel.hidden = !(arrived && journeyEngineState.fatigueResults);
+  renderJourneyRestInterlude();
   renderJourneyRoute();
   if (activeMapId === "world" && activeWorkspace === "atlas") renderCompanyPositionMarker();
 }
@@ -7062,8 +7226,9 @@ function restoreJourneyTravelSetup() {
 function initializeJourneyEngine() {
   if (!companyContinuityState.position && journeyEngineState.route && journeyEngineState.route[journeyEngineState.currentIndex]) {
     const key = journeyEngineState.route[journeyEngineState.currentIndex];
-    saveCompanyPositionAtHex(key, journeyEngineState.routeOriginName || "The Company's current position", false);
+    saveCompanyPositionAtHex(key, "The Silver Pilgrims", false);
   }
+  syncJourneyOriginToCompanyPosition(false);
   fillJourneyRegionSelects();
   restoreJourneyTravelSetup();
   updateJourneyBoatUI();
@@ -7075,6 +7240,7 @@ function initializeJourneyEngine() {
   renderJourneyLog();
   renderJourneyRestInterlude();
   renderCompanyPositionMarker();
+  if (journeyEngineState.arrived && journeyEngineState.fatigueResults && journeyEngineState.fatigueOutcomeCards && journeyEngineState.fatigueOutcomeCards.length && !journeyEngineState.fatigueOutcomeAcknowledged) renderJourneyFatigueOutcomeModal();
   setJourneyWizardScreen(journeyEngineState.arrived ? "conclusion" : journeyEngineState.active ? "road" : journeyEngineState.routeConfirmed ? "company" : "route");
 
   document.getElementById("journeyWizardBack").addEventListener("click", journeyWizardBack);
@@ -7204,6 +7370,7 @@ function initializeJourneyEngine() {
   document.getElementById("applyJourneyForcedMarchButton").addEventListener("click", applyJourneyForcedMarchSaves);
   document.getElementById("journeyBeginFatigueButton").addEventListener("click", function () { setJourneyWizardScreen("conclusion"); renderJourneyFatigueRows(); });
   document.getElementById("applyJourneyFatigueButton").addEventListener("click", applyJourneyFatigueSaves);
+  document.getElementById("journeyFatigueOutcomeCloseButton").addEventListener("click", closeJourneyFatigueOutcomeModal);
   document.getElementById("journeyEndEarlyButton").addEventListener("click", function () {
     if (!window.confirm("End the Journey at the Company's current position? The Loremaster should use this when a new scene or significant activity ends the Journey.")) return;
     concludeJourneyAtCurrentPosition("Journey ended early by Loremaster adjudication at route hex " + journeyEngineState.currentIndex + ".");
@@ -7220,6 +7387,8 @@ function initializeJourneyEngine() {
     const outcome = document.getElementById("journeyOutcomeSummary");
     outcome.hidden = true;
     outcome.textContent = "";
+    const fatigueModal = document.getElementById("journeyFatigueOutcomeModal");
+    if (fatigueModal) fatigueModal.hidden = true;
     journeyEngineState.characters = characters.map(function (character) { return { ...character, daysMounted:0 }; });
     journeyEngineState.roles = roles;
     journeyEngineState.characterEffects = characterEffects;
@@ -7229,8 +7398,9 @@ function initializeJourneyEngine() {
       const nearest = findNearestJourneyHex(current.x, current.y);
       const originKey = nearest ? nearest.key : current.hexKey;
       if (originKey && !journeyHexIsImpassable(originKey)) {
-        journeyEngineState.routeOriginName = current.placeName || "The Company's Current Position";
+        journeyEngineState.routeOriginName = "The Silver Pilgrims";
         journeyEngineState.routeOriginHex = originKey;
+        journeyEngineState.routeOriginPlaceId = null;
       }
     }
     saveJourneyEngineState();
