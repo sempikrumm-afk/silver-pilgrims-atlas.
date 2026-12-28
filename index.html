@@ -68,10 +68,6 @@
     button:hover {
       background: #515943;
     }
-<button id="journeyMapButton">
-  Journey Map
-</button> 
-    
     #backButton[hidden] {
       display: none;
     }
@@ -262,6 +258,10 @@
     <h1 id="mapTitle">The Western Lands of Middle-earth</h1>
     <div id="mapSubtitle">A Map of the Known Realms</div>
   </div>
+
+  <button id="journeyMapButton" type="button">
+    Journey Map
+  </button>
 
   <button id="backButton" hidden>
     ← Return to the World Map
@@ -746,7 +746,10 @@ const maps = {
 
         description:
           "The Last Homely House east of the Sea, hidden in a sheltered valley of the Misty Mountains. It is a place of learning, refuge, and ancient Elven lore."
-      },
+      }
+    ],
+    lines: []
+  },
 
   dolAmroth: {
     title: "Dol Amroth",
@@ -831,8 +834,9 @@ const maps = {
 
     ],
     lines: []
-  }
-journey: {
+  },
+
+  journey: {
     title: "Journey Map of Middle-earth",
     subtitle: "The Roads and Wild Lands of the Company",
     image: "maps/journey-map.webp",
