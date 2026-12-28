@@ -973,16 +973,20 @@ const JOURNEY_HEX_GRID = {
   originY: 600,
   horizontalSpacing: 21,
   horizontalStagger: 10.5,
-  verticalSpacing: 21 * Math.sqrt(3) / 2,
-  radius: 21 / Math.sqrt(3)
+  // Measured from the user's reference centers: A to D spans 36 px
+  // across two rows, giving 18 px per row (rather than idealized 18.186 px).
+  verticalSpacing: 18,
+  radius: 21 / Math.sqrt(3),
+  verticalRadius: 12
 };
 
 const JOURNEY_HEX_DEFAULT_STYLE = {
-  color: "#e6d3a7",
-  weight: 0.8,
-  opacity: 0.65,
-  fill: false,
-  fillOpacity: 0
+  color: "#dfc99e",
+  weight: 0.7,
+  opacity: 0.001,
+  fill: true,
+  fillColor: "#dfc99e",
+  fillOpacity: 0.001
 };
 
 
@@ -1161,7 +1165,7 @@ function getJourneyHexCorners(center) {
     const angle = (-90 + i * 60) * Math.PI / 180;
     corners.push([
       center.x + JOURNEY_HEX_GRID.radius * Math.cos(angle),
-      center.y + JOURNEY_HEX_GRID.radius * Math.sin(angle)
+      center.y + JOURNEY_HEX_GRID.verticalRadius * Math.sin(angle)
     ]);
   }
   return corners;
@@ -1179,10 +1183,11 @@ function drawJourneyHexGrid() {
   const width = activeImageSize.width;
   const height = activeImageSize.height;
   const radius = JOURNEY_HEX_GRID.radius;
+  const verticalRadius = JOURNEY_HEX_GRID.verticalRadius;
   const rowStep = JOURNEY_HEX_GRID.verticalSpacing;
 
-  const minR = Math.ceil((-radius - JOURNEY_HEX_GRID.originY) / rowStep);
-  const maxR = Math.floor((height + radius - JOURNEY_HEX_GRID.originY) / rowStep);
+  const minR = Math.ceil((-verticalRadius - JOURNEY_HEX_GRID.originY) / rowStep);
+  const maxR = Math.floor((height + verticalRadius - JOURNEY_HEX_GRID.originY) / rowStep);
 
   for (let r = minR; r <= maxR; r++) {
     const rowBaseX = JOURNEY_HEX_GRID.originX + JOURNEY_HEX_GRID.horizontalStagger * r;
