@@ -149,6 +149,43 @@
       color: #f1d18a;
     }
 
+    /* Category-specific map markers */
+    .place-icon {
+      display: flex; align-items: center; justify-content: center;
+      width: 30px; height: 30px; border: 2px solid #eee5d0;
+      border-radius: 50%; box-shadow: 0 1px 5px rgba(0,0,0,.8);
+      font: 17px/1 Arial, sans-serif; background: #39463b;
+    }
+    .place-icon.city { background: #a77b2e; }
+    .place-icon.settlement { background: #47794d; }
+    .place-icon.stronghold { background: #70518d; }
+    .place-icon.ruin { background: #666966; }
+    .place-icon.history { background: #956b43; }
+    .place-icon.landmark { background: #536a78; }
+    .place-icon.crossing { background: #397e7b; }
+    .place-icon.harbor { background: #386e9a; }
+    .place-icon.beacon { background: #b66c25; }
+    .place-icon.exploration { background: #984d49; }
+    .place-icon.region { background: #817044; }
+    .place-icon.fortification { background: #795d42; }
+
+    #mapLegend {
+      position: absolute; z-index: 1000; left: 14px; top: 14px;
+      width: 220px; max-height: calc(100% - 90px); overflow-y: auto;
+      padding: 12px 14px; background: rgba(31,36,31,.94);
+      border: 1px solid #9b8250; border-radius: 5px;
+      color: #eee5d0; font-size: 12px; box-shadow: 0 3px 12px rgba(0,0,0,.4);
+    }
+    #mapLegend strong { display:block; color:#c9aa69; margin-bottom:7px; letter-spacing:1px; }
+    .legend-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; }
+    .legend-item { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+    .legend-symbol { width:20px; text-align:center; font-size:15px; }
+    .legend-line { display:inline-block; width:25px; height:0; border-top:3px solid; }
+    .legend-line.path { border-top-style:dashed; }
+    .legend-line.footpath { border-top-style:dotted; border-top-width:2px; }
+    .legend-divider { border-top:1px solid #776747; margin:9px 0; }
+    @media (max-width: 650px) { #mapLegend { width:185px; font-size:11px; padding:9px; } }
+
     @media (max-width: 650px) {
       header {
         height: auto;
@@ -190,6 +227,29 @@
 <main id="mapShell">
 
   <div id="map"></div>
+  <aside id="mapLegend" aria-label="Map legend">
+    <strong>PLACE CATEGORIES</strong>
+    <div class="legend-grid">
+      <div class="legend-item"><span class="legend-symbol">🏰</span>City</div>
+      <div class="legend-item"><span class="legend-symbol">🏘️</span>Settlement</div>
+      <div class="legend-item"><span class="legend-symbol">🛡️</span>Stronghold</div>
+      <div class="legend-item"><span class="legend-symbol">🏚️</span>Ruin</div>
+      <div class="legend-item"><span class="legend-symbol">🏛️</span>History</div>
+      <div class="legend-item"><span class="legend-symbol">◆</span>Landmark</div>
+      <div class="legend-item"><span class="legend-symbol">🌉</span>Crossing</div>
+      <div class="legend-item"><span class="legend-symbol">⚓</span>Harbor</div>
+      <div class="legend-item"><span class="legend-symbol">🔥</span>Beacon</div>
+      <div class="legend-item"><span class="legend-symbol">❓</span>Exploration</div>
+      <div class="legend-item"><span class="legend-symbol">◉</span>Region</div>
+      <div class="legend-item"><span class="legend-symbol">🏯</span>Fortification</div>
+    </div>
+    <div class="legend-divider"></div>
+    <strong>RIVERS &amp; ROUTES</strong>
+    <div class="legend-item"><span class="legend-line" style="border-color:#4a91bd"></span>River</div>
+    <div class="legend-item"><span class="legend-line" style="border-color:#d6ad50"></span>Traveled road</div>
+    <div class="legend-item"><span class="legend-line path" style="border-color:#b78a58"></span>Traveled path</div>
+    <div class="legend-item"><span class="legend-line footpath" style="border-color:#d0b18a"></span>Footpath</div>
+  </aside>
 
   <aside id="infoPanel">
     <div id="infoCategory">World Atlas</div>
@@ -644,7 +704,9 @@ const maps = {
           "The Last Homely House east of the Sea, hidden in a sheltered valley of the Misty Mountains. It is a place of learning, refuge, and ancient Elven lore."
       }
 
-    ]
+    ],
+    // Add river and route definitions here after measuring their image coordinates.
+    lines: []
   },
 
   dolAmroth: {
@@ -728,7 +790,8 @@ const maps = {
           "Taverns and inns serving sailors, merchants, travelers, and local residents. News travels quickly here, along with songs, rumors, and stories from distant lands."
       }
 
-    ]
+    ],
+    lines: []
   }
 
 };
@@ -748,6 +811,7 @@ const map = L.map("map", {
 
 let imageOverlay = null;
 let markerLayer = L.layerGroup().addTo(map);
+let lineLayer = L.layerGroup().addTo(map);
 let activeMapId = null;
 let activeImageSize = null;
 
@@ -755,6 +819,41 @@ let activeImageSize = null;
 // ==================================================
 // 3. DISPLAY LOCATION INFORMATION
 // ==================================================
+
+function getPlaceStyle(place) {
+  const raw = String(place.locationType || place.category || "").toLowerCase();
+  if (raw.includes("beacon")) return { icon: "🔥", cls: "beacon" };
+  if (raw.includes("harbor") || raw.includes("port")) return { icon: "⚓", cls: "harbor" };
+  if (raw.includes("crossing") || raw.includes("ford")) return { icon: "🌉", cls: "crossing" };
+  if (raw.includes("stronghold") || raw.includes("fortress")) return { icon: "🛡️", cls: "stronghold" };
+  if (raw.includes("fortification")) return { icon: "🏯", cls: "fortification" };
+  if (raw.includes("ruin")) return { icon: "🏚️", cls: "ruin" };
+  if (raw.includes("historical") || raw.includes("history")) return { icon: "🏛️", cls: "history" };
+  if (raw.includes("exploration")) return { icon: "❓", cls: "exploration" };
+  if (raw.includes("landmark")) return { icon: "◆", cls: "landmark" };
+  if (raw.includes("region")) return { icon: "◉", cls: "region" };
+  if (raw.includes("city") || raw.includes("capital")) return { icon: "🏰", cls: "city" };
+  if (raw.includes("settlement") || raw.includes("town") || raw.includes("village")) return { icon: "🏘️", cls: "settlement" };
+  return { icon: "◆", cls: "landmark" };
+}
+
+function makePlaceIcon(place) {
+  const style = getPlaceStyle(place);
+  return L.divIcon({
+    className: "",
+    html: '<div class="place-icon ' + style.cls + '">' + style.icon + '</div>',
+    iconSize: [30, 30],
+    iconAnchor: [15, 15]
+  });
+}
+
+function getLineStyle(line) {
+  const category = String(line.category || "").toLowerCase();
+  if (category.includes("river")) return { color: line.color || "#4a91bd", weight: line.weight || 4, dashArray: null };
+  if (category.includes("footpath")) return { color: line.color || "#d0b18a", weight: line.weight || 2, dashArray: line.dashArray || "2 7" };
+  if (category.includes("path")) return { color: line.color || "#b78a58", weight: line.weight || 3, dashArray: line.dashArray || "9 7" };
+  return { color: line.color || "#d6ad50", weight: line.weight || 4, dashArray: line.dashArray || null };
+}
 
 function showInfo(place) {
 
@@ -810,6 +909,7 @@ function showMap(mapId) {
     mapId === "world";
 
   markerLayer.clearLayers();
+  lineLayer.clearLayers();
 
   if (imageOverlay) {
     map.removeLayer(imageOverlay);
@@ -874,26 +974,39 @@ function showMap(mapId) {
         place.x
       ];
 
-      const marker = L.circleMarker(
-        markerPosition,
-        {
-          radius: 8,
-          color: "#f0d18c",
-          weight: 2,
-          fillColor: "#39463b",
-          fillOpacity: 0.95
-        }
-      );
-
+      const marker = L.marker(markerPosition, { icon: makePlaceIcon(place) });
       marker.addTo(markerLayer);
-
       marker.bindTooltip(place.name);
-
-      marker.on("click", function () {
-        showInfo(place);
-      });
+      marker.on("click", function () { showInfo(place); });
 
     });
+
+    // Draw rivers, roads, and paths. Each point uses image-pixel coordinates.
+    (config.lines || []).forEach(function (line) {
+      if (!Array.isArray(line.points) || line.points.length < 2) return;
+      const latLngs = line.points
+        .filter(function (point) { return Number.isFinite(point.x) && Number.isFinite(point.y); })
+        .map(function (point) { return [height - point.y, point.x]; });
+      if (latLngs.length < 2) return;
+      const style = getLineStyle(line);
+      const polyline = L.polyline(latLngs, {
+        color: style.color,
+        weight: style.weight,
+        opacity: line.opacity == null ? 0.9 : line.opacity,
+        dashArray: style.dashArray,
+        lineCap: "round",
+        lineJoin: "round"
+      }).addTo(lineLayer);
+      polyline.bindTooltip(line.name || line.category || "Map feature");
+      polyline.on("click", function () {
+        showInfo({
+          name: line.name || "Unnamed map feature",
+          category: line.category || "Geography",
+          description: line.description || "No description has been added yet."
+        });
+      });
+    });
+    lineLayer.bringToFront();
 
   };
 
