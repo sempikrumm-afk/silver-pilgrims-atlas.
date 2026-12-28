@@ -68,8 +68,84 @@
     button:hover {
       background: #515943;
     }
-    #backButton[hidden] {
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #journeyModeButton[aria-pressed="true"] {
+      background: #665536;
+      border-color: #d0b477;
+      color: #fff0cf;
+    }
+
+    #backButton[hidden],
+    #journeyPanel[hidden] {
       display: none;
+    }
+
+    #journeyPanel {
+      position: absolute;
+      z-index: 1000;
+      top: 14px;
+      left: 14px;
+      width: 280px;
+      max-width: calc(100% - 28px);
+      padding: 15px 16px;
+      color: #ddd2b9;
+      background: rgba(25, 29, 25, .96);
+      border: 1px solid #9b8250;
+      border-radius: 3px;
+      box-shadow: 0 3px 14px rgba(0,0,0,.5);
+      line-height: 1.5;
+    }
+
+    #journeyPanel .journey-eyebrow {
+      color: #c9aa69;
+      font-size: 10px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    #journeyPanel h2 {
+      margin: 0 0 9px;
+      font-size: 21px;
+      font-weight: normal;
+      color: #f0e3c8;
+    }
+
+    #journeyPanel p {
+      margin: 0 0 11px;
+      font-size: 13px;
+    }
+
+    .journey-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(157,132,82,.45);
+      font-size: 12px;
+    }
+
+    .journey-status-dot {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 8px;
+      border-radius: 50%;
+      background: #c1a36b;
+      box-shadow: 0 0 0 3px rgba(193,163,107,.14);
+    }
+
+    .journey-small-note {
+      color: #aaa18f;
+      font-size: 11px !important;
+      margin-top: 9px !important;
+      margin-bottom: 0 !important;
     }
 
     #mapShell {
@@ -230,6 +306,11 @@
       header {
         height: auto;
         min-height: 92px;
+        align-items: flex-start;
+      }
+
+      .header-actions {
+        justify-content: flex-end;
       }
 
       #mapShell {
@@ -246,6 +327,13 @@
       #infoTitle {
         font-size: 21px;
       }
+
+      #journeyPanel {
+        top: 10px;
+        left: 10px;
+        width: 250px;
+        padding: 12px 13px;
+      }
     }
   </style>
 </head>
@@ -259,13 +347,15 @@
     <div id="mapSubtitle">A Map of the Known Realms</div>
   </div>
 
-  <button id="journeyMapButton" type="button">
-    Journey Map
-  </button>
+  <div class="header-actions">
+    <button id="journeyModeButton" type="button" aria-pressed="false">
+      Journey Mode
+    </button>
 
-  <button id="backButton" hidden>
-    ← Return to the World Map
-  </button>
+    <button id="backButton" type="button" hidden>
+      ← Return to the World Map
+    </button>
+  </div>
 </header>
 
 <main id="mapShell">
@@ -293,6 +383,17 @@
     <div class="legend-item"><span class="legend-line" style="border-color:#c1a36b"></span>Traveled road</div>
     <div class="legend-item"><span class="legend-line path" style="border-color:#b49a78"></span>Traveled path</div>
     <div class="legend-item"><span class="legend-line footpath" style="border-color:#c8b99b"></span>Footpath</div>
+  </aside>
+
+  <aside id="journeyPanel" hidden aria-live="polite">
+    <div class="journey-eyebrow">Loremaster's Travel Tools</div>
+    <h2>Journey Mode</h2>
+    <p>The existing world map remains the geographical foundation. Journey overlays and route-planning tools will appear here without changing maps or hiding your locations.</p>
+    <div class="journey-status">
+      <span class="journey-status-dot"></span>
+      <strong>Journey workspace enabled</strong>
+    </div>
+    <p class="journey-small-note">Next setup: calibrate the hex grid against this map. Route selection and the book's journey procedures will be added after the grid is aligned.</p>
   </aside>
 
   <aside id="infoPanel">
@@ -836,15 +937,6 @@ const maps = {
     lines: []
   },
 
-  journey: {
-    title: "Journey Map of Middle-earth",
-    subtitle: "The Roads and Wild Lands of the Company",
-    image: "maps/journey-map.webp",
-    intro: "The Loremaster's Journey Map.",
-    places: [],
-    lines: []
-  },
-      
 };
 
 
@@ -863,6 +955,9 @@ const map = L.map("map", {
 let imageOverlay = null;
 let markerLayer = L.layerGroup().addTo(map);
 let lineLayer = L.layerGroup().addTo(map);
+// Dedicated layer for future hexes, selected routes, and journey markers.
+let journeyOverlayLayer = L.layerGroup().addTo(map);
+let journeyModeActive = false;
 let activeMapId = null;
 let activeImageSize = null;
 
@@ -937,7 +1032,35 @@ function showInfo(place) {
 
 
 // ==================================================
-// 4. SWITCH BETWEEN WORLD AND CITY MAPS
+// 4. JOURNEY MODE OVERLAY
+// ==================================================
+
+function setJourneyMode(enabled) {
+  // Journey Mode is currently attached to the world map only.
+  // It does not replace the map or change the active image.
+  if (enabled && activeMapId !== "world") {
+    return;
+  }
+
+  journeyModeActive = Boolean(enabled);
+
+  const button = document.getElementById("journeyModeButton");
+  const panel = document.getElementById("journeyPanel");
+  const legend = document.getElementById("mapLegend");
+
+  button.setAttribute("aria-pressed", String(journeyModeActive));
+  button.textContent = journeyModeActive ? "Exit Journey Mode" : "Journey Mode";
+  panel.hidden = !journeyModeActive;
+  legend.hidden = journeyModeActive;
+
+  if (!journeyModeActive) {
+    journeyOverlayLayer.clearLayers();
+  }
+}
+
+
+// ==================================================
+// 5. SWITCH BETWEEN WORLD AND CITY MAPS
 // ==================================================
 
 function showMap(mapId) {
@@ -948,7 +1071,12 @@ function showMap(mapId) {
     return;
   }
 
+  if (mapId !== "world" && journeyModeActive) {
+    setJourneyMode(false);
+  }
+
   activeMapId = mapId;
+  document.getElementById("journeyModeButton").disabled = mapId !== "world";
 
   document.getElementById("mapTitle").textContent =
     config.title;
@@ -961,6 +1089,7 @@ function showMap(mapId) {
 
   markerLayer.clearLayers();
   lineLayer.clearLayers();
+  journeyOverlayLayer.clearLayers();
 
   if (imageOverlay) {
     map.removeLayer(imageOverlay);
@@ -1077,7 +1206,7 @@ function showMap(mapId) {
 
 
 // ==================================================
-// 5. FIND COORDINATES BY CLICKING THE MAP
+// 6. FIND COORDINATES BY CLICKING THE MAP
 // ==================================================
 
 map.on("click", function (event) {
@@ -1099,7 +1228,7 @@ map.on("click", function (event) {
 
 
 // ==================================================
-// 6. RETURN TO THE WORLD MAP
+// 7. RETURN TO THE WORLD MAP
 // ==================================================
 
 document.getElementById("backButton")
@@ -1109,15 +1238,15 @@ document.getElementById("backButton")
 
   });
 
-document.getElementById("journeyMapButton")
+document.getElementById("journeyModeButton")
   .addEventListener("click", function () {
 
-    showMap("journey");
+    setJourneyMode(!journeyModeActive);
 
   });
 
 // ==================================================
-// 7. START THE ATLAS
+// 8. START THE ATLAS
 // ==================================================
 
 showMap("world");
