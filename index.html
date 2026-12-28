@@ -203,6 +203,9 @@
     .journey-outcome-summary[hidden] { display:none; }
     .journey-field-label { display:block; color:#c9c0ac; font-size:11px; margin:7px 0 3px; }
     .journey-field { width:100%; min-width:0; box-sizing:border-box; padding:7px 8px; color:#eee5d0; background:#202521; border:1px solid #746548; border-radius:3px; font:12px Georgia,serif; }
+    .ddb-pdf-picker-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:9px 0; }
+    .ddb-pdf-picker-row .journey-muted-note { margin:0; }
+    .ddb-pdf-input-hidden { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; opacity:0!important; }
     .journey-field:focus { outline:1px solid #d0b477; border-color:#d0b477; }
     .journey-peril-card { margin-top:8px; padding:8px; border:1px solid rgba(157,132,82,.5); background:rgba(0,0,0,.14); }
     .journey-peril-area-status { margin-top:7px; color:#d5bd89; font-size:11px; white-space:pre-line; }
@@ -1070,8 +1073,12 @@
 <div class="journey-engine-card" id="ddbCharacterImportCard">
   <h3>Import a D&amp;D Beyond Character PDF</h3>
   <p class="journey-muted-note">Export a character sheet PDF from D&amp;D Beyond and select it here. The PDF is read in this browser only; it is not uploaded to a server. Extracted values are estimates and must be checked before adding the character.</p>
-  <input class="journey-field" id="ddbCharacterPdfInput" type="file" accept="application/pdf,.pdf"/>
-  <div class="journey-editor-status" id="ddbCharacterImportStatus" role="status">Choose a D&amp;D Beyond character sheet PDF to inspect its text.</div>
+  <div class="ddb-pdf-picker-row">
+    <button class="journey-engine-button" id="ddbChoosePdfButton" type="button">Choose D&amp;D Beyond PDF…</button>
+    <span id="ddbSelectedPdfName" class="journey-muted-note">No file selected</span>
+  </div>
+  <input class="ddb-pdf-input-hidden" id="ddbCharacterPdfInput" type="file" accept="application/pdf,.pdf" aria-label="Choose a D&amp;D Beyond character sheet PDF" tabindex="-1"/>
+  <div class="journey-editor-status" id="ddbCharacterImportStatus" role="status" aria-live="polite">Select a D&amp;D Beyond character sheet PDF. The file will be read locally in this browser.</div>
   <div id="ddbCharacterImportPreview" hidden>
     <div class="journey-classification-title">Review extracted details</div>
     <label class="journey-field-label" for="ddbImportName">Character name</label><input class="journey-field" id="ddbImportName" maxlength="60"/>
@@ -5262,26 +5269,66 @@ function createSilverPilgrimsTablePayload() {
 function publishSilverPilgrimsTableDisplay(force) {
   try {
     const payload = createSilverPilgrimsTablePayload();
+    // The refresh marker is deliberately added only for forced publications.
+    // This ensures localStorage emits a change event when reopening a named
+    // Table Display that already contains the same visible state.
+    if (force) payload.bridgeRefresh = Date.now();
     const serialized = JSON.stringify(payload);
     if (!force && serialized === lastSilverPilgrimsTablePayload) return;
     lastSilverPilgrimsTablePayload = serialized;
     if (silverPilgrimsTableChannel) silverPilgrimsTableChannel.postMessage({type:"state",payload:payload});
-    try { localStorage.setItem(SILVER_PILGRIMS_TABLE_STORAGE_KEY, serialized); } catch (storageError) { /* BroadcastChannel may still be available. */ }
-  } catch (error) { console.warn("Could not publish the player-facing Table Display state.", error); }
+    try { localStorage.setItem(SILVER_PILGRIMS_TABLE_STORAGE_KEY, serialized); } catch (storageError) { /* BroadcastChannel/postMessage may still be available. */ }
+    if (silverPilgrimsTableWindow && !silverPilgrimsTableWindow.closed) {
+      try { silverPilgrimsTableWindow.postMessage({type:"silver-pilgrims-state",payload:payload}, window.location.origin); } catch (messageError) {}
+    }
+  } catch (error) {
+    console.warn("Could not publish the player-facing Table Display state.", error);
+    try { showJourneyEngineStatus("The Table Display could not be updated: " + (error.message || "unknown publishing error"), true); } catch (_) {}
+  }
 }
 
+let silverPilgrimsTableWindow = null;
 function openSilverPilgrimsTableDisplay() {
-  const target = new URL("table.html", window.location.href).toString();
-  const opened = window.open(target, "silverPilgrimsTableDisplay");
+  // Add a one-time URL parameter so a previously open, stale/named tab is
+  // navigated to the current Table Display code instead of merely focused.
+  const targetUrl = new URL("table.html", window.location.href);
+  targetUrl.searchParams.set("sp_refresh", String(Date.now()));
+  const opened = window.open(targetUrl.toString(), "silverPilgrimsTableDisplay");
   if (!opened) {
     showJourneyEngineStatus("The browser blocked the Table Display popup. Allow popups for this site, then select Open Table Display again.", true);
     return;
   }
+  silverPilgrimsTableWindow = opened;
+  // Publish immediately and again after the Table Display has had time to
+  // initialize. The refresh token forces a storage event even if the payload
+  // contents are otherwise identical to the previous session.
   publishSilverPilgrimsTableDisplay(true);
-  showJourneyEngineStatus("Table Display opened in a separate tab. Keep this Lorekeeper window open to control what appears there.", false);
+  [250, 800, 1600, 3000].forEach(function (delay) {
+    window.setTimeout(function () {
+      if (silverPilgrimsTableWindow && !silverPilgrimsTableWindow.closed) {
+        publishSilverPilgrimsTableDisplay(true);
+        try { silverPilgrimsTableWindow.postMessage({type:"silver-pilgrims-state", payload:createSilverPilgrimsTablePayload()}, window.location.origin); } catch (error) {}
+      }
+    }, delay);
+  });
+  showJourneyEngineStatus("Table Display opened/refreshed. It will connect automatically; keep this Lorekeeper window open to control what appears there.", false);
 }
 
 function initializeSilverPilgrimsTableBridge() {
+  // Direct opener messaging is a second path alongside BroadcastChannel and
+  // localStorage. It works even when a Table Display is opened in a named tab
+  // before either page has finished initializing its channel.
+  window.addEventListener("message", function (event) {
+    if (event.origin !== window.location.origin || !event.data) return;
+    if (event.data.type === "silver-pilgrims-table-request-state") {
+      const payload = createSilverPilgrimsTablePayload();
+      try { event.source && event.source.postMessage({type:"silver-pilgrims-state",payload:payload}, event.origin); } catch (error) {}
+      publishSilverPilgrimsTableDisplay(true);
+    }
+    if (event.data.type === "silver-pilgrims-route-proposal" && event.data.proposal) {
+      receivePlayerRouteProposal(event.data.proposal);
+    }
+  });
   if (typeof BroadcastChannel !== "undefined") {
     try {
       silverPilgrimsTableChannel = new BroadcastChannel(SILVER_PILGRIMS_TABLE_CHANNEL_NAME);
@@ -7595,6 +7642,29 @@ function initializeJourneyEngine() {
   document.getElementById("exportJourneyEventLibraryButton").addEventListener("click", exportJourneyEventLibrary);
   document.getElementById("journeyEventLibraryFilterRegion").addEventListener("change", renderJourneyEventLibraryList);
   // D&D Beyond PDF import: local text extraction only; user reviews every field.
+  // Try a second CDN if the primary PDF.js script was blocked or failed to load.
+  async function ensureDdbPdfJs() {
+    if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === "function") return window.pdfjsLib;
+    const sources = [
+      {src:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", worker:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"},
+      {src:"https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js", worker:"https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js"}
+    ];
+    for (const source of sources) {
+      try {
+        await new Promise(function (resolve, reject) {
+          const script = document.createElement("script");
+          script.src = source.src; script.async = true;
+          script.onload = resolve; script.onerror = function () { reject(new Error("Could not load PDF reader from " + source.src)); };
+          document.head.appendChild(script);
+        });
+        if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === "function") {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = source.worker;
+          return window.pdfjsLib;
+        }
+      } catch (error) { console.warn("PDF.js source unavailable:", source.src, error); }
+    }
+    throw new Error("The PDF reader could not be loaded. Check the internet connection or browser content blocker, then reload. You can still enter the journey statistics manually.");
+  }
   if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   }
@@ -7611,11 +7681,11 @@ function initializeJourneyEngine() {
     preview.hidden = true;
     if (!file || file.type !== "application/pdf" && !/\.pdf$/i.test(file.name || "")) { setDdbImportStatus("Choose a PDF exported from D&D Beyond.", true); return; }
     if (file.size > 20 * 1024 * 1024) { setDdbImportStatus("The PDF is larger than 20 MB. Export a smaller character sheet PDF.", true); return; }
-    if (!window.pdfjsLib) { setDdbImportStatus("The PDF reader library did not load. Check the internet connection and reload this page, or enter the character manually.", true); return; }
-    setDdbImportStatus("Reading the PDF locally in this browser…", false);
+    setDdbImportStatus("Reading " + file.name + " locally in this browser…", false);
     try {
+      const pdfjs = await ensureDdbPdfJs();
       const buffer = await file.arrayBuffer();
-      const pdf = await window.pdfjsLib.getDocument({data:new Uint8Array(buffer)}).promise;
+      const pdf = await pdfjs.getDocument({data:new Uint8Array(buffer)}).promise;
       const pageTexts = [];
       for (let pageNumber = 1; pageNumber <= Math.min(pdf.numPages, 8); pageNumber++) {
         const page = await pdf.getPage(pageNumber);
@@ -7649,7 +7719,25 @@ function initializeJourneyEngine() {
     }
   }
   const ddbPdfInput = document.getElementById("ddbCharacterPdfInput");
-  if (ddbPdfInput) ddbPdfInput.addEventListener("change", function () { inspectDdbCharacterPdf(this.files && this.files[0]); });
+  const ddbChoosePdfButton = document.getElementById("ddbChoosePdfButton");
+  const ddbSelectedPdfName = document.getElementById("ddbSelectedPdfName");
+  if (ddbChoosePdfButton && ddbPdfInput) {
+    ddbChoosePdfButton.addEventListener("click", function () {
+      setDdbImportStatus("Choose a PDF exported from D&D Beyond. It will be read locally; it is not uploaded.", false);
+      // This call is made directly inside a user click, which allows the browser's native picker.
+      ddbPdfInput.click();
+    });
+  }
+  if (ddbPdfInput) {
+    ddbPdfInput.addEventListener("change", function () {
+      const file = this.files && this.files[0];
+      if (ddbSelectedPdfName) ddbSelectedPdfName.textContent = file ? file.name : "No file selected";
+      if (file) inspectDdbCharacterPdf(file);
+    });
+    ddbPdfInput.addEventListener("cancel", function () {
+      setDdbImportStatus("No file was selected. Choose a PDF or enter the character manually.", false);
+    });
+  }
   document.getElementById("ddbImportAddCharacterButton").addEventListener("click", function () {
     const name = document.getElementById("ddbImportName").value.trim();
     const speed = Number(document.getElementById("ddbImportSpeed").value);
@@ -7663,6 +7751,7 @@ function initializeJourneyEngine() {
     saveJourneyEngineState(); renderJourneyCharacterRoster();
     document.getElementById("ddbCharacterImportPreview").hidden = true;
     document.getElementById("ddbCharacterPdfInput").value = "";
+    if (document.getElementById("ddbSelectedPdfName")) document.getElementById("ddbSelectedPdfName").textContent = "No file selected";
     setDdbImportStatus(name + " was added to the Company. Add a portrait and mount details separately, then verify the imported values against the original sheet.", false);
   });
 

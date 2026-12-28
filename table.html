@@ -130,6 +130,8 @@
       <h1>The Road Awaits</h1>
       <p>This display is ready for the Loremaster. Open the Lorekeeper's Console in another tab and select <strong>Open Table Display</strong>. The Atlas and journey scenes will appear here automatically.</p>
       <p id="tableConnectionStatus">Waiting for the Lorekeeper's Console…</p>
+      <button id="tableReconnectButton" type="button">Reconnect to Lorekeeper</button>
+      <p class="key-note">Keep this page and the Lorekeeper's Console on the same website origin. If you opened this page directly, select Open Table Display from the Lorekeeper's Console.</p>
     </div>
   </section>
 </div>
@@ -408,38 +410,84 @@
     });
     overlay.hidden=false;
   }
+  let hasReceivedLorekeeperState = false;
+  let renderInProgress = false;
   async function renderPayload(payload){
-    if(!payload||(payload.format!=="silver-pilgrims-table-display-v1"&&payload.format!=="silver-pilgrims-table-display-v2")||!payload.map)return;
+    if(!payload||(payload.format!=="silver-pilgrims-table-display-v1"&&payload.format!=="silver-pilgrims-table-display-v2")||!payload.map)return false;
     const signature=JSON.stringify(payload);
-    if(signature===lastRenderedPayload)return;
-    lastRenderedPayload=signature;
-    const mapMeta=payload.map;
-    currentPayload=payload;
-    await ensureMap(mapMeta);
-    renderHexGrid(payload.grid);
-    document.getElementById("tableMapTitle").textContent=mapMeta.title||"Middle-earth";
-    document.getElementById("tableMapSubtitle").textContent=mapMeta.subtitle||"";
-    renderPlaces(payload.places);renderLines(payload.lines);renderCompany(payload.company);
-    const proposalButton=document.getElementById("tableProposeRouteButton");
-    if(proposalButton)proposalButton.disabled=!(payload.companyPosition&&payload.companyPosition.hexKey&&payload.grid&&Array.isArray(payload.grid.hexes)&&payload.grid.hexes.length);
-    renderJourney(payload.journey,payload.companyPosition);
-    renderScene(payload.journey);
-    renderFatigue(payload.journey);
-    document.getElementById("tableWaitScreen").hidden=true;
-    document.getElementById("tableConnectionStatus").textContent="Connected to the Lorekeeper's Console.";
+    if(signature===lastRenderedPayload && hasReceivedLorekeeperState)return true;
+    if(renderInProgress)return false;
+    renderInProgress=true;
+    try {
+      const mapMeta=payload.map;
+      if(typeof L === "undefined") throw new Error("The map library did not load. Reload this page and check the internet connection or content blocker.");
+      await ensureMap(mapMeta);
+      currentPayload=payload;
+      renderHexGrid(payload.grid);
+      document.getElementById("tableMapTitle").textContent=mapMeta.title||"Middle-earth";
+      document.getElementById("tableMapSubtitle").textContent=mapMeta.subtitle||"";
+      renderPlaces(payload.places);renderLines(payload.lines);renderCompany(payload.company);
+      const proposalButton=document.getElementById("tableProposeRouteButton");
+      if(proposalButton)proposalButton.disabled=!(payload.companyPosition&&payload.companyPosition.hexKey&&payload.grid&&Array.isArray(payload.grid.hexes)&&payload.grid.hexes.length);
+      renderJourney(payload.journey,payload.companyPosition);
+      renderScene(payload.journey);
+      renderFatigue(payload.journey);
+      lastRenderedPayload=signature;
+      hasReceivedLorekeeperState=true;
+      document.getElementById("tableWaitScreen").hidden=true;
+      document.getElementById("tableConnectionStatus").textContent="Connected to the Lorekeeper's Console.";
+      return true;
+    } catch(error) {
+      console.error("Table Display could not render the Lorekeeper state.",error);
+      document.getElementById("tableConnectionStatus").textContent="A state update arrived, but the display could not render it: "+(error.message||"unknown error");
+      document.getElementById("tableWaitScreen").hidden=false;
+      return false;
+    } finally { renderInProgress=false; }
   }
   function receiveMessage(data){
     if(data&&data.type==="state"&&data.payload)renderPayload(data.payload);
+    else if(data&&data.type==="silver-pilgrims-state"&&data.payload)renderPayload(data.payload);
     else if(data&&data.type==="route-proposal-response")receiveProposalResponse(data.response);
   }
-  if(typeof BroadcastChannel!=="undefined"){
-    try{channel=new BroadcastChannel(CHANNEL_NAME);channel.addEventListener("message",function(event){receiveMessage(event.data);});channel.postMessage({type:"request-state"});}catch(e){channel=null;}
+  function requestLorekeeperState(){
+    if(channel){try{channel.postMessage({type:"request-state"});}catch(error){}}
+    try {
+      if(window.opener && !window.opener.closed) window.opener.postMessage({type:"silver-pilgrims-table-request-state"},window.location.origin);
+    } catch(error){}
+    try {
+      const saved=localStorage.getItem(STORAGE_KEY);
+      if(saved){const payload=JSON.parse(saved);renderPayload(payload);}
+    } catch(error){
+      document.getElementById("tableConnectionStatus").textContent="Waiting for shared state. Browser storage is unavailable; the Lorekeeper must use Open Table Display in this tab's browser.";
+    }
   }
+  if(typeof BroadcastChannel!=="undefined"){
+    try{channel=new BroadcastChannel(CHANNEL_NAME);channel.addEventListener("message",function(event){receiveMessage(event.data);});}catch(e){channel=null;}
+  }
+  window.addEventListener("message",function(event){
+    if(event.origin!==window.location.origin)return;
+    receiveMessage(event.data);
+  });
   window.addEventListener("storage",function(event){
-    if(event.key===STORAGE_KEY&&event.newValue){try{renderPayload(JSON.parse(event.newValue));}catch(e){}}
+    if(event.key===STORAGE_KEY&&event.newValue){try{renderPayload(JSON.parse(event.newValue));}catch(e){console.warn("Could not read the shared Table Display state.",e);}}
     if(event.key==="silverPilgrimsRouteProposalResponseV1"&&event.newValue){try{receiveProposalResponse(JSON.parse(event.newValue));}catch(e){}}
   });
-  try{const saved=localStorage.getItem(STORAGE_KEY);if(saved)renderPayload(JSON.parse(saved));}catch(e){}
+  requestLorekeeperState();
+  // Retry the handshake while waiting and poll localStorage as a fallback.
+  // This covers cases where the table tab opens before the Lorekeeper's
+  // BroadcastChannel listener has finished initializing, or an old named tab
+  // was reused by the browser.
+  let tableReconnectAttempts=0;
+  const tableReconnectTimer=window.setInterval(function(){
+    if(hasReceivedLorekeeperState){window.clearInterval(tableReconnectTimer);return;}
+    tableReconnectAttempts++;
+    requestLorekeeperState();
+    if(tableReconnectAttempts===6)document.getElementById("tableConnectionStatus").textContent="Still waiting for the Lorekeeper. In the Lorekeeper's Console, select Open Table Display again to refresh this screen.";
+  },800);
+  document.getElementById("tableReconnectButton").addEventListener("click",function(){
+    document.getElementById("tableConnectionStatus").textContent="Reconnecting to the Lorekeeper…";
+    requestLorekeeperState();
+  });
   document.getElementById("tableMapKeyButton").addEventListener("click",function(){const panel=document.getElementById("tableMapKeyPanel");panel.hidden=!panel.hidden;this.setAttribute("aria-expanded",String(!panel.hidden));});
   document.getElementById("tableCloseMapKeyButton").addEventListener("click",function(){document.getElementById("tableMapKeyPanel").hidden=true;document.getElementById("tableMapKeyButton").setAttribute("aria-expanded","false");});
   document.getElementById("tableCompanyButton").addEventListener("click",function(){const panel=document.getElementById("tableCompanyPanel");panel.hidden=!panel.hidden;this.setAttribute("aria-expanded",String(!panel.hidden));});
