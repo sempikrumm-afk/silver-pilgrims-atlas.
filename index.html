@@ -403,6 +403,58 @@
       .journey-event-art-caption strong { font-size: 18px; }
     }
 
+
+    /* Journey Engine 2.0: compact map authoring controls and screen-based flow */
+    .journey-map-tools-details { margin: 8px 0 5px; border-top: 1px solid rgba(157,132,82,.2); padding-top: 5px; }
+    .journey-map-tools-details > summary { cursor:pointer; list-style:none; display:flex; align-items:center; gap:8px; color:#99917f; font:10px Georgia,serif; letter-spacing:.5px; padding:3px 1px; opacity:.82; }
+    .journey-map-tools-details > summary::-webkit-details-marker { display:none; }
+    .journey-map-tools-details > summary::before { content:"＋"; color:#aa9366; font-size:11px; }
+    .journey-map-tools-details[open] > summary::before { content:"−"; }
+    .journey-map-tools-details > summary span { color:#77796f; font-size:9px; letter-spacing:0; }
+    .journey-map-edit-grid { margin-top:6px; }
+    .journey-map-edit-grid .journey-tool-button { min-height:30px; padding:5px 7px; font-size:10px; background:#252a25; border-color:#5d594a; color:#c2b9a5; }
+    .journey-map-edit-grid .journey-tool-button:hover { background:#343a31; }
+    .journey-edit-panel { padding:8px; margin-top:6px; }
+    .journey-library-launch { display:block; width:auto; margin:7px 0 12px auto; padding:5px 8px; border:1px solid rgba(157,132,82,.4); background:rgba(41,46,40,.72); color:#c9b98e; font-size:10px; opacity:.9; }
+    .journey-library-launch:hover { opacity:1; background:#3a4036; }
+    .journey-wizard-header { margin:9px 0 7px; padding:11px 12px; border:1px solid rgba(157,132,82,.4); background:linear-gradient(135deg,rgba(94,78,48,.23),rgba(0,0,0,.14)); }
+    .journey-wizard-kicker { color:#bda16c; font-size:9px; letter-spacing:2px; }
+    .journey-wizard-title { color:#f0e3c8; font:normal 20px Georgia,serif; margin-top:3px; }
+    .journey-wizard-description { color:#bdb39f; font-size:10px; line-height:1.4; margin-top:3px; }
+    .journey-wizard-progress { height:3px; margin-top:9px; background:#34372f; overflow:hidden; }
+    .journey-wizard-progress span { display:block; height:100%; background:#ad925e; transition:width .2s ease; }
+    .journey-wizard-step-label { color:#8f8979; font-size:9px; margin-top:5px; letter-spacing:.5px; }
+    .journey-wizard-nav { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:6px 0 9px; }
+    .journey-wizard-nav[hidden] { display:none; }
+    .journey-wizard-nav-button { width:auto; margin:0; padding:6px 9px; background:#292e29; border-color:#64583f; color:#cfc4ae; font-size:10px; }
+    .journey-wizard-nav-button.primary { background:#48412f; border-color:#a58b59; color:#f0e3c8; }
+    .journey-wizard-nav-button:disabled { opacity:.35; cursor:default; }
+    .journey-screen[hidden] { display:none !important; }
+    .journey-screen { animation:journey-screen-in .18s ease-out; }
+    @keyframes journey-screen-in { from { opacity:.65; transform:translateY(3px); } to { opacity:1; transform:translateY(0); } }
+    .journey-screen .journey-engine-card { margin-top:5px; }
+    .journey-boat-options { margin-top:9px; padding:9px; border:1px solid rgba(113,150,162,.45); background:rgba(39,62,65,.16); }
+    .journey-boat-options[hidden] { display:none; }
+    .journey-boat-heading { color:#d8c392; font:normal 12px Georgia,serif; letter-spacing:.7px; margin:2px 0 7px; }
+    .journey-regional-event-picker { margin:9px 0 12px; padding:10px; border:1px solid rgba(157,132,82,.45); background:rgba(0,0,0,.17); }
+    .journey-regional-event-preview { margin-top:8px; padding:9px; border-left:2px solid #a88d59; background:rgba(99,82,48,.15); color:#ded3bc; font-size:11px; line-height:1.45; white-space:pre-wrap; }
+    .journey-regional-event-preview img { display:block; width:100%; max-height:170px; object-fit:cover; margin:0 0 8px; border:1px solid rgba(157,132,82,.4); }
+    .journey-event-library-overlay { position:absolute; z-index:1600; inset:12px; display:flex; align-items:center; justify-content:center; padding:8px; background:rgba(5,8,6,.86); backdrop-filter:blur(4px); }
+    .journey-event-library-overlay[hidden] { display:none; }
+    .journey-event-library-card { width:min(960px,100%); max-height:100%; overflow:auto; padding:15px; border:1px solid #a88d59; background:linear-gradient(145deg,#252b26,#171c18); box-shadow:0 14px 48px rgba(0,0,0,.72); }
+    .journey-event-library-topline { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; border-bottom:1px solid rgba(157,132,82,.35); padding-bottom:8px; }
+    .journey-event-library-topline h2 { margin:3px 0 0; color:#f0e3c8; font:normal 23px Georgia,serif; }
+    .journey-library-close { width:auto; padding:6px 9px; font-size:10px; }
+    .journey-event-library-layout { display:grid; grid-template-columns:minmax(190px,.78fr) minmax(300px,1.5fr); gap:14px; margin-top:12px; }
+    .journey-event-library-list-column { min-width:0; padding-right:10px; border-right:1px solid rgba(157,132,82,.25); }
+    .journey-event-library-list { max-height:390px; overflow:auto; margin:8px 0; }
+    .journey-event-library-item { display:block; width:100%; margin:4px 0; padding:7px; text-align:left; border:1px solid rgba(157,132,82,.3); background:rgba(0,0,0,.17); color:#e1d5bc; font-size:10px; }
+    .journey-event-library-item[aria-pressed="true"] { border-color:#c6a96e; background:rgba(157,132,82,.2); }
+    .journey-event-library-item small { display:block; color:#a69b85; margin-top:3px; font-size:9px; }
+    .journey-event-library-form-column { min-width:0; }
+    .journey-library-textarea { resize:vertical; min-height:78px; line-height:1.45; }
+    @media (max-width:650px) { .journey-event-library-layout { grid-template-columns:1fr; } .journey-event-library-list-column { border-right:0; border-bottom:1px solid rgba(157,132,82,.25); padding-right:0; padding-bottom:8px; } .journey-event-library-list { max-height:160px; } }
+
     #mapShell {
       position: relative;
       height: calc(100vh - 92px);
@@ -649,14 +701,16 @@
       <span class="journey-status-dot"></span>
       <strong id="journeyGridStatusText">Preparing the hex grid...</strong>
     </div>
-    <div class="journey-map-edit-grid" aria-label="Map editing modes">
+    <details id="journeyMapToolsDetails" class="journey-map-tools-details">
+      <summary>Map Tools <span>Terrain &amp; peril editing</span></summary>
+      <div class="journey-map-edit-grid" aria-label="Map editing modes">
       <button id="landClassificationEditorButton" class="journey-tool-button" type="button" aria-pressed="false">Land Classification Editor</button>
       <button id="eventTerrainEditorButton" class="journey-tool-button" type="button" aria-pressed="false">Event Terrain Editor</button>
       <button id="difficultGroundEditorButton" class="journey-tool-button" type="button" aria-pressed="false">Difficult Ground Editor</button>
       <button id="perilEditorButton" class="journey-tool-button" type="button" aria-pressed="false">Perilous Area Editor</button>
-    </div>
+      </div>
 
-    <div id="journeyLandTools" class="journey-edit-panel" hidden>
+      <div id="journeyLandTools" class="journey-edit-panel" hidden>
       <h3>Land Classification</h3>
       <p>Land classification determines the Journey Event table roll: Border Lands grant advantage, Dark Lands impose disadvantage, and Wild Lands use a normal roll. Impassable hexes block route planning. Choose a brush, then click a hex to assign it.</p>
       <div class="journey-brush-grid">
@@ -724,10 +778,26 @@
       </div>
       <p class="journey-small-note">Peril ratings are the number of Journey Events the Company must resolve before leaving that area. Changes save in this browser. Export a backup before changing devices or clearing browser data.</p>
     </div>
+    </details>
+    <button id="journeyEventLibraryButton" class="journey-library-launch" type="button">Lorekeeper's Event Library</button>
+
+    <div id="journeyWizardHeader" class="journey-wizard-header">
+      <div class="journey-wizard-kicker">THE COMPANY'S ROAD</div>
+      <div id="journeyWizardTitle" class="journey-wizard-title">Chart the Course</div>
+      <div id="journeyWizardDescription" class="journey-wizard-description">Choose the beginning and end of the Company's journey.</div>
+      <div id="journeyWizardProgress" class="journey-wizard-progress"><span style="width:20%"></span></div>
+      <div class="journey-wizard-step-label" id="journeyWizardStepLabel">Step 1 of 5 · Route</div>
+    </div>
+    <div class="journey-wizard-nav">
+      <button id="journeyWizardBack" type="button" class="journey-wizard-nav-button" disabled>← Back</button>
+      <button id="journeyWizardNext" type="button" class="journey-wizard-nav-button primary">Continue →</button>
+    </div>
+
     <details id="journeyEngineSection" class="journey-engine-section" open>
       <summary>The Company's Journey — Preparation and Play</summary>
       <p class="journey-instruction">The road is more than the distance between two places. First chart the route, then muster the Company and assign its duties. When the journey begins, this ledger will track progress, pause for perilous country and unexpected events, and calculate the burden the road leaves behind. Roll physical dice at the table; enter the results when the ledger asks for them.</p>
 
+      <section class="journey-screen" data-journey-screen="route">
       <div class="journey-engine-card">
         <h3>1. Chart the Route</h3>
         <p class="journey-instruction">Choose where the Company sets out and where it hopes to arrive. Load a saved itinerary, or select the two marked places on the map and trace the actual path between them. The hex route is the rules-facing version of the Company's chosen road.</p>
@@ -760,7 +830,9 @@
         </div>
         <p class="journey-muted-note">After confirming a new route, save it here. On later journeys, select it from the saved-route list at the top of this section instead of tracing it again.</p>
       </div>
+      </section>
 
+      <section class="journey-screen" data-journey-screen="company" hidden>
       <div class="journey-engine-card">
         <h3>2. Muster the Company</h3>
         <p class="journey-instruction">Add each travelling hero and enter the travel statistics shown on their character sheet. These values let the ledger calculate pace, role penalties, passive awareness, and fatigue. D&amp;D Beyond remains the character-sheet source; this page does not sync with it automatically.</p>
@@ -770,6 +842,13 @@
         <p class="journey-muted-note">Every Company needs exactly one Guide and at least one Hunter, Look-out, and Scout. A hero may take several duties, but normally suffers −5 on checks made for those roles. A hero carrying more than one duty cannot help another hero in a role they also cover. Some features waive the −5 penalty, but not the restriction on helping.</p>
         <div id="journeyRoleAssignments"></div>
         <p class="journey-muted-note">The checkboxes below assign Scout, Look-out, and Hunter duties; the Guide is selected separately. Review the role list before setting out—the engine uses these assignments whenever a journey event calls for a particular role.</p>
+      </div>
+      </section>
+
+      <section class="journey-screen" data-journey-screen="conditions" hidden>
+      <div class="journey-engine-card">
+        <h3>3. Prepare for the Road</h3>
+        <p class="journey-instruction">Choose the season and how the Company will travel. The ledger will estimate travel time and apply the relevant journey procedures. The Loremaster remains responsible for deciding which routes are geographically possible.</p>
         <label class="journey-field-label" for="journeySeason">Season</label>
         <select id="journeySeason" class="journey-field">
           <option value="spring">Spring</option><option value="summer">Summer</option>
@@ -782,16 +861,43 @@
         <select id="journeyPathfindingMethod" class="journey-field">
           <option value="cartographer" selected>Cartographer's tools (map carried)</option>
           <option value="travel">Wisdom (Travel)</option>
-          <option value="navigator" disabled>Navigator's tools (sea routes not mapped yet)</option>
+          <option value="navigator">Navigator's tools (sea travel; requires proficiency)</option>
         </select>
+        <label class="journey-field-label" for="journeyTravelMode">Mode of travel</label>
+        <select id="journeyTravelMode" class="journey-field">
+          <option value="foot">On foot / land travel</option>
+          <option value="river">By river boat</option>
+          <option value="sea">By sea vessel</option>
+        </select>
+        <p class="journey-muted-note">Choose a boat mode only when the itinerary follows a navigable waterway or a sea route. The current regional map uses the existing hex itinerary as its distance reference; it does not yet validate river currents, portage points, coastlines, or open-water navigation.</p>
+        <div id="journeyBoatOptions" class="journey-boat-options" hidden>
+          <div class="journey-boat-heading">Vessel and crew</div>
+          <label class="journey-field-label" for="journeyVesselName">Vessel name / type</label>
+          <input id="journeyVesselName" class="journey-field" type="text" maxlength="80" placeholder="e.g. River boat, coastal ship">
+          <div class="journey-engine-grid">
+            <div><label class="journey-field-label" for="journeyVesselHexesPerDay">Planned water hexes per day</label>
+              <select id="journeyVesselHexesPerDay" class="journey-field"><option value="1">1 hex / day — slow</option><option value="2" selected>2 hexes / day — steady</option><option value="3">3 hexes / day — swift</option></select></div>
+            <div><label class="journey-field-label" for="journeyBoatCrew">Crew aboard</label><input id="journeyBoatCrew" class="journey-field" type="number" min="1" max="100" value="3"></div>
+            <div><label class="journey-field-label" for="journeyBoatRequiredCrew">Minimum crew required</label><input id="journeyBoatRequiredCrew" class="journey-field" type="number" min="1" max="100" value="2"></div>
+            <div><label class="journey-field-label" for="journeyBoatPassengers">Passengers</label><input id="journeyBoatPassengers" class="journey-field" type="number" min="0" max="100" value="6"></div>
+            <div class="wide"><label class="journey-field-label" for="journeyBoatCapacity">Passenger capacity</label><input id="journeyBoatCapacity" class="journey-field" type="number" min="0" max="200" value="8"></div>
+          </div>
+          <label class="journey-engine-inline"><input id="journeyNavigatorProficient" type="checkbox"> The Guide is proficient with Navigator's tools</label>
+          <div class="journey-roll-guidance"><strong>Boat travel — first-pass campaign rules</strong><br>Travel time uses the selected water hexes per day. The Company must meet the vessel's minimum crew and passenger capacity. When Navigator's tools are selected, the Guide must be proficient. These speed and crew fields are Loremaster-set campaign assumptions, not a complete official vessel-rules module. River and sea route geometry still requires manual geographic judgment.</div>
+        </div>
+        <label class="journey-field-label" for="journeyRegionContext">Region for this Journey leg</label>
+        <select id="journeyRegionContext" class="journey-field"><option value="">Select a region (for regional events)</option></select>
+        <p class="journey-muted-note">Choose the region the Company is primarily traveling through on this leg. The event library uses this selection to offer matching scenes. The map does not yet detect region boundaries along individual hexes; for a route through several regions, split it into legs or update this selection between legs.</p>
         <label class="journey-field-label" for="journeyForcedMarchDaysPlan">Planned forced-march days</label>
         <input id="journeyForcedMarchDaysPlan" class="journey-field" type="number" min="0" max="100" step="1" value="0">
-        <p class="journey-muted-note">Difficult-ground hexes count as twice the travel effort and cannot be crossed on horseback. On a forced-march day, the Company's speed is doubled before the travel-rate band is calculated; every hero then makes a DC 15 Constitution fatigue save. This planner currently handles land journeys only. Sea routes and Navigator's tools are not yet available.</p>
+        <p id="journeyTravelModeNote" class="journey-muted-note">Difficult-ground hexes count as twice the travel effort and cannot be crossed on horseback. On a forced-march day, the Company's speed is doubled before the travel-rate band is calculated; every hero then makes a DC 15 Constitution fatigue save. Forced march applies only to land travel in this version.</p>
         <button id="journeyBeginButton" class="journey-engine-button" type="button" disabled>Begin Journey</button>
         <div id="journeyEngineStatus" class="journey-engine-status">Confirm a route, add the Company, and assign all four roles.</div>
       </div>
+      </section>
 
       <div id="journeyActiveControls" hidden>
+        <section class="journey-screen" data-journey-screen="road" hidden>
         <div class="journey-engine-card">
           <h3>The Road Unfolds</h3>
           <p class="journey-instruction">The Guide's pathfinding check determines how far the Company advances before the next event is placed. The map marks the Company's position. Travel pauses when an event must be resolved or when the Company enters a Perilous Area.</p>
@@ -822,9 +928,9 @@
           </div>
           <button id="journeyEndEarlyButton" class="journey-engine-button" type="button" hidden>End Journey here (Loremaster decision)</button>
         </div>
+        </section>
 
-        
-
+        <section class="journey-screen" data-journey-screen="conclusion" hidden>
         <div id="journeyFatiguePanel" class="journey-save-panel" hidden>
           <h3>End-of-Journey Fatigue Saves</h3>
           <p class="journey-muted-note">When the Journey ends, each hero makes a Constitution save against the accumulated fatigue DC (<strong>DC <span id="journeyFatigueDCInline">10</span></strong>). Enter the raw d20 result. The ledger adds the hero's CON modifier and, when they rode for at least half the journey (rounded up), their mount's CON modifier. A failed save adds exhaustion; the degree of failure determines how many levels.</p>
@@ -834,13 +940,16 @@
         <div id="journeyOutcomeSummary" class="journey-outcome-summary" hidden></div>
         <button id="journeyBeginFatigueButton" class="journey-engine-button" type="button" hidden>Resolve end-of-journey fatigue</button>
         <button id="journeyStartNewButton" class="journey-engine-button" type="button" hidden>Start a new Journey</button>
+        </section>
       </div>
 
+      <section class="journey-screen" data-journey-screen="conclusion" hidden>
       <div class="journey-engine-card">
-        <h3>Journey Log</h3>
+        <h3>Journey Chronicle</h3>
         <div id="journeyLogList"></div>
-        <button id="exportJourneyLogButton" class="journey-engine-button" type="button">Export Journey Log</button>
+        <button id="exportJourneyLogButton" class="journey-engine-button" type="button">Export Journey Data</button>
       </div>
+      </section>
     </details>
 
   </aside>
@@ -859,6 +968,13 @@
             <button id="journeyContinueAfterEventButton" class="journey-engine-button" type="button">Continue Journey</button>
           </section>
           <div id="journeyEventResolveControls">
+            <div class="journey-regional-event-picker">
+              <div class="journey-boat-heading">Regional scene (optional)</div>
+              <p class="journey-muted-note">Choose a scene from the Lorekeeper's Event Library to give this rules-generated Journey Event a specific Middle-earth story. The selected scene adds narration and Loremaster notes; it does not silently replace the Journey Event's mechanical result.</p>
+              <select id="journeyRegionalEventSelect" class="journey-field"><option value="">No regional scene selected</option></select>
+              <button id="applyJourneyRegionalEventButton" class="journey-engine-button" type="button">Use this regional scene</button>
+              <div id="journeyRegionalEventPreview" class="journey-regional-event-preview" hidden></div>
+            </div>
           <div class="journey-roll-group">
             <h4>1. Choose who faces the event</h4>
             <p class="journey-small-note">Roll a d3 to select the tested role. This is not an advantage/disadvantage roll: use one d3 result, then choose a hero assigned to that role.</p>
@@ -904,6 +1020,47 @@
           </div>
           </div>
         </div></div>
+
+  <div id="journeyEventLibraryPanel" class="journey-event-library-overlay" role="dialog" aria-modal="true" aria-labelledby="journeyEventLibraryHeading" hidden>
+    <div class="journey-event-library-card">
+      <div class="journey-event-library-topline"><div><div class="journey-wizard-kicker">LOREKEEPER'S ATLAS</div><h2 id="journeyEventLibraryHeading">Regional Event Library</h2></div><button id="closeJourneyEventLibraryButton" class="journey-library-close" type="button">Close</button></div>
+      <p class="journey-muted-note">Create reusable encounters and scenes for the regions on the map. Events are stored in this browser. Matching regional scenes are offered for manual selection during Journey Event resolution. Trigger and frequency are Loremaster reference tags in this version; they do not yet automatically schedule events or weight random selection.</p>
+      <div class="journey-event-library-layout">
+        <div class="journey-event-library-list-column">
+          <label class="journey-field-label" for="journeyEventLibraryFilterRegion">Filter by region</label>
+          <select id="journeyEventLibraryFilterRegion" class="journey-field"><option value="">All regions</option></select>
+          <div id="journeyEventLibraryList" class="journey-event-library-list"></div>
+          <button id="newJourneyLibraryEventButton" class="journey-engine-button" type="button">+ New Event</button>
+          <button id="exportJourneyEventLibraryButton" class="journey-engine-button" type="button">Export Event Library</button>
+        </div>
+        <div class="journey-event-library-form-column">
+          <div class="journey-boat-heading">Event details</div>
+          <input id="journeyLibraryEventId" type="hidden">
+          <label class="journey-field-label" for="journeyLibraryEventTitle">Event title</label>
+          <input id="journeyLibraryEventTitle" class="journey-field" maxlength="100" placeholder="e.g. Riders beneath the Hills">
+          <div class="journey-engine-grid">
+            <div><label class="journey-field-label" for="journeyLibraryEventRegion">Region</label><select id="journeyLibraryEventRegion" class="journey-field"><option value="">Select region</option><option value="Any Region">Any Region</option></select></div>
+            <div><label class="journey-field-label" for="journeyLibraryEventCategory">Category</label><select id="journeyLibraryEventCategory" class="journey-field"><option value="combat">Combat</option><option value="favorable">Favorable</option><option value="adverse">Adverse</option><option value="discovery">Discovery</option><option value="social">Social</option><option value="environmental">Environmental</option><option value="hazard">Travel hazard</option><option value="roleplay">Roleplaying scene</option></select></div>
+            <div><label class="journey-field-label" for="journeyLibraryEventTrigger">Trigger guidance (Loremaster tag)</label><select id="journeyLibraryEventTrigger" class="journey-field"><option value="journey">Journey event</option><option value="entry">Entering region</option><option value="landmark">Specific landmark</option><option value="peril">Perilous area</option><option value="manual">Loremaster chooses</option></select></div>
+            <div><label class="journey-field-label" for="journeyLibraryEventFrequency">Frequency guidance (Loremaster tag)</label><select id="journeyLibraryEventFrequency" class="journey-field"><option value="common">Common</option><option value="uncommon" selected>Uncommon</option><option value="rare">Rare</option><option value="once">One-time</option></select></div>
+          </div>
+          <label class="journey-field-label" for="journeyLibraryEventLandmark">Specific landmark (optional)</label>
+          <input id="journeyLibraryEventLandmark" class="journey-field" maxlength="100" placeholder="e.g. The Argonath">
+          <label class="journey-field-label" for="journeyLibraryEventImage">Illustration URL (optional, direct image link)</label>
+          <input id="journeyLibraryEventImage" class="journey-field" type="url" placeholder="https://…">
+          <label class="journey-field-label" for="journeyLibraryEventDescription">Narrative shown to the table</label>
+          <textarea id="journeyLibraryEventDescription" class="journey-field journey-library-textarea" rows="4" maxlength="3000" placeholder="Describe what the Company sees, hears, or encounters."></textarea>
+          <label class="journey-field-label" for="journeyLibraryEventNotes">Loremaster notes (not shown in the player-facing narration)</label>
+          <textarea id="journeyLibraryEventNotes" class="journey-field journey-library-textarea" rows="4" maxlength="4000" placeholder="Secrets, NPC motives, tactics, DCs, consequences, clues, and encounter setup."></textarea>
+          <div class="journey-engine-grid">
+            <button id="saveJourneyLibraryEventButton" class="journey-engine-button" type="button">Save Event</button>
+            <button id="deleteJourneyLibraryEventButton" class="journey-engine-button" type="button" disabled>Delete Event</button>
+          </div>
+          <div id="journeyLibraryEventStatus" class="journey-engine-status">New events will be saved locally in this browser.</div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <aside id="infoPanel">
     <div id="infoCategory">World Atlas</div>
@@ -2560,9 +2717,9 @@ const JOURNEY_HEX_GRID = {
 };
 
 const JOURNEY_HEX_DEFAULT_STYLE = {
-  color: "#ddc69a",
-  weight: 0.7,
-  opacity: 0.48,
+  color: "transparent",
+  weight: 0,
+  opacity: 0,
   fill: false,
   fillColor: "#dfc99e",
   fillOpacity: 0
@@ -2831,16 +2988,16 @@ function smoothJourneyClassifications(records) {
 function getJourneyHexBaseStyle(hexData) {
   const perilArea = hexData.perilArea || null;
   if (journeyMapEditMode === "peril" && perilArea) {
-    return { ...JOURNEY_HEX_DEFAULT_STYLE, color:"#f0d9a8", weight:1.5, opacity:0.98, fill:true, fillColor:perilArea.color, fillOpacity:0.48, dashArray:"4 2" };
+    return { ...JOURNEY_HEX_DEFAULT_STYLE, color:"transparent", weight:0, opacity:0, fill:true, fillColor:perilArea.color, fillOpacity:0.28, dashArray:"4 2" };
   }
   if (journeyMapEditMode === "land" && hexData.landClass) {
-    return { ...JOURNEY_HEX_DEFAULT_STYLE, color:"#e7d8b7", weight:1.1, fill:true, fillColor:hexData.landClass.color || "#9b927d", fillOpacity:0.42 };
+    return { ...JOURNEY_HEX_DEFAULT_STYLE, color:"transparent", weight:0, opacity:0, fill:true, fillColor:hexData.landClass.color || "#9b927d", fillOpacity:0.34 };
   }
   if (journeyMapEditMode === "eventTerrain" && hexData.terrainData) {
-    return { ...JOURNEY_HEX_DEFAULT_STYLE, color:"#ead9b5", weight:1.1, fill:true, fillColor:hexData.terrainData.color, fillOpacity:0.45 };
+    return { ...JOURNEY_HEX_DEFAULT_STYLE, color:"transparent", weight:0, opacity:0, fill:true, fillColor:hexData.terrainData.color, fillOpacity:0.34 };
   }
   if (journeyMapEditMode === "difficult" && hexData.terrainData) {
-    return { ...JOURNEY_HEX_DEFAULT_STYLE, color:"#e8dcc2", weight:1.1, fill:true, fillColor:hexData.terrainData.difficult ? "#a17b50" : "#58796c", fillOpacity:0.48 };
+    return { ...JOURNEY_HEX_DEFAULT_STYLE, color:"transparent", weight:0, opacity:0, fill:true, fillColor:hexData.terrainData.difficult ? "#a17b50" : "#58796c", fillOpacity:0.34 };
   }
   return { ...JOURNEY_HEX_DEFAULT_STYLE, fill:false, fillOpacity:0 };
 }
@@ -2976,12 +3133,16 @@ function drawJourneyHexGrid() {
     hexLayer.on("mouseover", function () {
       if (selectedJourneyHexLayer !== hexLayer) {
         const baseStyle = getJourneyHexBaseStyle(hexData);
+        // Hover feedback is a faint fill only. The outline is reserved for
+        // the single selected hex so the map does not look like graph paper.
         hexLayer.setStyle({
           ...baseStyle,
-          color: "#ead6a8",
-          weight: 1.7,
-          opacity: 0.98,
-          fillOpacity: journeyMapEditMode ? 0.60 : 0.20
+          color: "transparent",
+          weight: 0,
+          opacity: 0,
+          fill: true,
+          fillColor: journeyMapEditMode && baseStyle.fillColor ? baseStyle.fillColor : "#ead6a8",
+          fillOpacity: journeyMapEditMode ? Math.max(0.42, baseStyle.fillOpacity || 0) : 0.10
         });
       }
       document.getElementById("coordinateReadout").textContent =
@@ -3354,6 +3515,14 @@ function defaultJourneyEngineState() {
     season: "spring",
     companySpeed: 30,
     pathfindingMethod: "travel",
+    travelMode: "foot",
+    regionName: "",
+    vesselName: "",
+    vesselHexesPerDay: 2,
+    boatCrew: 3,
+    boatRequiredCrew: 2,
+    boatPassengers: 6,
+    boatCapacity: 8,
     plannedForcedMarchDays: 0,
     forcedMarchDaysRecorded: 0,
     forcedMarchExhaustion: {},
@@ -3400,10 +3569,202 @@ function loadJourneyEngineState() {
 
 let journeyEngineState = loadJourneyEngineState();
 const JOURNEY_ROUTE_LIBRARY_KEY = "silverPilgrimsSavedJourneyRoutesV1";
+const JOURNEY_EVENT_LIBRARY_KEY = "silverPilgrimsLorekeeperEventsV1";
+let journeyLoreEvents = loadJourneyLoreEvents();
+let journeyAppliedLoreEventId = null;
 let journeySavedRoutes = loadJourneySavedRoutes();
 let journeyRouteLayer = L.featureGroup().addTo(map);
 let journeySaveRowsContext = null;
 let journeyEndpointSelection = null;
+
+
+function loadJourneyLoreEvents() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(JOURNEY_EVENT_LIBRARY_KEY) || "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(function (item) { return item && typeof item.id === "string" && typeof item.title === "string" && typeof item.region === "string"; });
+  } catch (error) {
+    console.warn("Could not restore the Lorekeeper event library.", error);
+    return [];
+  }
+}
+
+function saveJourneyLoreEvents() {
+  localStorage.setItem(JOURNEY_EVENT_LIBRARY_KEY, JSON.stringify(journeyLoreEvents));
+}
+
+function getJourneyRegionNames() {
+  const world = maps && maps.world;
+  const places = world && Array.isArray(world.places) ? world.places : [];
+  return Array.from(new Set(places.filter(function (place) { return String(place.category || "").toLowerCase().includes("region"); }).map(function (place) { return place.name; }))).sort();
+}
+
+function fillJourneyRegionSelects() {
+  const selects = ["journeyRegionContext", "journeyEventLibraryFilterRegion", "journeyLibraryEventRegion"];
+  const names = getJourneyRegionNames();
+  selects.forEach(function (id) {
+    const select = document.getElementById(id);
+    if (!select) return;
+    const current = select.value;
+    const firstOption = document.createElement("option");
+    firstOption.value = "";
+    firstOption.textContent = id === "journeyEventLibraryFilterRegion" ? "All regions" : id === "journeyRegionContext" ? "Select a region (for regional events)" : "Select region";
+    select.replaceChildren(firstOption);
+    if (id === "journeyLibraryEventRegion") {
+      const anyRegion = document.createElement("option"); anyRegion.value = "Any Region"; anyRegion.textContent = "Any Region"; select.appendChild(anyRegion);
+    }
+    names.forEach(function (name) { const option = document.createElement("option"); option.value = name; option.textContent = name; select.appendChild(option); });
+    if (names.includes(current) || (id === "journeyLibraryEventRegion" && current === "Any Region")) select.value = current;
+  });
+}
+
+function journeyLibraryField(id) { return document.getElementById(id); }
+function setJourneyLibraryStatus(message, warning) {
+  const node = journeyLibraryField("journeyLibraryEventStatus");
+  if (!node) return;
+  node.textContent = message;
+  node.classList.toggle("is-warning", Boolean(warning));
+}
+function clearJourneyLibraryEventForm() {
+  ["journeyLibraryEventId","journeyLibraryEventTitle","journeyLibraryEventLandmark","journeyLibraryEventImage","journeyLibraryEventDescription","journeyLibraryEventNotes"].forEach(function (id) { journeyLibraryField(id).value = ""; });
+  journeyLibraryField("journeyLibraryEventRegion").value = "";
+  journeyLibraryField("journeyLibraryEventCategory").value = "combat";
+  journeyLibraryField("journeyLibraryEventTrigger").value = "journey";
+  journeyLibraryField("journeyLibraryEventFrequency").value = "uncommon";
+  journeyLibraryField("deleteJourneyLibraryEventButton").disabled = true;
+  setJourneyLibraryStatus("New event. Add its region, category, narrative, and Loremaster notes, then save.", false);
+}
+function renderJourneyEventLibraryList() {
+  const container = journeyLibraryField("journeyEventLibraryList");
+  if (!container) return;
+  const filter = journeyLibraryField("journeyEventLibraryFilterRegion").value;
+  const selectedId = journeyLibraryField("journeyLibraryEventId").value;
+  container.replaceChildren();
+  const list = journeyLoreEvents.filter(function (item) { return !filter || item.region === filter; }).sort(function (a,b) { return a.region.localeCompare(b.region) || a.title.localeCompare(b.title); });
+  if (!list.length) {
+    const empty = document.createElement("p"); empty.className = "journey-muted-note"; empty.textContent = "No saved events for this selection yet."; container.appendChild(empty);
+  }
+  list.forEach(function (item) {
+    const button = document.createElement("button"); button.type = "button"; button.className = "journey-event-library-item"; button.setAttribute("aria-pressed", String(item.id === selectedId));
+    button.textContent = item.title;
+    const meta = document.createElement("small"); meta.textContent = item.region + " · " + String(item.category || "scene").replace(/-/g," ") + " · " + (item.frequency || "uncommon"); button.appendChild(meta);
+    button.addEventListener("click", function () { loadJourneyLibraryEvent(item.id); });
+    container.appendChild(button);
+  });
+}
+function loadJourneyLibraryEvent(id) {
+  const item = journeyLoreEvents.find(function (entry) { return entry.id === id; });
+  if (!item) return;
+  journeyLibraryField("journeyLibraryEventId").value = item.id;
+  journeyLibraryField("journeyLibraryEventTitle").value = item.title || "";
+  journeyLibraryField("journeyLibraryEventRegion").value = item.region || "";
+  journeyLibraryField("journeyLibraryEventCategory").value = item.category || "combat";
+  journeyLibraryField("journeyLibraryEventTrigger").value = item.trigger || "journey";
+  journeyLibraryField("journeyLibraryEventFrequency").value = item.frequency || "uncommon";
+  journeyLibraryField("journeyLibraryEventLandmark").value = item.landmark || "";
+  journeyLibraryField("journeyLibraryEventImage").value = item.imageUrl || "";
+  journeyLibraryField("journeyLibraryEventDescription").value = item.description || "";
+  journeyLibraryField("journeyLibraryEventNotes").value = item.loremasterNotes || "";
+  journeyLibraryField("deleteJourneyLibraryEventButton").disabled = false;
+  setJourneyLibraryStatus("Editing: " + item.title + ". Changes are not saved until you press Save Event.", false);
+  renderJourneyEventLibraryList();
+}
+function saveJourneyLibraryEvent() {
+  const title = journeyLibraryField("journeyLibraryEventTitle").value.trim();
+  const region = journeyLibraryField("journeyLibraryEventRegion").value;
+  const description = journeyLibraryField("journeyLibraryEventDescription").value.trim();
+  const imageUrl = journeyLibraryField("journeyLibraryEventImage").value.trim();
+  if (!title || !region || !description) { setJourneyLibraryStatus("Enter an event title, region, and player-facing description before saving.", true); return; }
+  if (imageUrl && !/^https?:\/\//i.test(imageUrl)) { setJourneyLibraryStatus("Illustration URL must begin with http:// or https://. Leave it blank to use the event artwork panel.", true); return; }
+  const id = journeyLibraryField("journeyLibraryEventId").value || ("lore-event-" + Date.now() + "-" + Math.random().toString(36).slice(2,7));
+  const record = {
+    id:id, title:title, region:region,
+    category:journeyLibraryField("journeyLibraryEventCategory").value,
+    trigger:journeyLibraryField("journeyLibraryEventTrigger").value,
+    frequency:journeyLibraryField("journeyLibraryEventFrequency").value,
+    landmark:journeyLibraryField("journeyLibraryEventLandmark").value.trim(),
+    imageUrl:imageUrl,
+    description:description,
+    loremasterNotes:journeyLibraryField("journeyLibraryEventNotes").value.trim(),
+    updatedAt:new Date().toISOString()
+  };
+  const index = journeyLoreEvents.findIndex(function (item) { return item.id === id; });
+  if (index >= 0) journeyLoreEvents[index] = record; else journeyLoreEvents.push(record);
+  saveJourneyLoreEvents();
+  journeyLibraryField("journeyLibraryEventId").value = id;
+  journeyLibraryField("deleteJourneyLibraryEventButton").disabled = false;
+  renderJourneyEventLibraryList();
+  setJourneyLibraryStatus("Saved " + title + " for " + region + ". It is now available during matching Journey Events.", false);
+}
+function deleteJourneyLibraryEvent() {
+  const id = journeyLibraryField("journeyLibraryEventId").value;
+  const item = journeyLoreEvents.find(function (entry) { return entry.id === id; });
+  if (!item || !window.confirm("Delete the event '" + item.title + "'?")) return;
+  journeyLoreEvents = journeyLoreEvents.filter(function (entry) { return entry.id !== id; });
+  saveJourneyLoreEvents(); clearJourneyLibraryEventForm(); renderJourneyEventLibraryList();
+}
+function exportJourneyEventLibrary() {
+  const blob = new Blob([JSON.stringify({format:"silver-pilgrims-event-library-v1", exportedAt:new Date().toISOString(), events:journeyLoreEvents}, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "silver-pilgrims-event-library.json"; link.click(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+function openJourneyEventLibrary() {
+  fillJourneyRegionSelects(); renderJourneyEventLibraryList();
+  journeyLibraryField("journeyEventLibraryPanel").hidden = false;
+  clearJourneyLibraryEventForm();
+}
+function closeJourneyEventLibrary() { journeyLibraryField("journeyEventLibraryPanel").hidden = true; }
+function renderJourneyRegionalEvents() {
+  const select = journeyLibraryField("journeyRegionalEventSelect");
+  const preview = journeyLibraryField("journeyRegionalEventPreview");
+  if (!select || !preview) return;
+  const region = journeyEngineState.regionName || "";
+  const matches = journeyLoreEvents.filter(function (item) { return item.region === region || item.region === "Any Region"; });
+  select.replaceChildren();
+  const placeholder = document.createElement("option"); placeholder.value = ""; placeholder.textContent = matches.length ? "Choose a scene from " + (region || "the Event Library") : "No regional scenes saved for this region"; select.appendChild(placeholder);
+  matches.forEach(function (item) { const option = document.createElement("option"); option.value = item.id; option.textContent = item.title + " · " + item.category; select.appendChild(option); });
+  journeyAppliedLoreEventId = null; preview.hidden = true; preview.replaceChildren();
+  const art = document.getElementById("journeyEventArtwork");
+  if (art) art.style.backgroundImage = "";
+  const savedId = journeyEngineState.pendingEvent && journeyEngineState.pendingEvent.loreEventId;
+  const savedScene = savedId ? matches.find(function (item) { return item.id === savedId; }) : null;
+  if (savedScene) {
+    select.value = savedScene.id;
+    journeyAppliedLoreEventId = savedScene.id;
+    if (savedScene.imageUrl) {
+      const image = document.createElement("img"); image.src = savedScene.imageUrl; image.alt = savedScene.title; image.loading = "lazy"; preview.appendChild(image);
+      if (art) { art.style.backgroundImage = 'linear-gradient(90deg,rgba(15,20,16,.78),rgba(15,20,16,.25)),url("' + savedScene.imageUrl.replace(/"/g,"%22") + '")'; art.style.backgroundSize = "cover"; art.style.backgroundPosition = "center"; }
+      document.getElementById("journeyEventArtTitle").textContent = savedScene.title;
+    }
+    const title = document.createElement("strong"); title.textContent = savedScene.title + " · " + String(savedScene.category).replace(/-/g," "); preview.appendChild(title);
+    const description = document.createElement("p"); description.textContent = savedScene.description; preview.appendChild(description);
+    const notes = document.createElement("p"); notes.textContent = "LOREMASTER NOTES: " + (savedScene.loremasterNotes || "No additional notes."); notes.style.color = "#c5ae7e"; preview.appendChild(notes);
+    if (savedScene.category === "combat") { const combat = document.createElement("p"); combat.textContent = "COMBAT SCENE: Run the encounter using your normal tabletop / D&D Beyond workflow before continuing the journey."; combat.style.fontWeight = "bold"; preview.appendChild(combat); }
+    preview.hidden = false;
+  }
+}
+function applyJourneyRegionalEvent() {
+  const id = journeyLibraryField("journeyRegionalEventSelect").value;
+  const item = journeyLoreEvents.find(function (entry) { return entry.id === id; });
+  const preview = journeyLibraryField("journeyRegionalEventPreview");
+  if (!item) { preview.hidden = true; preview.replaceChildren(); return; }
+  journeyAppliedLoreEventId = item.id;
+  if (journeyEngineState.pendingEvent) { journeyEngineState.pendingEvent.loreEventId = item.id; saveJourneyEngineState(); }
+  preview.replaceChildren();
+  if (item.imageUrl) {
+    const image = document.createElement("img"); image.src = item.imageUrl; image.alt = item.title; image.loading = "lazy"; preview.appendChild(image);
+    const art = document.getElementById("journeyEventArtwork");
+    art.style.backgroundImage = 'linear-gradient(90deg,rgba(15,20,16,.78),rgba(15,20,16,.25)),url("' + item.imageUrl.replace(/"/g,"%22") + '")';
+    art.style.backgroundSize = "cover"; art.style.backgroundPosition = "center";
+    document.getElementById("journeyEventArtTitle").textContent = item.title;
+  }
+  const title = document.createElement("strong"); title.textContent = item.title + " · " + String(item.category).replace(/-/g," "); preview.appendChild(title);
+  const description = document.createElement("p"); description.textContent = item.description; preview.appendChild(description);
+  const notes = document.createElement("p"); notes.textContent = "LOREMASTER NOTES: " + (item.loremasterNotes || "No additional notes."); notes.style.color = "#c5ae7e"; preview.appendChild(notes);
+  if (item.category === "combat") { const combat = document.createElement("p"); combat.textContent = "COMBAT SCENE: Run the encounter using your normal tabletop / D&D Beyond workflow before continuing the journey. This companion records the scene but does not run combat."; combat.style.fontWeight = "bold"; preview.appendChild(combat); }
+  preview.hidden = false;
+  journeyEngineState.log.push("Regional scene selected: " + item.title + " [" + item.region + "; " + item.category + "].");
+  saveJourneyEngineState(); renderJourneyLog();
+}
 
 function loadJourneySavedRoutes() {
   try {
@@ -3855,15 +4216,32 @@ function getJourneyHexesPerDay(speed) {
   return 1;
 }
 
-function calculateJourneyTravelPlan(route, companySpeed, requestedForcedDays) {
-  // The rulebook doubles movement speed on a forced-march day. Re-evaluate
-  // the speed band after doubling; do not simply double the hexes/day cap.
-  // Difficult-ground hexes count as twice the travel effort (half speed).
+function calculateJourneyTravelPlan(route, companySpeed, requestedForcedDays, travelConfig) {
+  const config = travelConfig || { mode: "foot" };
+  // Land travel uses the published difficult-ground rule. Boat travel counts
+  // mapped route hexes only; land difficulty tags do not slow a vessel.
   let travelEffort = 0;
-  for (let index = 1; index < route.length; index++) {
-    const parts = route[index].split(",").map(Number);
-    const terrain = getJourneyTerrainData(parts[0], parts[1]);
-    travelEffort += terrain.difficult ? 2 : 1;
+  if (config.mode === "river" || config.mode === "sea") {
+    travelEffort = Math.max(0, route.length - 1);
+  } else {
+    for (let index = 1; index < route.length; index++) {
+      const parts = route[index].split(",").map(Number);
+      const terrain = getJourneyTerrainData(parts[0], parts[1]);
+      travelEffort += terrain.difficult ? 2 : 1;
+    }
+  }
+  if (config.mode === "river" || config.mode === "sea") {
+    const waterCapacity = Math.max(1, Math.min(3, Number(config.vesselHexesPerDay) || 1));
+    const waterDays = Math.max(1, Math.ceil(travelEffort / waterCapacity));
+    return {
+      travelEffort: travelEffort,
+      capacity: waterCapacity,
+      forcedCapacity: waterCapacity,
+      forcedMarchDays: 0,
+      journeyDays: waterDays,
+      maxForcedDays: 0,
+      travelMode: config.mode
+    };
   }
   const speed = Number(companySpeed) || 30;
   const normalCapacity = getJourneyHexesPerDay(speed);
@@ -3879,7 +4257,8 @@ function calculateJourneyTravelPlan(route, companySpeed, requestedForcedDays) {
     forcedCapacity: forcedCapacity,
     forcedMarchDays: forcedDays,
     journeyDays: Math.max(1, journeyDays || 1),
-    maxForcedDays: maxForcedDays
+    maxForcedDays: maxForcedDays,
+    travelMode: "foot"
   };
 }
 
@@ -3900,8 +4279,15 @@ function beginJourney() {
     showJourneyEngineStatus("Confirm a complete route before beginning the Journey.", true);
     return;
   }
-  if (document.getElementById("journeyPathfindingMethod").value === "navigator") {
-    showJourneyEngineStatus("Navigator's tools applies to sea journeys. Sea-route hexes are not yet implemented in this land-map Journey Engine.", true);
+  const travelMode = document.getElementById("journeyTravelMode").value || "foot";
+  const pathfindingMethod = document.getElementById("journeyPathfindingMethod").value;
+  const navigatorProficient = document.getElementById("journeyNavigatorProficient").checked;
+  if (travelMode !== "sea" && pathfindingMethod === "navigator") {
+    showJourneyEngineStatus("Navigator's tools is available for sea journeys. For land or river travel, choose Wisdom (Travel) or proficient Cartographer's tools.", true);
+    return;
+  }
+  if (travelMode === "sea" && pathfindingMethod === "navigator" && !navigatorProficient) {
+    showJourneyEngineStatus("The Guide must be proficient with Navigator's tools to use that pathfinding method.", true);
     return;
   }
   const roles = getJourneyRoles();
@@ -3931,8 +4317,26 @@ function beginJourney() {
   }
   const season = document.getElementById("journeySeason").value;
   const method = document.getElementById("journeyPathfindingMethod").value;
-  const requestedForcedDays = Math.max(0, Math.floor(Number(document.getElementById("journeyForcedMarchDaysPlan").value) || 0));
-  const plan = calculateJourneyTravelPlan(journeyEngineState.route, speed, requestedForcedDays);
+  const vesselConfig = {
+    mode: travelMode,
+    vesselHexesPerDay: Number(document.getElementById("journeyVesselHexesPerDay").value) || 1
+  };
+  const requestedForcedDays = travelMode === "foot" ? Math.max(0, Math.floor(Number(document.getElementById("journeyForcedMarchDaysPlan").value) || 0)) : 0;
+  const plan = calculateJourneyTravelPlan(journeyEngineState.route, speed, requestedForcedDays, vesselConfig);
+  if (travelMode !== "foot") {
+    const crew = Number(document.getElementById("journeyBoatCrew").value);
+    const requiredCrew = Number(document.getElementById("journeyBoatRequiredCrew").value);
+    const passengers = Number(document.getElementById("journeyBoatPassengers").value);
+    const capacity = Number(document.getElementById("journeyBoatCapacity").value);
+    if (!Number.isInteger(crew) || !Number.isInteger(requiredCrew) || crew < 1 || requiredCrew < 1 || crew < requiredCrew) {
+      showJourneyEngineStatus("The vessel does not have its required crew. Enter a crew aboard equal to or greater than the minimum crew.", true);
+      return;
+    }
+    if (!Number.isInteger(passengers) || !Number.isInteger(capacity) || passengers < 0 || capacity < 0 || passengers > capacity) {
+      showJourneyEngineStatus("Passenger count exceeds the vessel's stated capacity. Check the passenger and capacity fields.", true);
+      return;
+    }
+  }
   if (requestedForcedDays > plan.maxForcedDays) {
     showJourneyEngineStatus("This route supports at most " + plan.maxForcedDays + " forced-march day(s) at the selected Company speed. Reduce the planned number or adjust the route.", true);
     return;
@@ -3943,6 +4347,15 @@ function beginJourney() {
   journeyEngineState.season = season;
   journeyEngineState.companySpeed = speed;
   journeyEngineState.pathfindingMethod = method;
+  journeyEngineState.navigatorProficient = navigatorProficient;
+  journeyEngineState.travelMode = travelMode;
+  journeyEngineState.regionName = document.getElementById("journeyRegionContext").value || "";
+  journeyEngineState.vesselName = travelMode === "foot" ? "" : (document.getElementById("journeyVesselName").value.trim() || (travelMode === "river" ? "River vessel" : "Sea vessel"));
+  journeyEngineState.vesselHexesPerDay = Number(document.getElementById("journeyVesselHexesPerDay").value) || 1;
+  journeyEngineState.boatCrew = Number(document.getElementById("journeyBoatCrew").value) || 0;
+  journeyEngineState.boatRequiredCrew = Number(document.getElementById("journeyBoatRequiredCrew").value) || 0;
+  journeyEngineState.boatPassengers = Number(document.getElementById("journeyBoatPassengers").value) || 0;
+  journeyEngineState.boatCapacity = Number(document.getElementById("journeyBoatCapacity").value) || 0;
   journeyEngineState.plannedForcedMarchDays = plan.forcedMarchDays;
   journeyEngineState.forcedMarchDaysRecorded = 0;
   journeyEngineState.forcedMarchExhaustion = {};
@@ -3964,7 +4377,7 @@ function beginJourney() {
   journeyEngineState.characters.forEach(function (character) {
     journeyEngineState.characterEffects[character.id] = { shadow: 0, inspiration: 0, exhaustion: 0, notes: [] };
   });
-  journeyEngineState.log.push("Journey begun: " + journeyEngineState.routeOriginName + " to " + journeyEngineState.routeDestinationName + ". " + (journeyEngineState.route.length - 1) + " hexes; estimated " + plan.journeyDays + " day(s); Company speed " + speed + " ft.");
+  journeyEngineState.log.push("Journey begun: " + journeyEngineState.routeOriginName + " to " + journeyEngineState.routeDestinationName + ". " + (journeyEngineState.route.length - 1) + " mapped hexes; estimated " + plan.journeyDays + " day(s). Travel mode: " + (travelMode === "foot" ? "on foot" : (travelMode === "river" ? "river boat" : "sea vessel")) + (travelMode === "foot" ? "; Company speed " + speed + " ft." : "; vessel " + journeyEngineState.vesselName + "; planned rate " + journeyEngineState.vesselHexesPerDay + " hexes/day; crew " + journeyEngineState.boatCrew + "; passengers " + journeyEngineState.boatPassengers + "."));
   journeyEngineState.characters.forEach(function (character) {
     const rolesForCharacter = getCharacterRoleList(character.id, roles);
     const hasRolePenalty = rolesForCharacter.length > 1 && !character.waiveRolePenalty;
@@ -3977,7 +4390,8 @@ function beginJourney() {
   renderJourneyCharacterRoster();
   updateJourneyEngineControls();
   renderJourneyLog();
-  showJourneyEngineStatus("Journey underway. The Guide makes the first DC 15 pathfinding check.", false);
+  showJourneyEngineStatus("Journey underway. " + (travelMode === "foot" ? "The Guide makes the first DC 15 pathfinding check." : "The Guide makes the first DC 15 navigation/pathfinding check. Confirm the water route remains geographically navigable as the Company advances."), false);
+  setJourneyWizardScreen("road");
 }
 
 function getJourneyCurrentHexRecord(index) {
@@ -4044,6 +4458,7 @@ function resolveJourneyPathfinding() {
     updateJourneyEngineControls();
     renderJourneyLog();
     showJourneyEngineStatus("Destination reached. Resolve any outstanding forced-march saves, then make the end-of-journey fatigue saves.", false);
+    setJourneyWizardScreen("conclusion");
     return;
   }
 
@@ -4114,6 +4529,7 @@ function beginJourneyEvent(routeIndex, isPerilEvent) {
   document.getElementById("journeyEventCheckD20B").value = "";
   document.getElementById("journeyEventCheckBonus").value = "0";
   renderJourneyEventTargetOptions();
+  renderJourneyRegionalEvents();
   updateJourneyEngineControls();
   document.getElementById("journeyEventPanel").hidden = false;
   document.getElementById("journeyEventSavePanel").hidden = true;
@@ -4293,7 +4709,8 @@ function resolveJourneyEventCheck() {
     fatigueIncrease: 0,
     dayChange: 0,
     followUp: null,
-    notes: ""
+    notes: "",
+    loreEventId: journeyEngineState.pendingEvent && journeyEngineState.pendingEvent.loreEventId ? journeyEngineState.pendingEvent.loreEventId : null
   };
 
   switch (event.eventId) {
@@ -4466,7 +4883,21 @@ function renderJourneyEventReview(event) {
     " | " + event.targetAbility + ": " + formatD20(event.checkDice || [event.checkDie], event.checkMode, event.checkDie) +
     " + bonus " + event.checkBonus + (event.multipleRolePenalty ? " − role penalty " + Math.abs(event.multipleRolePenalty) : "") +
     " = " + event.checkTotal + " vs DC " + event.checkDC + " — " + (event.success ? "Success" : "Failure");
-  document.getElementById("journeyEventResultNotes").textContent = event.notes || "The event has been resolved.";
+  const regionalScene = event.loreEventId ? journeyLoreEvents.find(function (item) { return item.id === event.loreEventId; }) : null;
+  if (regionalScene && regionalScene.imageUrl) {
+    const art = document.getElementById("journeyEventArtwork");
+    art.style.backgroundImage = 'linear-gradient(90deg,rgba(15,20,16,.78),rgba(15,20,16,.25)),url("' + regionalScene.imageUrl.replace(/"/g,"%22") + '")';
+    art.style.backgroundSize = "cover";
+    art.style.backgroundPosition = "center";
+    document.getElementById("journeyEventArtTitle").textContent = regionalScene.title;
+  }
+  let resolvedNotes = event.notes || "The event has been resolved.";
+  if (regionalScene) {
+    resolvedNotes += "\n\nREGIONAL SCENE — " + regionalScene.title + "\n" + regionalScene.description;
+    if (regionalScene.loremasterNotes) resolvedNotes += "\n\nLOREMASTER NOTES — " + regionalScene.loremasterNotes;
+    if (regionalScene.category === "combat") resolvedNotes += "\n\nCOMBAT: Run the encounter using your normal tabletop / D&D Beyond workflow before continuing travel.";
+  }
+  document.getElementById("journeyEventResultNotes").textContent = resolvedNotes;
   document.getElementById("journeyEventResolveControls").hidden = true;
   document.getElementById("journeyEventSavePanel").hidden = true;
   resultPanel.hidden = false;
@@ -4488,6 +4919,11 @@ function finalizeJourneyEvent(event) {
 
 function continueAfterJourneyEvent() {
   if (!journeyEngineState.eventReview) return;
+  if (journeyEngineState.eventReview.loreEventId) {
+    const usedLoreEvent = journeyLoreEvents.find(function (item) { return item.id === journeyEngineState.eventReview.loreEventId; });
+    if (usedLoreEvent) journeyEngineState.log.push("Regional scene completed: " + usedLoreEvent.title + " (" + usedLoreEvent.region + ").");
+  }
+  journeyAppliedLoreEventId = null;
   journeyEngineState.eventReview = null;
   document.getElementById("journeyEventPanel").hidden = true;
   document.getElementById("journeyEventResultPanel").hidden = true;
@@ -4754,8 +5190,8 @@ function updateJourneyEngineControls() {
     journeyEngineState.routeOriginName + " → " + journeyEngineState.routeDestinationName + " | Hex " + Math.min(journeyEngineState.currentIndex, journeyEngineState.route.length - 1) + " of " + Math.max(0, journeyEngineState.route.length - 1) + " | " + journeyEngineState.journeyDays + " day(s) | Fatigue DC " + journeyEngineState.fatigueDC;
   document.getElementById("journeyForcedMarchSummary").textContent =
     journeyEngineState.forcedMarchDaysRecorded + " of " + journeyEngineState.plannedForcedMarchDays + " planned forced-march day(s) resolved.";
-  document.getElementById("journeyRecordForcedMarchButton").disabled = journeyEngineState.forcedMarchDaysRecorded >= journeyEngineState.plannedForcedMarchDays || Boolean(journeyEngineState.pendingEvent);
-  document.getElementById("journeyRecordForcedMarchButton").hidden = journeyEngineState.plannedForcedMarchDays === 0 || journeyEngineState.forcedMarchDaysRecorded >= journeyEngineState.plannedForcedMarchDays || Boolean(journeyEngineState.fatigueResults);
+  document.getElementById("journeyRecordForcedMarchButton").disabled = journeyEngineState.travelMode !== "foot" || journeyEngineState.forcedMarchDaysRecorded >= journeyEngineState.plannedForcedMarchDays || Boolean(journeyEngineState.pendingEvent);
+  document.getElementById("journeyRecordForcedMarchButton").hidden = journeyEngineState.travelMode !== "foot" || journeyEngineState.plannedForcedMarchDays === 0 || journeyEngineState.forcedMarchDaysRecorded >= journeyEngineState.plannedForcedMarchDays || Boolean(journeyEngineState.fatigueResults);
   document.getElementById("journeyEndEarlyButton").hidden = !active;
   const canMakeFatigue = arrived && journeyEngineState.forcedMarchDaysRecorded >= journeyEngineState.plannedForcedMarchDays && !journeyEngineState.fatigueResults;
   document.getElementById("journeyBeginFatigueButton").hidden = !canMakeFatigue;
@@ -4807,6 +5243,8 @@ function restoreJourneyPendingUI() {
   updatePendingJourneyEventLocationText();
   updateJourneyEventArtwork(journeyEngineState.pendingOutcome && journeyEngineState.pendingOutcome.eventId, journeyEngineState.pendingOutcome && journeyEngineState.pendingOutcome.name);
   renderJourneyEventTargetOptions();
+  fillJourneyRegionSelects();
+  renderJourneyRegionalEvents();
   document.getElementById("journeyEventPanel").hidden = false;
   if (journeyEngineState.pendingOutcome && journeyEngineState.pendingOutcome.followUp) {
     renderJourneyEventSaveRows(journeyEngineState.pendingOutcome);
@@ -4817,14 +5255,103 @@ function restoreJourneyPendingUI() {
     document.getElementById("journeyEventSavePanel").hidden = true;
   }
 }
+
+const JOURNEY_WIZARD_STEPS = [
+  { id:"route", title:"Chart the Course", description:"Choose the Company's origin, destination, and route.", label:"Route" },
+  { id:"company", title:"Muster the Company", description:"Add the heroes and assign their duties for the road.", label:"Company" },
+  { id:"conditions", title:"Prepare for the Road", description:"Set the season, travel method, vessel, and journey conditions.", label:"Conditions" },
+  { id:"road", title:"The Road Unfolds", description:"Advance the Company, resolve events, and manage the trials of travel.", label:"Journey" },
+  { id:"conclusion", title:"The Journey's End", description:"Resolve fatigue, review consequences, and preserve the Company's chronicle.", label:"Conclusion" }
+];
+let currentJourneyWizardScreen = "route";
+function setJourneyWizardScreen(screenId) {
+  const known = JOURNEY_WIZARD_STEPS.some(function (step) { return step.id === screenId; });
+  if (!known) screenId = "route";
+  if (screenId === "road" && !journeyEngineState.active && !journeyEngineState.arrived) screenId = "conditions";
+  if (screenId === "conclusion" && !journeyEngineState.arrived && journeyEngineState.active) screenId = "road";
+  currentJourneyWizardScreen = screenId;
+  document.querySelectorAll(".journey-screen[data-journey-screen]").forEach(function (screen) { screen.hidden = screen.dataset.journeyScreen !== screenId; });
+  const index = JOURNEY_WIZARD_STEPS.findIndex(function (step) { return step.id === screenId; });
+  const step = JOURNEY_WIZARD_STEPS[index];
+  document.getElementById("journeyWizardTitle").textContent = step.title;
+  document.getElementById("journeyWizardDescription").textContent = step.description;
+  document.getElementById("journeyWizardStepLabel").textContent = "Step " + (index + 1) + " of 5 · " + step.label;
+  document.querySelector("#journeyWizardProgress span").style.width = ((index + 1) * 20) + "%";
+  document.getElementById("journeyWizardBack").disabled = index === 0 || screenId === "road" || screenId === "conclusion";
+  document.getElementById("journeyWizardBack").hidden = screenId === "road" || screenId === "conclusion";
+  document.getElementById("journeyWizardNext").hidden = screenId === "conditions" || screenId === "road" || screenId === "conclusion";
+  document.getElementById("journeyWizardNext").textContent = screenId === "company" ? "Continue to Conditions →" : "Continue →";
+}
+function journeyWizardBack() {
+  const index = JOURNEY_WIZARD_STEPS.findIndex(function (step) { return step.id === currentJourneyWizardScreen; });
+  if (index > 0 && index <= 2) setJourneyWizardScreen(JOURNEY_WIZARD_STEPS[index - 1].id);
+}
+function journeyWizardNext() {
+  if (currentJourneyWizardScreen === "route") setJourneyWizardScreen("company");
+  else if (currentJourneyWizardScreen === "company") setJourneyWizardScreen("conditions");
+}
+function updateJourneyBoatUI() {
+  const mode = document.getElementById("journeyTravelMode").value;
+  const isBoat = mode === "river" || mode === "sea";
+  document.getElementById("journeyBoatOptions").hidden = !isBoat;
+  document.getElementById("journeyForcedMarchDaysPlan").disabled = isBoat;
+  if (isBoat) document.getElementById("journeyForcedMarchDaysPlan").value = "0";
+  const method = document.getElementById("journeyPathfindingMethod");
+  const navigatorOption = method.querySelector('option[value="navigator"]');
+  const seaVoyage = mode === "sea";
+  navigatorOption.disabled = !seaVoyage;
+  if (!seaVoyage && method.value === "navigator") method.value = "travel";
+  document.getElementById("journeyTravelModeNote").textContent = isBoat
+    ? "Boat travel uses the entered water hexes per day and does not use land forced-march rules in this prototype. The route still needs to be checked by the Loremaster for navigable water; the map does not yet model current, tide, portage, or sea conditions."
+    : "Difficult-ground hexes count as twice the travel effort and cannot be crossed on horseback. On a forced-march day, the Company's speed is doubled before the travel-rate band is calculated; every hero then makes a DC 15 Constitution fatigue save.";
+}
+
+
+function restoreJourneyTravelSetup() {
+  const state = journeyEngineState;
+  const set = function (id, value) { const node = document.getElementById(id); if (node && value !== undefined && value !== null) node.value = String(value); };
+  set("journeySeason", state.season || "spring");
+  set("journeyCompanySpeed", state.companySpeed || 30);
+  set("journeyPathfindingMethod", state.pathfindingMethod || "travel");
+  const navCheck = document.getElementById("journeyNavigatorProficient");
+  if (navCheck) navCheck.checked = Boolean(state.navigatorProficient);
+  set("journeyTravelMode", state.travelMode || "foot");
+  set("journeyRegionContext", state.regionName || "");
+  set("journeyVesselName", state.vesselName || "");
+  set("journeyVesselHexesPerDay", state.vesselHexesPerDay || 2);
+  set("journeyBoatCrew", state.boatCrew === undefined ? 3 : state.boatCrew);
+  set("journeyBoatRequiredCrew", state.boatRequiredCrew === undefined ? 2 : state.boatRequiredCrew);
+  set("journeyBoatPassengers", state.boatPassengers === undefined ? 6 : state.boatPassengers);
+  set("journeyBoatCapacity", state.boatCapacity === undefined ? 8 : state.boatCapacity);
+  updateJourneyBoatUI();
+}
+
 function initializeJourneyEngine() {
+  fillJourneyRegionSelects();
+  restoreJourneyTravelSetup();
+  updateJourneyBoatUI();
   updateJourneyEndpointReadouts();
   renderJourneySavedRoutes();
   renderJourneyCharacterRoster();
   updateJourneyRouteStatus();
   updateJourneyEngineControls();
   renderJourneyLog();
+  setJourneyWizardScreen(journeyEngineState.arrived ? "conclusion" : journeyEngineState.active ? "road" : journeyEngineState.routeConfirmed ? "company" : "route");
 
+  document.getElementById("journeyWizardBack").addEventListener("click", journeyWizardBack);
+  document.getElementById("journeyWizardNext").addEventListener("click", journeyWizardNext);
+  document.getElementById("journeyTravelMode").addEventListener("change", updateJourneyBoatUI);
+  document.getElementById("journeyRegionContext").addEventListener("change", function () { journeyEngineState.regionName = this.value; saveJourneyEngineState(); });
+  document.getElementById("journeyEventLibraryButton").addEventListener("click", openJourneyEventLibrary);
+  document.getElementById("journeyEventLibraryPanel").addEventListener("click", function (event) { if (event.target === this) closeJourneyEventLibrary(); });
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape") { closeJourneyEventLibrary(); if (!document.getElementById("journeyEventPanel").hidden) event.preventDefault(); } });
+  document.getElementById("closeJourneyEventLibraryButton").addEventListener("click", closeJourneyEventLibrary);
+  document.getElementById("newJourneyLibraryEventButton").addEventListener("click", clearJourneyLibraryEventForm);
+  document.getElementById("saveJourneyLibraryEventButton").addEventListener("click", saveJourneyLibraryEvent);
+  document.getElementById("deleteJourneyLibraryEventButton").addEventListener("click", deleteJourneyLibraryEvent);
+  document.getElementById("exportJourneyEventLibraryButton").addEventListener("click", exportJourneyEventLibrary);
+  document.getElementById("journeyEventLibraryFilterRegion").addEventListener("change", renderJourneyEventLibraryList);
+  document.getElementById("applyJourneyRegionalEventButton").addEventListener("click", applyJourneyRegionalEvent);
   document.getElementById("addJourneyCharacterButton").addEventListener("click", function () {
     const id = "journey-pc-" + Date.now() + "-" + (journeyEngineState.characters.length + 1);
     journeyEngineState.characters.push({ id: id, name: "", speed: 30, conMod: 0, passivePerception: 10, mountConMod: 0, daysMounted: 0, maxHp: null });
@@ -4894,7 +5421,7 @@ function initializeJourneyEngine() {
   document.getElementById("journeyContinueAfterEventButton").addEventListener("click", continueAfterJourneyEvent);
   document.getElementById("journeyRecordForcedMarchButton").addEventListener("click", renderJourneyForcedMarchRows);
   document.getElementById("applyJourneyForcedMarchButton").addEventListener("click", applyJourneyForcedMarchSaves);
-  document.getElementById("journeyBeginFatigueButton").addEventListener("click", renderJourneyFatigueRows);
+  document.getElementById("journeyBeginFatigueButton").addEventListener("click", function () { setJourneyWizardScreen("conclusion"); renderJourneyFatigueRows(); });
   document.getElementById("applyJourneyFatigueButton").addEventListener("click", applyJourneyFatigueSaves);
   document.getElementById("journeyEndEarlyButton").addEventListener("click", function () {
     if (!window.confirm("End the Journey at the Company's current position? The Loremaster should use this when a new scene or significant activity ends the Journey.")) return;
@@ -4903,6 +5430,7 @@ function initializeJourneyEngine() {
     journeyEngineState.endedAt = new Date().toISOString();
     journeyEngineState.log.push("Journey ended early at route hex " + journeyEngineState.currentIndex + " by Loremaster adjudication.");
     saveJourneyEngineState();
+    setJourneyWizardScreen("conclusion");
     updateJourneyEngineControls();
     renderJourneyLog();
   });
@@ -4918,6 +5446,7 @@ function initializeJourneyEngine() {
     journeyEngineState.roles = roles;
     journeyEndpointSelection = null;
     saveJourneyEngineState();
+    setJourneyWizardScreen("route");
     journeyRouteLayer.clearLayers();
     updateJourneyEndpointReadouts();
     renderJourneyCharacterRoster();
