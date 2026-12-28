@@ -715,6 +715,8 @@
     .journey-character-upload input { display:block;max-width:100%;margin-top:4px;font-size:11px; }
     .journey-role-avatar { width:21px;height:21px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;border:1px solid #b9a477; }
     .journey-poi-stop-panel { position:fixed;z-index:1800;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,18,15,.76); }
+    /* Author display:flex overrides the browser's default [hidden] styling. */
+    .journey-poi-stop-panel[hidden] { display:none !important; }
     .journey-poi-stop-card { width:min(560px,96vw);max-height:88vh;overflow:auto;background:#e9dfc8;color:#302d25;border:1px solid #b99d66;border-radius:9px;box-shadow:0 15px 50px rgba(0,0,0,.55);padding:20px; }
     .journey-poi-stop-card h3 { margin:0 0 7px;font:25px Georgia,serif;color:#29382f; }
     .journey-poi-stop-kicker { color:#806b43;font:10px Georgia,serif;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:8px; }
@@ -1163,7 +1165,7 @@
 
 <div aria-labelledby="journeyPoiStopHeading" aria-modal="true" class="journey-poi-stop-panel" hidden id="journeyPoiStopPanel" role="dialog">
   <div class="journey-poi-stop-card">
-    <div class="journey-poi-stop-kicker">A PLACE BESIDE THE ROAD</div>
+    <div class="journey-poi-stop-kicker" id="journeyPoiStopKicker">A PLACE BESIDE THE ROAD</div>
     <h3 id="journeyPoiStopHeading">A Point of Interest</h3>
     <div class="journey-poi-stop-description" id="journeyPoiStopDescription"></div>
     <div class="journey-muted-note" id="journeyPoiStopLocation"></div>
@@ -5759,9 +5761,12 @@ function openJourneyPoiStop(place, routeIndex, resumeIndex, resumeMode) {
   saveCompanyPositionAtHex(journeyEngineState.route[routeIndex], place.name, false);
   saveJourneyEngineState();
   const panel = document.getElementById("journeyPoiStopPanel");
-  document.getElementById("journeyPoiStopHeading").textContent = place.name;
-  document.getElementById("journeyPoiStopDescription").textContent = place.description || "The Company has reached a notable place beside the road. The Loremaster may describe what the heroes see and decide what can be discovered here.";
-  document.getElementById("journeyPoiStopLocation").textContent = "Hex " + journeyEngineState.route[routeIndex] + " · " + (place.category || "Point of Interest") + (place.region ? " · " + place.region : "");
+  const displayName = String(place.name || "Unnamed Point of Interest").trim();
+  const category = String(place.category || "Point of Interest").trim();
+  document.getElementById("journeyPoiStopKicker").textContent = "A PLACE BESIDE THE ROAD · " + category.toUpperCase();
+  document.getElementById("journeyPoiStopHeading").textContent = displayName;
+  document.getElementById("journeyPoiStopDescription").textContent = place.description || "The Company has reached " + displayName + ". The Loremaster may describe what the heroes see and decide what can be discovered here.";
+  document.getElementById("journeyPoiStopLocation").textContent = "Hex " + journeyEngineState.route[routeIndex] + " · " + category + (place.region ? " · " + place.region : "");
   document.getElementById("journeyPoiPassButton").hidden = false;
   document.getElementById("journeyPoiStopButton").hidden = false;
   document.getElementById("journeyPoiResumeButton").hidden = true;
@@ -6901,14 +6906,37 @@ function exportJourneyLog() {
 }
 
 function restoreJourneyPendingUI() {
+  // A POI prompt is valid only as part of a live Journey with a usable route.
+  // Older builds could leave a stale poiPause in localStorage after a Journey
+  // had ended; never let that stale record block the Atlas on page load.
+  const savedPause = journeyEngineState.poiPause;
+  if (savedPause) {
+    const pauseIndex = Number(savedPause.routeIndex);
+    const pauseIsValid = journeyEngineState.active && !journeyEngineState.arrived &&
+      Array.isArray(journeyEngineState.route) && journeyEngineState.route.length > 1 &&
+      Number.isInteger(pauseIndex) && pauseIndex >= 0 && pauseIndex < journeyEngineState.route.length &&
+      journeyEngineState.route[pauseIndex] && ["decision", "stopped"].includes(savedPause.status);
+    const pausePlace = getAllWorldPlaces().find(function (item) { return item.id === savedPause.placeId; });
+    if (!pauseIsValid || !pausePlace || isRegionPlace(pausePlace)) {
+      journeyEngineState.poiPause = null;
+      saveJourneyEngineState();
+    }
+  }
+  if (!journeyEngineState.active && journeyEngineState.pendingPoiAfterPeril) {
+    journeyEngineState.pendingPoiAfterPeril = null;
+    saveJourneyEngineState();
+  }
   if (journeyEngineState.active || journeyEngineState.pendingEvent || journeyEngineState.eventReview || journeyEngineState.poiPause) setJourneyWizardScreen("road");
   else if (journeyEngineState.arrived) setJourneyWizardScreen("conclusion");
   if (journeyEngineState.poiPause) {
     const pause = journeyEngineState.poiPause;
     const place = getAllWorldPlaces().find(function (item) { return item.id === pause.placeId; });
-    document.getElementById("journeyPoiStopHeading").textContent = pause.placeName || (place && place.name) || "Point of Interest";
-    document.getElementById("journeyPoiStopDescription").textContent = place && place.description ? place.description : "The Company has paused at a point of interest beside the road.";
-    document.getElementById("journeyPoiStopLocation").textContent = "Hex " + journeyEngineState.route[pause.routeIndex] + " · " + (place ? place.category : "Point of Interest");
+    const placeName = String((place && place.name) || pause.placeName || "Point of Interest");
+    const category = String((place && place.category) || "Point of Interest");
+    document.getElementById("journeyPoiStopKicker").textContent = "A PLACE BESIDE THE ROAD · " + category.toUpperCase();
+    document.getElementById("journeyPoiStopHeading").textContent = placeName;
+    document.getElementById("journeyPoiStopDescription").textContent = place && place.description ? place.description : "The Company has paused at " + placeName + ".";
+    document.getElementById("journeyPoiStopLocation").textContent = "Hex " + journeyEngineState.route[pause.routeIndex] + " · " + category + (place && place.region ? " · " + place.region : "");
     const deciding = pause.status !== "stopped";
     document.getElementById("journeyPoiPassButton").hidden = !deciding;
     document.getElementById("journeyPoiStopButton").hidden = !deciding;
@@ -6916,16 +6944,21 @@ function restoreJourneyPendingUI() {
     document.getElementById("journeyPoiStopPanel").hidden = false;
     return;
   }
+  document.getElementById("journeyPoiStopPanel").hidden = true;
   // A completed Perilous Area may hand control back to a landmark prompt
   // on the first hex outside the area. Restore that prompt after refresh.
-  if (journeyEngineState.pendingPoiAfterPeril && !journeyEngineState.poiPause) {
+  if (journeyEngineState.active && journeyEngineState.pendingPoiAfterPeril && !journeyEngineState.poiPause) {
     const pendingPoi = journeyEngineState.pendingPoiAfterPeril;
+    const pendingIndex = Number(pendingPoi.routeIndex);
     const pendingPlace = getAllWorldPlaces().find(function (item) { return item.id === pendingPoi.placeId; });
+    const pendingIsValid = Array.isArray(journeyEngineState.route) &&
+      Number.isInteger(pendingIndex) && pendingIndex >= 0 && pendingIndex < journeyEngineState.route.length &&
+      Boolean(journeyEngineState.route[pendingIndex]) && pendingPlace && !isRegionPlace(pendingPlace);
     journeyEngineState.pendingPoiAfterPeril = null;
-    if (pendingPlace && !isRegionPlace(pendingPlace)) {
+    if (pendingIsValid) {
       journeyEngineState.active = true;
       journeyEngineState.arrived = false;
-      openJourneyPoiStop(pendingPlace, pendingPoi.routeIndex, pendingPoi.routeIndex, "pathfinding");
+      openJourneyPoiStop(pendingPlace, pendingIndex, pendingIndex, "pathfinding");
       return;
     }
     saveJourneyEngineState();
