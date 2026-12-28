@@ -251,6 +251,12 @@
     .journey-role-title { color:#d1bd91; font-size:11px; font-weight:bold; margin-bottom:4px; }
     .journey-role-choice { display:flex; gap:6px; align-items:center; padding:3px 0; color:#ded4bf; font-size:11px; }
     .journey-role-choice input { accent-color:#c4a66b; }
+    .journey-role-description { margin:2px 0 6px 17px; color:#bdb39f; font-size:10px; line-height:1.45; }
+    .journey-loremaster-controls { margin-top:12px; border:1px solid rgba(157,132,82,.35); background:rgba(19,24,20,.52); }
+    .journey-loremaster-controls summary { cursor:pointer; color:#d9c394; font:normal 14px Georgia,serif; padding:9px 11px; }
+    .journey-loremaster-controls-content { padding:2px 11px 11px; }
+    .journey-loremaster-controls .journey-engine-grid { margin-top:7px; }
+    .journey-loremaster-warning { color:#d2b98b; font-size:10px; line-height:1.45; }
     .journey-muted-note { color:#aaa18f; font-size:10px; margin-top:5px; white-space:pre-line; }
     .journey-engine-progress { margin:7px 0; padding:8px; background:rgba(0,0,0,.22); border:1px solid rgba(157,132,82,.35); color:#e2d4b8; font-size:11px; line-height:1.5; }
     .journey-engine-kpi { display:flex; justify-content:space-between; gap:8px; margin:2px 0; }
@@ -1094,9 +1100,9 @@
 </div>
 <button class="journey-engine-button" id="addJourneyCharacterButton" type="button">Add Player-hero manually</button>
 <div class="journey-classification-title" style="margin-top:11px">Assign the four Journey roles</div>
-<p class="journey-muted-note">Every Company needs exactly one Guide and at least one Hunter, Look-out, and Scout. A hero may take several duties, but normally suffers −5 on checks made for those roles. A hero carrying more than one duty cannot help another hero in a role they also cover. Some features waive the −5 penalty, but not the restriction on helping.</p>
+<p class="journey-muted-note"><strong>Why assign both?</strong> The Guide (one hero) handles navigation between events. Their DC 15 pathfinding check sets how many hexes the Company travels before the next event. Separately, assign at least one Scout, Look-out, and Hunter: when an event is reached, a d3 selects which specialist duty responds. Those specialist duties do not move the Company. One hero may hold several duties, but normally takes −5 on checks for those duties; a helper must have only the selected specialist duty.</p>
 <div id="journeyRoleAssignments"></div>
-<p class="journey-muted-note">The checkboxes below assign Scout, Look-out, and Hunter duties; the Guide is selected separately. Review the role list before setting out—the engine uses these assignments whenever a journey event calls for a particular role.</p>
+<p class="journey-muted-note"><strong>At the table:</strong> first ask the Guide, “How do you lead the Company through this stretch of country?” When the Company reaches an event, roll the d3 and bring the selected specialist into focus. The event d20 determines what happens; that hero then makes the relevant ability check. The Guide is not checked again unless the d3 selects a duty that hero also holds.</p>
 </div>
 </section>
 <section class="journey-screen" data-journey-screen="conditions" hidden="">
@@ -1153,14 +1159,14 @@
 <section class="journey-screen" data-journey-screen="road" hidden="">
 <div class="journey-engine-card">
 <h3>The Road Unfolds</h3>
-<p class="journey-instruction">The Guide's pathfinding check determines how far the Company advances before the next event is placed. The map marks the Company's position. Travel pauses when an event must be resolved or when the Company enters a Perilous Area.</p>
+<p class="journey-instruction">The Guide's pathfinding check sets the Company's progress along the route. When a Journey Event is reached, a separate d3 selects which specialist duty (Scout, Look-out, or Hunter) is tested. The Guide is not rolled again for the event. Travel pauses until the event or Perilous Area is resolved.</p>
 <div class="journey-engine-progress" id="journeyProgressText">No active journey.</div>
 <div class="journey-engine-kpi"><span>Journey Events resolved</span><strong id="journeyEventCount">0</strong></div>
 <div class="journey-engine-kpi"><span>Current fatigue DC</span><strong id="journeyFatigueDCReadout">10</strong></div>
 <div id="journeyPathfindingControls">
-<label class="journey-field-label" for="journeyPathfindingTotal">Guide's d20 + applicable bonus</label>
+<label class="journey-field-label" for="journeyPathfindingTotal">Guide's pathfinding check — d20 + applicable bonus</label>
 <input class="journey-field" id="journeyPathfindingTotal" max="50" min="1" placeholder="Enter total result" step="1" type="number"/>
-<p class="journey-muted-note">The pathfinding check is DC 15. Enter the Guide's d20 result plus the relevant ability or tool bonus, before any multiple-role penalty. The ledger applies the −5 penalty when required. A Guide carrying the itinerary map may use proficient cartographer's tools instead of Wisdom (Travel).</p>
+<p class="journey-muted-note">Narrate this as the Guide finding the way and setting the Company's pace: “How do you lead the Company through this stretch of country?” The pathfinding check is DC 15. Enter the Guide's d20 result plus the relevant ability or tool bonus, before any multiple-role penalty. The ledger applies the −5 penalty when required. A Guide carrying the itinerary map may use proficient cartographer's tools instead of Wisdom (Travel).</p>
 <div class="journey-result-guide">
 <strong>How the adjusted result moves the Company</strong>
 <div><b>1–10:</b> The event occurs 1 hex ahead.</div>
@@ -1203,6 +1209,23 @@
 <button class="journey-engine-button" hidden="" id="journeyStartNewButton" type="button">Start a new Journey</button>
 </section>
 </div>
+<details class="journey-engine-section journey-loremaster-controls" id="journeyLoremasterControls">
+  <summary>Loremaster Overrides &amp; Testing Controls</summary>
+  <div class="journey-loremaster-controls-content">
+    <p class="journey-muted-note">Use these controls to reposition the Company or bypass travel procedures. Repositioning resets the current route and journey run but preserves the Company roster and ongoing character effects.</p>
+    <div class="journey-engine-grid">
+      <button class="journey-engine-button" id="journeyRelocateCompanyButton" type="button">Choose a new Company position</button>
+      <button class="journey-engine-button" id="journeyConfirmCompanyRelocationButton" type="button" disabled>Set position at selected hex</button>
+    </div>
+    <div class="journey-engine-grid">
+      <button class="journey-engine-button" id="journeyCancelCompanyRelocationButton" type="button" hidden>Cancel map selection</button>
+      <button class="journey-engine-button" id="journeySkipToDestinationButton" type="button" hidden>Skip to destination and end Journey</button>
+      <button class="journey-engine-button" id="journeyBypassCurrentPositionButton" type="button" hidden>End here &amp; bypass remaining steps</button>
+    </div>
+    <div class="journey-engine-status" id="journeyCompanyRelocationStatus">Choose a new position to relocate the Company. The Company marker will move to the selected hex.</div>
+    <p class="journey-loremaster-warning">Fast-forwarding to the destination skips every remaining pathfinding check, Journey Event, point-of-interest stop, Perilous Area encounter, forced-march save, and end-of-Journey fatigue save. No new fatigue or character effects are applied. Repositioning clears the current Journey record; export its chronicle first if you need to keep it.</p>
+  </div>
+</details>
 <section class="journey-screen" data-journey-screen="conclusion" hidden="">
 <div class="journey-engine-card">
 <h3>Journey Chronicle</h3>
@@ -1223,6 +1246,7 @@
       <button class="journey-engine-button" id="journeyPoiPassButton" type="button">Pass by</button>
       <button class="journey-engine-button" id="journeyPoiStopButton" type="button">Stop and visit</button>
       <button class="journey-engine-button" hidden id="journeyPoiResumeButton" type="button">Resume Journey</button>
+      <button class="journey-engine-button" id="journeyPoiBypassCurrentButton" type="button">Loremaster: end here &amp; bypass remaining steps</button>
     </div>
   </div>
 </div>
@@ -1243,6 +1267,7 @@
 </details>
 <button class="journey-engine-button" id="journeyContinueAfterEventButton" type="button">Continue Journey</button>
 <button class="journey-engine-button" id="journeyEndAfterEventButton" type="button">Conclude Journey here</button>
+<button class="journey-engine-button" id="journeyEventReviewBypassCurrentButton" type="button">Loremaster: end here &amp; bypass remaining steps</button>
 </section>
 <div id="journeyEventResolveControls">
 <div class="journey-regional-event-concealed" id="journeyRegionalEventConcealed">
@@ -1250,9 +1275,10 @@
 <p>The Company's regional encounter remains concealed until the roles, event roll, ability check, and any required saving throws have been resolved.</p>
 </div>
 <div class="journey-roll-group">
-<h4>1. Choose who faces the event</h4>
-<p class="journey-small-note">Roll a d3 to select the tested role. This is not an advantage/disadvantage roll: use one d3 result, then choose a hero assigned to that role.</p>
-<label class="journey-field-label" for="journeyEventTargetDie">Target roll (d3)</label>
+<h4>1. Choose the specialist who responds</h4>
+<p class="journey-small-note">The Guide's pathfinding check has already placed the event along the route. Now roll a separate d3: 1 = Scout (Explore), 2 = Look-out (Perception), 3 = Hunter (Hunting). This roll chooses the kind of expertise brought to bear; it does not determine the event and it is not another Guide check.</p>
+<p class="journey-small-note"><strong>Say to the table:</strong> “Something interrupts the road. Let's see whose experience is most useful here.” Choose a hero assigned to the rolled duty. Next, the Journey Event d20 determines what happens, and the selected hero makes the ability check.</p>
+<label class="journey-field-label" for="journeyEventTargetDie">Journey duty roll (d3)</label>
 <select class="journey-field" id="journeyEventTargetDie"><option value="1">1 — Scouts (Wisdom / Explore)</option><option value="2">2 — Look-outs (Wisdom / Perception)</option><option value="3">3 — Hunters (Wisdom / Hunting)</option></select>
 <div class="journey-muted-note" id="journeyEventTargetRoleText"></div>
 <label class="journey-field-label" for="journeyEventTargetCharacter">Hero making the ability check</label>
@@ -1285,6 +1311,7 @@
 <p class="journey-small-note">Add the hero's ability modifier and proficiency bonus here. The engine applies the multiple-role −5 penalty, when applicable, and compares the final total against the terrain DC.</p>
 </div>
 <button class="journey-engine-button" id="resolveJourneyEventButton" type="button">Resolve Event Roll and Ability Check</button>
+<button class="journey-engine-button" id="journeyEventBypassCurrentButton" type="button">Loremaster: end here &amp; bypass remaining steps</button>
 <div class="journey-engine-status" id="journeyEventResolutionStatus"></div>
 <div class="journey-save-panel" hidden="" id="journeyEventSavePanel">
 <strong id="journeyEventSaveHeading">Additional saving throws</strong>
@@ -2659,7 +2686,8 @@ const map = L.map("map", {
   minZoom: -3,
   maxZoom: 3,
   zoomSnap: 0.25,
-  zoomDelta: 0.5
+  zoomDelta: 0.5,
+  maxBoundsViscosity: 0.15
 });
 
 let imageOverlay = null;
@@ -2675,6 +2703,8 @@ let workshopPoiPlacementActive = false;
 let selectedWorkshopPoiId = null;
 let activeMapId = null;
 let activeImageSize = null;
+// Keep the current framing when the Lorekeeper changes Atlas / Journey / Workshop views.
+const mapViewCache = Object.create(null);
 let activeLandSampler = null;
 let selectedJourneyHexLayer = null;
 let journeyHexCount = 0;
@@ -3890,6 +3920,8 @@ function setWorkspaceMode(mode) {
     showInfo({name:"Journey Mode requires the Western Lands map", category:"Journey Mode", description:"Return to the Western Lands overview before starting or continuing a Company journey."});
     return;
   }
+  // Cancel a pending reposition operation if the Loremaster leaves Journey Mode.
+  if (journeyCompanyRelocationMode && mode !== "journey") cancelJourneyCompanyRelocation();
   // Never abandon an unresolved event card; resolve it or finish the active event first.
   const eventPanel = document.getElementById("journeyEventPanel");
   if (activeWorkspace === "journey" && mode !== "journey" && eventPanel && !eventPanel.hidden) {
@@ -4164,7 +4196,7 @@ function renderCompanyPositionMarker() {
   if (!companyPositionLayer) return;
   companyPositionLayer.clearLayers();
   const position = companyContinuityState && companyContinuityState.position;
-  if (!position || activeMapId !== "world" || activeWorkspace !== "atlas" || !activeImageSize) return;
+  if (!position || activeMapId !== "world" || !["atlas", "journey"].includes(activeWorkspace) || !activeImageSize) return;
   const icon = L.divIcon({
     className:"silver-pilgrims-company-marker",
     html:'<div class="company-seal" aria-label="The Silver Pilgrims">✧</div>',
@@ -4267,23 +4299,17 @@ function findNearestMappedRegion(x, y, mapId) {
 }
 function getJourneyHexDetailDescription(hexData) {
   const nearest = findNearestMappedRegion(hexData.x, hexData.y, activeMapId || "world");
-  const regionText = nearest
-    ? "Nearest mapped region: " + nearest.place.name + " (about " + Math.round(nearest.distance) + " map pixels from its region marker). This is a nearest-marker reference, not a surveyed region boundary."
-    : "Nearest mapped region: no Region point of interest has been added to this map yet.";
+  const regionText = nearest ? "Near " + nearest.place.name + " (approx.)" : "Region not mapped";
   const landText = hexData.landClass
-    ? hexData.landClass.label + (hexData.classificationConfidence ? " — " + hexData.classificationConfidence.toLowerCase() : "")
-    : "Unclassified / no land classification detected";
-  const terrain = hexData.terrainData || {label:"Open Terrain",dc:15,difficult:false,manual:false,difficultyManual:false};
+    ? hexData.landClass.label + (hexData.manual ? " · manual" : (hexData.classificationConfidence ? " · " + hexData.classificationConfidence.toLowerCase() : ""))
+    : "Unclassified";
+  const terrain = hexData.terrainData || {label:"Open",dc:15,difficult:false,manual:false,difficultyManual:false};
   const perilText = hexData.perilArea
-    ? hexData.perilArea.name + " — Peril rating " + hexData.perilArea.rating + "; resolve " + hexData.perilArea.rating + " Journey Event(s) before leaving."
+    ? hexData.perilArea.name + " (" + hexData.perilArea.rating + " events)"
     : "None";
-  return "Grid reference: q=" + hexData.q + ", r=" + hexData.r +
-    "\nMap coordinates: X=" + hexData.x + ", Y=" + hexData.y +
-    "\n\n" + regionText +
-    "\n\nLand classification: " + landText +
-    "\nJourney Event terrain: " + terrain.label + " (DC " + terrain.dc + ")" + (terrain.manual ? " — manually assigned" : " — default/imported") +
-    "\nDifficult ground: " + (terrain.difficult ? "Yes — counts as twice the travel effort and cannot be crossed on horseback" : "No") + (terrain.difficultyManual ? " — manually assigned" : "") +
-    "\nPerilous Area: " + perilText;
+  return "Hex " + hexData.q + ", " + hexData.r + " · " + regionText +
+    "\n" + landText + " · " + terrain.label + " (DC " + terrain.dc + (terrain.manual ? ", manual" : "") + ")" +
+    "\nDifficult ground: " + (terrain.difficult ? "Yes" : "No") + " · Peril: " + perilText;
 }
 
 function drawJourneyHexGrid() {
@@ -4394,6 +4420,19 @@ function drawJourneyHexGrid() {
     hexLayer.on("click", function (event) {
       L.DomEvent.stopPropagation(event.originalEvent);
       const hexKey = q + "," + r;
+      if (journeyCompanyRelocationMode && activeMapId === "world") {
+        if (selectedJourneyHexLayer && selectedJourneyHexLayer !== hexLayer) {
+          selectedJourneyHexLayer.setStyle(getJourneyHexBaseStyle(selectedJourneyHexLayer.journeyHexData));
+        }
+        selectedJourneyHexLayer = hexLayer;
+        hexLayer.setStyle({ ...getJourneyHexBaseStyle(hexData), color:"#f2d48e", weight:2.4, opacity:1, fillOpacity:0.38 });
+        journeyCompanyRelocationHex = hexKey;
+        updateJourneyCompanyRelocationControls();
+        const status = document.getElementById("journeyCompanyRelocationStatus");
+        if (status) status.textContent = "Selected hex " + hexKey + ". Confirm to move The Silver Pilgrims here.";
+        document.getElementById("coordinateReadout").textContent = "Relocation target: hex " + hexKey;
+        return;
+      }
       if (journeyMapEditMode && journeyMapEditMode !== "peril") {
         applyJourneyMapEditorClick(q, r, hexKey);
         return;
@@ -4479,6 +4518,12 @@ function drawJourneyHexGrid() {
 
 function showMap(mapId) {
 
+  // Save the current map framing before replacing its image or switching maps.
+  if (activeMapId && activeImageSize) {
+    const center = map.getCenter();
+    mapViewCache[activeMapId] = { center:[center.lat, center.lng], zoom:map.getZoom() };
+  }
+
   const config = maps[mapId];
 
   if (!config) {
@@ -4546,11 +4591,17 @@ function showMap(mapId) {
       bounds
     ).addTo(map);
 
-    map.setMaxBounds(bounds);
+    // Allow the image edges to be brought into the centre of the viewport.
+    // The padded limit prevents the map from drifting indefinitely into empty space.
+    map.setMaxBounds(L.latLngBounds(bounds).pad(2));
+    map.options.maxBoundsViscosity = 1;
 
-    map.fitBounds(bounds, {
-      padding: [12, 12]
-    });
+    const savedView = mapViewCache[mapId];
+    if (savedView && Array.isArray(savedView.center) && savedView.center.every(Number.isFinite) && Number.isFinite(savedView.zoom)) {
+      map.setView(savedView.center, savedView.zoom, { animate:false });
+    } else {
+      map.fitBounds(bounds, { padding:[12, 12], animate:false });
+    }
 
     markerLayer.clearLayers();
     if (activeWorkspace === "workshop") renderWorkshopPoiList();
@@ -4776,6 +4827,7 @@ function defaultJourneyEngineState() {
     log: [],
     characterEffects: {},
     fatigueResults: null,
+    fatigueBypassed: false,
     fatigueOutcomeCards: [],
     fatigueOutcomeAcknowledged: false,
     journeyShortRestCount: 0,
@@ -4805,6 +4857,7 @@ function loadJourneyEngineState() {
       characterEffects: saved.characterEffects && typeof saved.characterEffects === "object" ? saved.characterEffects : {},
       forcedMarchExhaustion: saved.forcedMarchExhaustion && typeof saved.forcedMarchExhaustion === "object" ? saved.forcedMarchExhaustion : {},
       fatigueOutcomeCards: Array.isArray(saved.fatigueOutcomeCards) ? saved.fatigueOutcomeCards : [],
+      fatigueBypassed: Boolean(saved.fatigueBypassed),
       journeyShortRestCount: Math.max(0, Math.floor(Number(saved.journeyShortRestCount) || 0)),
       journeyShortRestHours: Math.max(0, Number(saved.journeyShortRestHours) || 0),
       journeyRestHistory: Array.isArray(saved.journeyRestHistory) ? saved.journeyRestHistory.slice(-100) : []
@@ -4825,6 +4878,8 @@ let journeyRouteLayer = L.featureGroup().addTo(map);
 let companyPositionLayer = L.layerGroup().addTo(map);
 let journeySaveRowsContext = null;
 let journeyEndpointSelection = null;
+let journeyCompanyRelocationMode = false;
+let journeyCompanyRelocationHex = "";
 
 
 function loadJourneyLoreEvents() {
@@ -5245,18 +5300,38 @@ function createSilverPilgrimsTablePayload() {
   const publicCompany = (state.characters || []).filter(function (character) { return character && String(character.name || "").trim(); }).map(function (character) {
     return {name:String(character.name).slice(0,60),imageUrl:String(character.imageDataUrl || "")};
   });
+  const findRoleNames = function (ids) {
+    const list = Array.isArray(ids) ? ids : (ids ? [ids] : []);
+    return list.map(function (id) { const character = (state.characters || []).find(function (item) { return item && item.id === id; }); return character ? String(character.name || "Unnamed hero").slice(0,60) : ""; }).filter(Boolean);
+  };
+  const publicRoles = {
+    guide:findRoleNames(state.roles && state.roles.guide)[0] || "Not assigned",
+    scout:findRoleNames(state.roles && state.roles.scout),
+    lookout:findRoleNames(state.roles && state.roles.lookout),
+    hunter:findRoleNames(state.roles && state.roles.hunter)
+  };
   const journey = journeyModeForTable ? {
     active:Boolean(state.active), routeConfirmed:Boolean(state.routeConfirmed), ended:Boolean(state.arrived), endedEarly:Boolean(state.endedEarly),
-    destinationReached:Boolean(state.destinationReached), endReason:String(state.endReason || ""),
+    destinationReached:Boolean(state.destinationReached), endReason:String(state.endReason || ""), fatigueBypassed:Boolean(state.fatigueBypassed),
     origin:String(state.routeOriginName || "The Silver Pilgrims"), destination:String(state.routeDestinationName || ""),
     currentIndex:Math.max(0,Number(state.currentIndex) || 0), totalHexes:Math.max(0,route.length - 1),
-    days:Math.max(0,Number(state.journeyDays) || 0), travelMode:String(state.travelMode || "foot"),
+    days:Math.max(0,Number(state.journeyDays) || 0), travelMode:String(state.travelMode || "foot"), roles:publicRoles,
     route:route, event:scene, poi:poi, fatigue:fatigue,
     pending:Boolean(state.pendingEvent || state.pendingOutcome)
   } : null;
   const publicHexes = mapId === "world" ? Array.from(journeyClassifiedHexes.values()).map(function (record) {
     const terrain = getJourneyTerrainData(record.q, record.r);
-    return {q:Number(record.q),r:Number(record.r),x:Number(record.x),y:Number(record.y),landId:String(record.landClass && record.landClass.id || "wild"),landLabel:String(record.landClass && record.landClass.label || "Wild"),eventTerrainId:String(terrain.id || "open"),eventTerrainLabel:String(terrain.label || "Open"),eventDc:Number(terrain.dc || 15),difficult:Boolean(terrain.difficult)};
+    const nearestRegion = findNearestMappedRegion(Number(record.x), Number(record.y), "world");
+    const perilArea = getJourneyPerilAreaForHex(record.q, record.r);
+    return {
+      q:Number(record.q),r:Number(record.r),x:Number(record.x),y:Number(record.y),
+      landId:String(record.landClass && record.landClass.id || "wild"),landLabel:String(record.landClass && record.landClass.label || "Wild"),
+      landManual:Boolean(record.classification && record.classification.manual),
+      regionLabel:String(nearestRegion && nearestRegion.place && nearestRegion.place.name || ""),
+      eventTerrainId:String(terrain.id || "open"),eventTerrainLabel:String(terrain.label || "Open"),eventDc:Number(terrain.dc || 15),
+      terrainManual:Boolean(terrain.manual),difficult:Boolean(terrain.difficult),difficultManual:Boolean(terrain.difficultyManual),
+      perilName:String(perilArea && perilArea.name || ""),perilRating:Number(perilArea && perilArea.rating || 0)
+    };
   }) : [];
   return {
     format:"silver-pilgrims-table-display-v2",
@@ -5550,10 +5625,10 @@ function renderJourneyRoleAssignments() {
   const previous = journeyEngineState.roles || { guide: "", hunter: [], lookout: [], scout: [] };
   container.replaceChildren();
   const roles = [
-    { id: "guide", label: "Guide", type: "radio", note: "Exactly one Guide." },
-    { id: "hunter", label: "Hunter", type: "checkbox", note: "One or more heroes." },
-    { id: "lookout", label: "Look-out", type: "checkbox", note: "One or more heroes." },
-    { id: "scout", label: "Scout", type: "checkbox", note: "One or more heroes." }
+    { id: "guide", label: "Guide", type: "radio", note: "Choose one hero.", explanation:"Pathfinding duty. Before the next Journey Event, the Guide makes the pathfinding check. The result sets how many hexes the Company travels before the next event is placed." },
+    { id: "hunter", label: "Hunter", type: "checkbox", note: "One or more heroes.", explanation:"Event duty. If the event d3 is 3, a Hunter is tested with Wisdom (Hunting): tracking game, finding food, and reading animal signs." },
+    { id: "lookout", label: "Look-out", type: "checkbox", note: "One or more heroes.", explanation:"Event duty. If the event d3 is 2, a Look-out is tested with Wisdom (Perception): keeping watch and spotting danger or activity at a distance." },
+    { id: "scout", label: "Scout", type: "checkbox", note: "One or more heroes.", explanation:"Event duty. If the event d3 is 1, a Scout is tested with Wisdom (Explore): reading the land, finding routes, and noticing clues or hazards." }
   ];
   roles.forEach(function (role) {
     const group = document.createElement("div");
@@ -5562,6 +5637,10 @@ function renderJourneyRoleAssignments() {
     title.className = "journey-role-title";
     title.textContent = role.label + " — " + role.note;
     group.appendChild(title);
+    const explanation = document.createElement("div");
+    explanation.className = "journey-role-description";
+    explanation.textContent = role.explanation;
+    group.appendChild(explanation);
     if (!journeyEngineState.characters.length) {
       const note = document.createElement("div");
       note.className = "journey-muted-note";
@@ -6435,7 +6514,7 @@ function renderJourneyEventTargetOptions() {
   });
   helperSelect.value = previousHelper && Array.from(helperSelect.options).some(function (option) { return option.value === previousHelper; }) ? previousHelper : "";
   document.getElementById("journeyEventTargetRoleText").textContent =
-    "d3 result " + targetDie + ": " + JOURNEY_ROLE_LABELS[target.role] + " — " + target.ability + ".";
+    "d3 result " + targetDie + ": " + JOURNEY_ROLE_LABELS[target.role] + " — " + target.ability + ". Choose a hero assigned to this duty; that hero makes the event ability check.";
   updateJourneyEventCheckModeText();
 }
 
@@ -7376,6 +7455,196 @@ function deleteSelectedJourneyRoute() {
   showJourneyEngineStatus("Deleted saved route: " + saved.name + ".", false);
 }
 
+function updateJourneyCompanyRelocationControls() {
+  const choose = document.getElementById("journeyRelocateCompanyButton");
+  const confirm = document.getElementById("journeyConfirmCompanyRelocationButton");
+  const cancel = document.getElementById("journeyCancelCompanyRelocationButton");
+  const status = document.getElementById("journeyCompanyRelocationStatus");
+  if (choose) choose.textContent = journeyCompanyRelocationMode ? "Map selection active — click a hex" : "Choose a new Company position";
+  if (confirm) confirm.disabled = !journeyCompanyRelocationMode || !journeyCompanyRelocationHex;
+  if (cancel) cancel.hidden = !journeyCompanyRelocationMode;
+  if (status && journeyCompanyRelocationMode && !journeyCompanyRelocationHex) {
+    status.textContent = "Map selection active. Click any mapped hex on the Western Lands map, then confirm the new position.";
+  }
+}
+
+function beginJourneyCompanyRelocation() {
+  if (activeMapId !== "world") {
+    showJourneyEngineStatus("Return to the Western Lands map before repositioning the Company.", true);
+    return;
+  }
+  if (journeyMapEditMode) closeJourneyMapEditors();
+  journeyEndpointSelection = null;
+  journeyCompanyRelocationMode = true;
+  journeyCompanyRelocationHex = "";
+  if (selectedJourneyHexLayer) selectedJourneyHexLayer.setStyle(getJourneyHexBaseStyle(selectedJourneyHexLayer.journeyHexData));
+  selectedJourneyHexLayer = null;
+  updateJourneyCompanyRelocationControls();
+  const status = document.getElementById("journeyCompanyRelocationStatus");
+  if (status) status.textContent = "Map selection active. Click any mapped hex on the Western Lands map, then confirm the new position.";
+  showJourneyEngineStatus("Choose the Company's new position by clicking a mapped hex. Confirm the position in Loremaster Overrides when ready.", false);
+  document.getElementById("coordinateReadout").textContent = "Company relocation: click a destination hex.";
+}
+
+function cancelJourneyCompanyRelocation() {
+  journeyCompanyRelocationMode = false;
+  journeyCompanyRelocationHex = "";
+  if (selectedJourneyHexLayer) selectedJourneyHexLayer.setStyle(getJourneyHexBaseStyle(selectedJourneyHexLayer.journeyHexData));
+  selectedJourneyHexLayer = null;
+  updateJourneyCompanyRelocationControls();
+  const status = document.getElementById("journeyCompanyRelocationStatus");
+  if (status) status.textContent = "Map selection cancelled. The Company's saved position has not changed.";
+  document.getElementById("coordinateReadout").textContent = "Journey Mode: hover over a hex to inspect it; click to follow the route or select a hex.";
+}
+
+function confirmJourneyCompanyRelocation() {
+  const key = journeyCompanyRelocationHex;
+  if (!journeyCompanyRelocationMode || !key || !journeyClassifiedHexes.has(key)) {
+    showJourneyEngineStatus("Select a mapped hex before confirming the Company's new position.", true);
+    return;
+  }
+  const replacingRun = Boolean(journeyEngineState.active || journeyEngineState.arrived || journeyEngineState.route.length || journeyEngineState.events.length || journeyEngineState.pendingEvent || journeyEngineState.eventReview);
+  const warning = replacingRun
+    ? "Move The Silver Pilgrims to hex " + key + " and reset the current Journey setup/progress? This clears its current route, event history, and unresolved steps. Export the Journey Chronicle first if you need a record. Character effects and the Company roster will be retained."
+    : "Set The Silver Pilgrims' saved position to hex " + key + "?";
+  if (!window.confirm(warning)) return;
+
+  const characters = (journeyEngineState.characters || []).map(function (character) { return { ...character, daysMounted:0 }; });
+  const roles = { ...(journeyEngineState.roles || {guide:"",hunter:[],lookout:[],scout:[]}) };
+  const characterEffects = journeyEngineState.characterEffects && typeof journeyEngineState.characterEffects === "object" ? journeyEngineState.characterEffects : {};
+  journeyEngineState = defaultJourneyEngineState();
+  journeyEngineState.characters = characters;
+  journeyEngineState.roles = roles;
+  journeyEngineState.characterEffects = characterEffects;
+  journeyEngineState.routeOriginName = "The Silver Pilgrims";
+  journeyEngineState.routeOriginHex = key;
+  journeyEngineState.routeOriginPlaceId = null;
+  journeyEndpointSelection = null;
+  journeyCompanyRelocationMode = false;
+  journeyCompanyRelocationHex = "";
+  const keyParts = key.split(",").map(Number);
+  const nearbyPlace = getMapPlaces("world").find(function (place) {
+    return place && !isRegionPlace(place) && Number.isFinite(Number(place.x)) && Number.isFinite(Number(place.y)) && journeyHexKeyForPlace(place) === key;
+  });
+  const positionLabel = nearbyPlace ? "At " + nearbyPlace.name : "Manually placed at hex " + key;
+  if (journeyRouteLayer) journeyRouteLayer.clearLayers();
+  const eventPanel = document.getElementById("journeyEventPanel");
+  if (eventPanel) eventPanel.hidden = true;
+  const poiPanel = document.getElementById("journeyPoiStopPanel");
+  if (poiPanel) poiPanel.hidden = true;
+  const outcome = document.getElementById("journeyOutcomeSummary");
+  if (outcome) { outcome.hidden = true; outcome.textContent = ""; }
+  const fatigueModal = document.getElementById("journeyFatigueOutcomeModal");
+  if (fatigueModal) fatigueModal.hidden = true;
+  saveCompanyPositionAtHex(key, positionLabel, true);
+  saveJourneyEngineState();
+  setJourneyWizardScreen("route");
+  updateJourneyEndpointReadouts();
+  updateJourneyEngineControls();
+  renderJourneyCharacterRoster();
+  renderJourneyLog();
+  updateJourneyRouteStatus("The Silver Pilgrims are now positioned at hex " + key + ". Trace a new route from this point when ready.", false);
+  const status = document.getElementById("journeyCompanyRelocationStatus");
+  if (status) status.textContent = "Company position set to hex " + key + ". The previous Journey setup has been reset.";
+  showJourneyEngineStatus("The Silver Pilgrims have been repositioned to hex " + key + ". Their roster and existing character effects were retained; the next Journey begins here.", false);
+  renderCompanyPositionMarker();
+  publishSilverPilgrimsTableDisplay(true);
+}
+
+function bypassJourneyAtCurrentPosition() {
+  if (!journeyEngineState.active && !journeyEngineState.pendingEvent && !journeyEngineState.eventReview && !journeyEngineState.poiPause && !journeyEngineState.perilEncounter) {
+    showJourneyEngineStatus("There is no active Journey to bypass.", true);
+    return;
+  }
+  const currentKey = journeyEngineState.route[journeyEngineState.currentIndex] || journeyEngineState.routeOriginHex;
+  if (!currentKey || !journeyClassifiedHexes.has(currentKey)) {
+    showJourneyEngineStatus("The Company's current hex is unavailable. The Journey was not changed.", true);
+    return;
+  }
+  if (!window.confirm("End the Journey at the Company's current position (hex " + currentKey + ") and bypass all remaining pathfinding, events, Perilous Areas, points of interest, forced-march saves, and fatigue saves? No new character effects will be applied.")) return;
+
+  const actualDays = Math.max(1, calculateActualJourneyDurationAtCurrentPosition());
+  const reachedDestination = Boolean(journeyEngineState.routeDestinationHex && currentKey === journeyEngineState.routeDestinationHex && journeyEngineState.currentIndex >= journeyEngineState.route.length - 1);
+  journeyEngineState.journeyDays = actualDays;
+  journeyEngineState.actualJourneyDays = actualDays;
+  journeyEngineState.active = false;
+  journeyEngineState.arrived = true;
+  journeyEngineState.destinationReached = reachedDestination;
+  journeyEngineState.endedEarly = !reachedDestination;
+  journeyEngineState.endReason = "loremaster-bypass-current";
+  journeyEngineState.fatigueBypassed = true;
+  journeyEngineState.forcedMarchDaysWaived = true;
+  journeyEngineState.pendingEvent = null;
+  journeyEngineState.pendingOutcome = null;
+  journeyEngineState.eventReview = null;
+  journeyEngineState.perilEncounter = null;
+  journeyEngineState.poiPause = null;
+  journeyEngineState.pendingPoiAfterPeril = null;
+  journeyEngineState.endedAt = new Date().toISOString();
+  journeyEngineState.log.push("Loremaster ended the Journey at the Company's current position, hex " + currentKey + ". All remaining Journey procedures and fatigue saves were bypassed. No new character effects were applied. Recorded duration: " + actualDays + " day(s).");
+  saveCompanyPositionAtHex(currentKey, "Journey ended at hex " + currentKey, true);
+
+  const eventPanel = document.getElementById("journeyEventPanel");
+  if (eventPanel) eventPanel.hidden = true;
+  const eventResult = document.getElementById("journeyEventResultPanel");
+  if (eventResult) eventResult.hidden = true;
+  const eventControls = document.getElementById("journeyEventResolveControls");
+  if (eventControls) eventControls.hidden = false;
+  const poiPanel = document.getElementById("journeyPoiStopPanel");
+  if (poiPanel) poiPanel.hidden = true;
+  saveJourneyEngineState();
+  updateJourneyEngineControls();
+  renderJourneyLog();
+  setJourneyWizardScreen("conclusion");
+  showJourneyEngineStatus("Journey ended at hex " + currentKey + ". All remaining travel procedures and fatigue saves were bypassed; no additional character effects were applied.", false);
+  publishSilverPilgrimsTableDisplay(true);
+}
+
+function fastForwardJourneyToDestination() {
+  if (!journeyEngineState.active || !Array.isArray(journeyEngineState.route) || journeyEngineState.route.length < 2) {
+    showJourneyEngineStatus("There is no active route to fast-forward.", true);
+    return;
+  }
+  const destinationKey = journeyEngineState.routeDestinationHex || journeyEngineState.route[journeyEngineState.route.length - 1];
+  const destinationIndex = journeyEngineState.route.lastIndexOf(destinationKey);
+  if (destinationIndex < 1 || !journeyClassifiedHexes.has(destinationKey)) {
+    showJourneyEngineStatus("The route's destination hex is missing from the current map. Fast-forward was not applied.", true);
+    return;
+  }
+  if (!window.confirm("Move The Silver Pilgrims directly to " + (journeyEngineState.routeDestinationName || "the route destination") + " and end the Journey now? This skips all remaining pathfinding, events, Perilous Areas, point-of-interest stops, forced-march saves, and fatigue saves. No new character effects will be applied.")) return;
+
+  const plannedDays = Math.max(1, Number(journeyEngineState.plannedJourneyDays || journeyEngineState.journeyDays || journeyEngineState.baseJourneyDays) || 1);
+  journeyEngineState.currentIndex = destinationIndex;
+  journeyEngineState.journeyDays = plannedDays;
+  journeyEngineState.actualJourneyDays = plannedDays;
+  journeyEngineState.arrived = true;
+  journeyEngineState.active = false;
+  journeyEngineState.destinationReached = true;
+  journeyEngineState.endedEarly = false;
+  journeyEngineState.endReason = "loremaster-fast-forward";
+  journeyEngineState.forcedMarchDaysWaived = true;
+  journeyEngineState.fatigueBypassed = true;
+  journeyEngineState.pendingEvent = null;
+  journeyEngineState.pendingOutcome = null;
+  journeyEngineState.eventReview = null;
+  journeyEngineState.perilEncounter = null;
+  journeyEngineState.poiPause = null;
+  journeyEngineState.pendingPoiAfterPeril = null;
+  journeyEngineState.endedAt = new Date().toISOString();
+  journeyEngineState.log.push("Loremaster fast-forward: The Company was moved directly to " + (journeyEngineState.routeDestinationName || "the destination") + ". Remaining pathfinding checks, Journey Events, Perilous Areas, point-of-interest stops, forced-march saves, and end-of-Journey fatigue saves were bypassed. No new fatigue or character effects were applied. Recorded duration remains an estimate of " + plannedDays + " day(s).");
+  saveCompanyPositionAtHex(destinationKey, journeyEngineState.routeDestinationName || "Journey destination", true);
+  const eventPanel = document.getElementById("journeyEventPanel");
+  if (eventPanel) eventPanel.hidden = true;
+  const poiPanel = document.getElementById("journeyPoiStopPanel");
+  if (poiPanel) poiPanel.hidden = true;
+  saveJourneyEngineState();
+  updateJourneyEngineControls();
+  renderJourneyLog();
+  setJourneyWizardScreen("conclusion");
+  showJourneyEngineStatus("Journey fast-forwarded to " + (journeyEngineState.routeDestinationName || "the destination") + ". All remaining Journey and fatigue procedures were skipped; no additional character effects were applied.", false);
+  publishSilverPilgrimsTableDisplay(true);
+}
+
 function updateJourneyEngineControls() {
   renderIncomingPlayerRouteProposal();
   const planning = journeyEngineState.routePlanning;
@@ -7410,16 +7679,27 @@ function updateJourneyEngineControls() {
   const hasUnresolvedForcedDays = journeyEngineState.forcedMarchDaysRecorded < journeyEngineState.plannedForcedMarchDays && !journeyEngineState.forcedMarchDaysWaived;
   const skipForced = document.getElementById("journeySkipRemainingForcedMarchButton");
   if (skipForced) skipForced.hidden = !(arrived && hasUnresolvedForcedDays && !journeyEngineState.fatigueResults);
-  const canMakeFatigue = arrived && forcedSavesComplete && !journeyEngineState.fatigueResults;
+  const canMakeFatigue = arrived && forcedSavesComplete && !journeyEngineState.fatigueResults && !journeyEngineState.fatigueBypassed;
   document.getElementById("journeyBeginFatigueButton").hidden = !canMakeFatigue;
-  document.getElementById("journeyStartNewButton").hidden = !(arrived && journeyEngineState.fatigueResults);
+  document.getElementById("journeyStartNewButton").hidden = !(arrived && (journeyEngineState.fatigueResults || journeyEngineState.fatigueBypassed));
+  const skipToDestination = document.getElementById("journeySkipToDestinationButton");
+  if (skipToDestination) skipToDestination.hidden = !(active && Boolean(journeyEngineState.routeDestinationHex || journeyEngineState.route[journeyEngineState.route.length - 1]));
+  const bypassCurrent = document.getElementById("journeyBypassCurrentPositionButton");
+  if (bypassCurrent) bypassCurrent.hidden = !active;
+  const bypassEvent = document.getElementById("journeyEventBypassCurrentButton");
+  if (bypassEvent) bypassEvent.hidden = !active;
+  const bypassEventReview = document.getElementById("journeyEventReviewBypassCurrentButton");
+  if (bypassEventReview) bypassEventReview.hidden = !active;
+  const bypassPoi = document.getElementById("journeyPoiBypassCurrentButton");
+  if (bypassPoi) bypassPoi.hidden = !active;
   document.getElementById("journeyForcedMarchPanel").hidden = true;
   if (!canMakeFatigue) document.getElementById("journeyFatiguePanel").hidden = true;
   const poiPanel = document.getElementById("journeyPoiStopPanel");
   if (poiPanel) poiPanel.hidden = !journeyEngineState.poiPause;
   renderJourneyRestInterlude();
   renderJourneyRoute();
-  if (activeMapId === "world" && activeWorkspace === "atlas") renderCompanyPositionMarker();
+  if (activeMapId === "world" && ["atlas", "journey"].includes(activeWorkspace)) renderCompanyPositionMarker();
+  updateJourneyCompanyRelocationControls();
 }
 
 function renderJourneyLog() {
@@ -7879,6 +8159,14 @@ function initializeJourneyEngine() {
   });
   document.getElementById("journeyEndAfterEventButton").addEventListener("click", endJourneyAfterResolvedEvent);
   document.getElementById("journeySkipRemainingForcedMarchButton").addEventListener("click", waiveRemainingForcedMarchDays);
+  document.getElementById("journeyRelocateCompanyButton").addEventListener("click", beginJourneyCompanyRelocation);
+  document.getElementById("journeyConfirmCompanyRelocationButton").addEventListener("click", confirmJourneyCompanyRelocation);
+  document.getElementById("journeyCancelCompanyRelocationButton").addEventListener("click", cancelJourneyCompanyRelocation);
+  document.getElementById("journeySkipToDestinationButton").addEventListener("click", fastForwardJourneyToDestination);
+  document.getElementById("journeyBypassCurrentPositionButton").addEventListener("click", bypassJourneyAtCurrentPosition);
+  document.getElementById("journeyEventBypassCurrentButton").addEventListener("click", bypassJourneyAtCurrentPosition);
+  document.getElementById("journeyEventReviewBypassCurrentButton").addEventListener("click", bypassJourneyAtCurrentPosition);
+  document.getElementById("journeyPoiBypassCurrentButton").addEventListener("click", bypassJourneyAtCurrentPosition);
   document.getElementById("journeyStartNewButton").addEventListener("click", function () {
     if (!window.confirm("Start a new journey? Export the previous Journey Log first if you need to keep it.")) return;
     const characters = journeyEngineState.characters;
