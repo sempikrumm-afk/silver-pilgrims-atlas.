@@ -183,6 +183,26 @@
     .journey-paint-actions { display: flex; gap: 5px; margin-top: 7px; }
     .journey-paint-actions button { flex: 1; padding: 6px 5px; font-size: 10px; }
     .journey-brush-status { color: #d5bd89; font-size: 11px; margin-top: 7px; }
+    .journey-map-edit-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+    .journey-map-edit-grid .journey-tool-button { min-height:42px; margin:0; padding:8px; font-size:11px; line-height:1.3; }
+    .journey-map-edit-grid .journey-tool-button[aria-pressed="true"] { background:#5a4b32; border-color:#e2c17c; box-shadow:inset 0 0 0 1px #c7a967; }
+    .journey-edit-panel { margin-top:9px; padding:10px; border:1px solid rgba(200,169,105,.55); background:rgba(0,0,0,.20); }
+    .journey-edit-panel[hidden] { display:none; }
+    .journey-edit-panel h3 { margin:0 0 6px; color:#e3c98f; font:normal 12px Georgia,serif; letter-spacing:1px; text-transform:uppercase; }
+    .journey-edit-panel p { font-size:11px !important; line-height:1.45; color:#c8bda7; }
+    .journey-edit-panel .journey-brush-grid { grid-template-columns:1fr 1fr; }
+    .journey-result-guide { margin:9px 0 10px; padding:10px 11px; border:1px solid rgba(200,169,105,.42); border-left:3px solid #b99a63; background:rgba(185,154,99,.09); color:#e2d8c3; font-size:11px; line-height:1.55; }
+    .journey-result-guide strong { display:block; margin-bottom:5px; color:#e8cf98; font:normal 12px Georgia,serif; letter-spacing:.4px; }
+    .journey-result-guide b { color:#f0dfb8; }
+    .journey-result-guide p { margin:6px 0 0; color:#c8bda7; font-size:10px !important; }
+    .journey-editor-status { margin-top:8px; padding:7px; border-left:2px solid #b99a60; background:rgba(128,101,57,.16); color:#e4d2a8; font-size:11px; line-height:1.45; }
+    .journey-roll-guidance { margin:6px 0 8px; padding:8px; border-left:2px solid #b89b64; background:rgba(122,99,58,.16); color:#e0d1b2; font-size:11px; line-height:1.5; }
+    .journey-roll-guidance strong { color:#f1d89f; }
+    .journey-roll-group { margin-top:9px; padding:8px; border:1px solid rgba(157,132,82,.35); background:rgba(0,0,0,.12); }
+    .journey-roll-group h4 { margin:0 0 5px; color:#dfc58e; font:normal 12px Georgia,serif; }
+    .journey-roll-group .journey-field-label:first-of-type { margin-top:5px; }
+    .journey-outcome-summary { margin-top:9px; padding:10px; border:1px solid rgba(190,159,98,.65); background:rgba(78,68,43,.24); color:#eadfc7; font-size:11px; line-height:1.55; white-space:pre-line; }
+    .journey-outcome-summary[hidden] { display:none; }
     .journey-field-label { display:block; color:#c9c0ac; font-size:11px; margin:7px 0 3px; }
     .journey-field { width:100%; min-width:0; box-sizing:border-box; padding:7px 8px; color:#eee5d0; background:#202521; border:1px solid #746548; border-radius:3px; font:12px Georgia,serif; }
     .journey-field:focus { outline:1px solid #d0b477; border-color:#d0b477; }
@@ -623,17 +643,61 @@
   <aside id="journeyPanel" hidden aria-live="polite">
     <div class="journey-eyebrow">Loremaster's Travel Tools</div>
     <h2>Journey Mode</h2>
-    <p>Use the map to plan the route and inspect the hex grid. Journey rules, roles, and event resolution are organised in the Journey Planner below.</p>
+    <p>Beyond the marked roads lie old kingdoms, wild country, and places where the Shadow has not wholly departed. Use this companion to chart the Company's route, prepare its travelling roles, and resolve the trials of the road.</p>
+    <p class="journey-small-note">The map has four separate authoring tools. Enter one editing mode at a time, choose a brush, then click the hexes to change. Close the mode before planning or running a journey.</p>
     <div class="journey-status">
       <span class="journey-status-dot"></span>
       <strong id="journeyGridStatusText">Preparing the hex grid...</strong>
     </div>
-    <button id="perilEditorButton" class="journey-tool-button" type="button" aria-pressed="false">
-      Show Perilous Area Editor
-    </button>
+    <div class="journey-map-edit-grid" aria-label="Map editing modes">
+      <button id="landClassificationEditorButton" class="journey-tool-button" type="button" aria-pressed="false">Land Classification Editor</button>
+      <button id="eventTerrainEditorButton" class="journey-tool-button" type="button" aria-pressed="false">Event Terrain Editor</button>
+      <button id="difficultGroundEditorButton" class="journey-tool-button" type="button" aria-pressed="false">Difficult Ground Editor</button>
+      <button id="perilEditorButton" class="journey-tool-button" type="button" aria-pressed="false">Perilous Area Editor</button>
+    </div>
+
+    <div id="journeyLandTools" class="journey-edit-panel" hidden>
+      <h3>Land Classification</h3>
+      <p>Land classification determines the Journey Event table roll: Border Lands grant advantage, Dark Lands impose disadvantage, and Wild Lands use a normal roll. Impassable hexes block route planning. Choose a brush, then click a hex to assign it.</p>
+      <div class="journey-brush-grid">
+        <button class="journey-brush-button" type="button" data-land-brush="border" aria-pressed="false"><span class="journey-brush-swatch" style="background:#87964f"></span>Border Lands</button>
+        <button class="journey-brush-button" type="button" data-land-brush="wild" aria-pressed="false"><span class="journey-brush-swatch" style="background:#d5b77f"></span>Wild Lands</button>
+        <button class="journey-brush-button" type="button" data-land-brush="dark" aria-pressed="true"><span class="journey-brush-swatch" style="background:#b65d43"></span>Dark Lands</button>
+        <button class="journey-brush-button" type="button" data-land-brush="impassable" aria-pressed="false"><span class="journey-brush-swatch" style="background:#77736e"></span>Impassable</button>
+        <button class="journey-brush-button" type="button" data-land-brush="auto" aria-pressed="false"><span class="journey-brush-swatch" style="background:linear-gradient(135deg,#87964f,#b65d43,#d5b77f)"></span>Automatic / Restore</button>
+      </div>
+      <div id="journeyLandBrushStatus" class="journey-brush-status">Brush: Dark Lands</div>
+      <div id="journeyLandEditorStatus" class="journey-editor-status">Editing is off. Press Land Classification Editor above to begin.</div>
+    </div>
+
+    <div id="journeyEventTerrainTools" class="journey-edit-panel" hidden>
+      <h3>Journey Event Terrain</h3>
+      <p>This terrain sets the DC for the event's role check: Road DC 10, Open Terrain DC 15, and Hard Terrain DC 20. It is separate from land classification and from difficult-ground travel pace.</p>
+      <div class="journey-brush-grid">
+        <button class="journey-brush-button" type="button" data-event-terrain-brush="road" aria-pressed="true"><span class="journey-brush-swatch" style="background:#c49a54"></span>Road · DC 10</button>
+        <button class="journey-brush-button" type="button" data-event-terrain-brush="open" aria-pressed="false"><span class="journey-brush-swatch" style="background:#d5b77f"></span>Open · DC 15</button>
+        <button class="journey-brush-button" type="button" data-event-terrain-brush="hard" aria-pressed="false"><span class="journey-brush-swatch" style="background:#806c55"></span>Hard · DC 20</button>
+        <button class="journey-brush-button" type="button" data-event-terrain-brush="auto" aria-pressed="false"><span class="journey-brush-swatch" style="background:transparent;border-style:dashed"></span>Restore imported</button>
+      </div>
+      <div id="journeyEventTerrainBrushStatus" class="journey-brush-status">Brush: Road · DC 10</div>
+      <div id="journeyEventTerrainEditorStatus" class="journey-editor-status">Editing is off. Press Event Terrain Editor above to begin.</div>
+    </div>
+
+    <div id="journeyDifficultGroundTools" class="journey-edit-panel" hidden>
+      <h3>Difficult Ground</h3>
+      <p>Difficult ground takes twice the normal travel effort and cannot be crossed on horseback. Use Auto to follow the event-terrain default (Hard Terrain is difficult; Road and Open Terrain are not), unless an imported assignment already specifies otherwise.</p>
+      <div class="journey-brush-grid">
+        <button class="journey-brush-button" type="button" data-difficult-brush="yes" aria-pressed="true"><span class="journey-brush-swatch" style="background:#9b7650"></span>Difficult Ground</button>
+        <button class="journey-brush-button" type="button" data-difficult-brush="no" aria-pressed="false"><span class="journey-brush-swatch" style="background:#58796c"></span>Normal Ground</button>
+        <button class="journey-brush-button" type="button" data-difficult-brush="auto" aria-pressed="false"><span class="journey-brush-swatch" style="background:transparent;border-style:dashed"></span>Automatic / Restore</button>
+      </div>
+      <div id="journeyDifficultBrushStatus" class="journey-brush-status">Brush: Difficult Ground</div>
+      <div id="journeyDifficultEditorStatus" class="journey-editor-status">Editing is off. Press Difficult Ground Editor above to begin.</div>
+    </div>
+
     <div id="journeyPerilTools" class="journey-paint-tools" hidden>
-      <div class="journey-classification-title">Perilous Area editor</div>
-      <p class="journey-small-note">Create a named area, assign its Peril rating, then add or remove hexes by clicking them. A hex can belong to only one Perilous Area.</p>
+      <div class="journey-classification-title">Perilous Area Editor</div>
+      <p class="journey-small-note">Mark a connected or scattered region of especially dangerous country. Its Peril rating is the number of mandatory Journey Events the Company must resolve before leaving. A hex can belong to only one Perilous Area.</p>
       <label class="journey-field-label" for="perilAreaName">Area name</label>
       <input id="perilAreaName" class="journey-field" type="text" maxlength="70" placeholder="e.g. The Redhorn Pass">
       <label class="journey-field-label" for="perilAreaRating">Peril rating (events required)</label>
@@ -661,12 +725,12 @@
       <p class="journey-small-note">Peril ratings are the number of Journey Events the Company must resolve before leaving that area. Changes save in this browser. Export a backup before changing devices or clearing browser data.</p>
     </div>
     <details id="journeyEngineSection" class="journey-engine-section" open>
-      <summary>Journey Planner</summary>
-      <p class="journey-instruction">Work from top to bottom. Plan the route on the map, prepare the Company, set the travel conditions, and begin. During play, use the Journey panel to resolve pathfinding, Journey Events, forced marches, and fatigue. Roll physical dice at the table and enter the results here.</p>
+      <summary>The Company's Journey — Preparation and Play</summary>
+      <p class="journey-instruction">The road is more than the distance between two places. First chart the route, then muster the Company and assign its duties. When the journey begins, this ledger will track progress, pause for perilous country and unexpected events, and calculate the burden the road leaves behind. Roll physical dice at the table; enter the results when the ledger asks for them.</p>
 
       <div class="journey-engine-card">
-        <h3>1. Set the Journey Path</h3>
-        <p class="journey-instruction">For a route you have already drawn, load it here. For a new itinerary, use the map controls below to choose its endpoints and trace it once.</p>
+        <h3>1. Chart the Route</h3>
+        <p class="journey-instruction">Choose where the Company sets out and where it hopes to arrive. Load a saved itinerary, or select the two marked places on the map and trace the actual path between them. The hex route is the rules-facing version of the Company's chosen road.</p>
         <label class="journey-field-label" for="journeySavedRouteSelect">Use a saved route</label>
         <select id="journeySavedRouteSelect" class="journey-field"><option value="">No saved routes</option></select>
         <button id="journeyLoadSavedRouteButton" class="journey-engine-button" type="button" disabled>Load selected route</button>
@@ -689,7 +753,7 @@
           <button id="journeyClearRouteButton" class="journey-engine-button" type="button" disabled>Clear / reset route</button>
         </div>
         <div id="journeyRouteStatus" class="journey-engine-status">Step 1: choose “Choose origin on map,” then click a named place marker. Repeat for the destination.</div>
-        <p class="journey-muted-note">When tracing, click neighbouring hexes in travel order. You can click an earlier hex to undo the later part of the route. The starting hex is not counted. Each leg is limited to 20 hexes.</p>
+        <p class="journey-muted-note">Trace adjacent hexes in travel order, following passes, bridges, fords, roads, and the shape of the land. Click an earlier hex to remove the later part of the route. The starting hex is not counted. Each Journey leg is limited to 20 hexes; longer journeys should be divided into separate legs.</p>
         <div class="journey-engine-grid">
           <button id="journeySaveRouteButton" class="journey-engine-button" type="button" disabled>Save current route</button>
           <button id="journeyDeleteSavedRouteButton" class="journey-engine-button" type="button" disabled>Delete selected saved route</button>
@@ -698,14 +762,14 @@
       </div>
 
       <div class="journey-engine-card">
-        <h3>2. Prepare the Company</h3>
-        <p class="journey-instruction">Add each travelling Player-hero. These details let the planner calculate pace, role penalties, and fatigue. Enter the values from the character sheets; the site does not connect to D&amp;D Beyond.</p>
+        <h3>2. Muster the Company</h3>
+        <p class="journey-instruction">Add each travelling hero and enter the travel statistics shown on their character sheet. These values let the ledger calculate pace, role penalties, passive awareness, and fatigue. D&amp;D Beyond remains the character-sheet source; this page does not sync with it automatically.</p>
         <div id="journeyCharacterRows"></div>
         <button id="addJourneyCharacterButton" class="journey-engine-button" type="button">Add Player-hero</button>
         <div class="journey-classification-title" style="margin-top:11px">Assign the four Journey roles</div>
-        <p class="journey-muted-note">The Guide is one hero. Hunter, Look-out, and Scout each need at least one hero. A hero can take more than one role, but normally suffers −5 on applicable checks and cannot help in a role if also covering another role.</p>
+        <p class="journey-muted-note">Every Company needs exactly one Guide and at least one Hunter, Look-out, and Scout. A hero may take several duties, but normally suffers −5 on checks made for those roles. A hero carrying more than one duty cannot help another hero in a role they also cover. Some features waive the −5 penalty, but not the restriction on helping.</p>
         <div id="journeyRoleAssignments"></div>
-        <p class="journey-muted-note">All four roles must be covered. The Guide is unique. Heroes may take multiple roles, but take a −5 penalty to applicable checks and cannot help companions assigned to the same role if they are covering other roles.</p>
+        <p class="journey-muted-note">The checkboxes below assign Scout, Look-out, and Hunter duties; the Guide is selected separately. Review the role list before setting out—the engine uses these assignments whenever a journey event calls for a particular role.</p>
         <label class="journey-field-label" for="journeySeason">Season</label>
         <select id="journeySeason" class="journey-field">
           <option value="spring">Spring</option><option value="summer">Summer</option>
@@ -713,7 +777,7 @@
         </select>
         <label class="journey-field-label" for="journeyCompanySpeed">Company travel speed (feet)</label>
         <input id="journeyCompanySpeed" class="journey-field" type="number" min="5" max="120" step="5" value="30">
-        <p class="journey-muted-note">Enter the movement speed that determines the Company's group pace, normally the slowest applicable speed among the travelling heroes.</p>
+        <p class="journey-muted-note">Use the Company's applicable walking speed, normally the slowest speed among the heroes travelling together. This value determines how many map hexes the Company can cover in a day.</p>
         <label class="journey-field-label" for="journeyPathfindingMethod">Guide's pathfinding check</label>
         <select id="journeyPathfindingMethod" class="journey-field">
           <option value="cartographer" selected>Cartographer's tools (map carried)</option>
@@ -722,29 +786,37 @@
         </select>
         <label class="journey-field-label" for="journeyForcedMarchDaysPlan">Planned forced-march days</label>
         <input id="journeyForcedMarchDaysPlan" class="journey-field" type="number" min="0" max="100" step="1" value="0">
-        <p class="journey-muted-note">The group speed normally uses the slowest applicable walking speed. Difficult-ground hexes count as twice the travel effort and cannot be crossed on horseback. A forced-march day doubles movement speed before the travel-rate band is calculated and requires DC 15 Constitution fatigue saves from every hero. This planner currently handles land journeys only; sea routes and Navigator's tools are not included.</p>
+        <p class="journey-muted-note">Difficult-ground hexes count as twice the travel effort and cannot be crossed on horseback. On a forced-march day, the Company's speed is doubled before the travel-rate band is calculated; every hero then makes a DC 15 Constitution fatigue save. This planner currently handles land journeys only. Sea routes and Navigator's tools are not yet available.</p>
         <button id="journeyBeginButton" class="journey-engine-button" type="button" disabled>Begin Journey</button>
         <div id="journeyEngineStatus" class="journey-engine-status">Confirm a route, add the Company, and assign all four roles.</div>
       </div>
 
       <div id="journeyActiveControls" hidden>
         <div class="journey-engine-card">
-          <h3>Journey in Progress</h3>
-          <p class="journey-instruction">The Company advances when the Guide succeeds at pathfinding. The planner tracks hex progress and pauses whenever a Journey Event or a Perilous Area requires your attention.</p>
+          <h3>The Road Unfolds</h3>
+          <p class="journey-instruction">The Guide's pathfinding check determines how far the Company advances before the next event is placed. The map marks the Company's position. Travel pauses when an event must be resolved or when the Company enters a Perilous Area.</p>
           <div id="journeyProgressText" class="journey-engine-progress">No active journey.</div>
           <div class="journey-engine-kpi"><span>Journey Events resolved</span><strong id="journeyEventCount">0</strong></div>
           <div class="journey-engine-kpi"><span>Current fatigue DC</span><strong id="journeyFatigueDCReadout">10</strong></div>
           <div id="journeyPathfindingControls">
-            <label class="journey-field-label" for="journeyPathfindingTotal">Guide's final check total (before any −5 multiple-role penalty)</label>
+            <label class="journey-field-label" for="journeyPathfindingTotal">Guide's d20 + applicable bonus</label>
             <input id="journeyPathfindingTotal" class="journey-field" type="number" min="1" max="50" step="1" placeholder="Enter total result">
-            <p class="journey-muted-note">DC 15. A multiple-role Guide takes −5. The Guide may use cartographer's tools when carrying the itinerary map, or navigator's tools for a sea journey.</p>
+            <p class="journey-muted-note">The pathfinding check is DC 15. Enter the Guide's d20 result plus the relevant ability or tool bonus, before any multiple-role penalty. The ledger applies the −5 penalty when required. A Guide carrying the itinerary map may use proficient cartographer's tools instead of Wisdom (Travel).</p>
+            <div class="journey-result-guide">
+              <strong>How the adjusted result moves the Company</strong>
+              <div><b>1–10:</b> The event occurs 1 hex ahead.</div>
+              <div><b>11–14:</b> The event occurs 2 hexes ahead.</div>
+              <div><b>15–19:</b> The event occurs 3 hexes ahead.</div>
+              <div><b>20 or higher:</b> The event occurs 4 hexes ahead.</div>
+              <p>The result locates the next event along the planned route; it does not mean the Company has completed that many hexes without consequence. A Perilous Area can interrupt progress sooner.</p>
+            </div>
             <button id="journeyPathfindingButton" class="journey-engine-button" type="button">Resolve Pathfinding Check</button>
           </div>
           <div id="journeyForcedMarchSummary" class="journey-muted-note"></div>
           <button id="journeyRecordForcedMarchButton" class="journey-engine-button" type="button" hidden>Record next forced-march day's saves</button>
           <div id="journeyForcedMarchPanel" class="journey-save-panel" hidden>
             <strong>Forced March — DC 15 Constitution fatigue saves</strong>
-            <p class="journey-muted-note">Enter each Player-hero's final Constitution save total, including their CON modifier. Mount bonuses do not apply to these daily forced-march saves.</p>
+            <p class="journey-muted-note">At the end of each forced-march day, every hero makes a DC 15 Constitution save. Enter only the raw d20 result; the ledger adds the hero's CON modifier. Mount bonuses do not apply to these daily saves. A failure adds exhaustion according to how far the modified total misses the DC.</p>
             <div id="journeyForcedMarchRows"></div>
             <button id="applyJourneyForcedMarchButton" class="journey-engine-button" type="button">Apply daily saves</button>
           </div>
@@ -755,10 +827,11 @@
 
         <div id="journeyFatiguePanel" class="journey-save-panel" hidden>
           <h3>End-of-Journey Fatigue Saves</h3>
-          <p class="journey-muted-note">Each Player-hero makes a DC <span id="journeyFatigueDCInline">10</span> Constitution save. Enter the raw d20 result; the site adds the character's CON modifier and any qualifying mount bonus.</p>
+          <p class="journey-muted-note">When the Journey ends, each hero makes a Constitution save against the accumulated fatigue DC (<strong>DC <span id="journeyFatigueDCInline">10</span></strong>). Enter the raw d20 result. The ledger adds the hero's CON modifier and, when they rode for at least half the journey (rounded up), their mount's CON modifier. A failed save adds exhaustion; the degree of failure determines how many levels.</p>
           <div id="journeyFatigueRows"></div>
           <button id="applyJourneyFatigueButton" class="journey-engine-button" type="button">Apply fatigue saves and complete Journey</button>
         </div>
+        <div id="journeyOutcomeSummary" class="journey-outcome-summary" hidden></div>
         <button id="journeyBeginFatigueButton" class="journey-engine-button" type="button" hidden>Resolve end-of-journey fatigue</button>
         <button id="journeyStartNewButton" class="journey-engine-button" type="button" hidden>Start a new Journey</button>
       </div>
@@ -786,24 +859,41 @@
             <button id="journeyContinueAfterEventButton" class="journey-engine-button" type="button">Continue Journey</button>
           </section>
           <div id="journeyEventResolveControls">
-          <label class="journey-field-label" for="journeyEventTargetDie">Stage 1 — Target roll (d3)</label>
-          <select id="journeyEventTargetDie" class="journey-field"><option value="1">1 — Scouts (Wisdom / Explore)</option><option value="2">2 — Look-outs (Wisdom / Perception)</option><option value="3">3 — Hunters (Wisdom / Hunting)</option></select>
-          <div id="journeyEventTargetRoleText" class="journey-muted-note"></div>
-          <label class="journey-field-label" for="journeyEventTargetCharacter">Player-hero making the check</label>
-          <select id="journeyEventTargetCharacter" class="journey-field"><option value="">Choose target</option></select>
-          <label class="journey-field-label" for="journeyEventHelperCharacter">Companion helping (optional)</label>
-          <select id="journeyEventHelperCharacter" class="journey-field"><option value="">No helper</option></select>
-          <label class="journey-field-label" for="journeyEventD20A">Stage 2 — Journey Event d20, first die</label>
-          <input id="journeyEventD20A" class="journey-field" type="number" min="1" max="20" placeholder="1–20">
-          <label class="journey-field-label" for="journeyEventD20B">Journey Event d20, second die (advantage/disadvantage only)</label>
-          <input id="journeyEventD20B" class="journey-field" type="number" min="1" max="20" placeholder="Enter when required">
-          <label class="journey-field-label" for="journeyEventCheckD20A">Stage 3 — Ability check d20, first die</label>
-          <input id="journeyEventCheckD20A" class="journey-field" type="number" min="1" max="20" placeholder="1–20">
-          <label class="journey-field-label" for="journeyEventCheckD20B">Ability check d20, second die (if needed)</label>
-          <input id="journeyEventCheckD20B" class="journey-field" type="number" min="1" max="20" placeholder="Enter when required">
-          <label class="journey-field-label" for="journeyEventCheckBonus">Ability check bonus (ability + proficiency etc.)</label>
-          <input id="journeyEventCheckBonus" class="journey-field" type="number" min="-20" max="30" step="1" value="0">
-          <div id="journeyEventCheckModeText" class="journey-muted-note"></div>
+          <div class="journey-roll-group">
+            <h4>1. Choose who faces the event</h4>
+            <p class="journey-small-note">Roll a d3 to select the tested role. This is not an advantage/disadvantage roll: use one d3 result, then choose a hero assigned to that role.</p>
+            <label class="journey-field-label" for="journeyEventTargetDie">Target roll (d3)</label>
+            <select id="journeyEventTargetDie" class="journey-field"><option value="1">1 — Scouts (Wisdom / Explore)</option><option value="2">2 — Look-outs (Wisdom / Perception)</option><option value="3">3 — Hunters (Wisdom / Hunting)</option></select>
+            <div id="journeyEventTargetRoleText" class="journey-muted-note"></div>
+            <label class="journey-field-label" for="journeyEventTargetCharacter">Hero making the ability check</label>
+            <select id="journeyEventTargetCharacter" class="journey-field"><option value="">Choose target</option></select>
+            <label class="journey-field-label" for="journeyEventHelperCharacter">Eligible companion helping (optional)</label>
+            <select id="journeyEventHelperCharacter" class="journey-field"><option value="">No helper</option></select>
+            <p class="journey-small-note">A helper must share the tested role and have no other Journey role. Helping grants advantage on the ability check, not on the Journey Event table roll.</p>
+          </div>
+          <div class="journey-roll-group">
+            <h4>2. Determine the event</h4>
+            <div id="journeyEventD20ModeText" class="journey-roll-guidance"></div>
+            <label class="journey-field-label" for="journeyEventD20A">Journey Event d20 — first result</label>
+            <input id="journeyEventD20A" class="journey-field" type="number" min="1" max="20" placeholder="Enter d20 result">
+            <div id="journeyEventD20BWrap" hidden>
+              <label class="journey-field-label" for="journeyEventD20B">Second d20 result</label>
+              <input id="journeyEventD20B" class="journey-field" type="number" min="1" max="20" placeholder="Enter second d20 result">
+            </div>
+          </div>
+          <div class="journey-roll-group">
+            <h4>3. Resolve the ability check</h4>
+            <div id="journeyEventCheckModeText" class="journey-roll-guidance"></div>
+            <label class="journey-field-label" for="journeyEventCheckD20A">Ability check d20 — first result</label>
+            <input id="journeyEventCheckD20A" class="journey-field" type="number" min="1" max="20" placeholder="Enter d20 result">
+            <div id="journeyEventCheckD20BWrap" hidden>
+              <label class="journey-field-label" for="journeyEventCheckD20B">Second d20 result</label>
+              <input id="journeyEventCheckD20B" class="journey-field" type="number" min="1" max="20" placeholder="Enter second d20 result">
+            </div>
+            <label class="journey-field-label" for="journeyEventCheckBonus">Ability check bonus (ability + proficiency)</label>
+            <input id="journeyEventCheckBonus" class="journey-field" type="number" min="-20" max="30" step="1" value="0">
+            <p class="journey-small-note">Add the hero's ability modifier and proficiency bonus here. The engine applies the multiple-role −5 penalty, when applicable, and compares the final total against the terrain DC.</p>
+          </div>
           <button id="resolveJourneyEventButton" class="journey-engine-button" type="button">Resolve Event Roll and Ability Check</button>
           <div id="journeyEventResolutionStatus" class="journey-engine-status"></div>
           <div id="journeyEventSavePanel" class="journey-save-panel" hidden>
@@ -2031,6 +2121,10 @@ let journeyPerilHexIndex = new Map();
 let journeyPerilPreviewActive = false;
 let journeyPerilBrush = "add";
 let journeyActivePerilAreaId = null;
+let journeyMapEditMode = null; // null | land | eventTerrain | difficult | peril
+let journeyLandBrush = "dark";
+let journeyEventTerrainBrush = "road";
+let journeyDifficultBrush = "yes";
 rebuildJourneyPerilHexIndex();
 
 function loadJourneyMap(storageKey, allowedValues, baseline) {
@@ -2233,19 +2327,124 @@ function loadJourneyManualOverrides() {
   }
   return merged;
 }
-document.getElementById("perilEditorButton").addEventListener("click", function () {
-  if (!journeyModeActive || activeMapId !== "world") return;
-  journeyPerilPreviewActive = !journeyPerilPreviewActive;
-  document.getElementById("journeyPerilTools").hidden = !journeyPerilPreviewActive;
-  const button = document.getElementById("perilEditorButton");
-  button.setAttribute("aria-pressed", String(journeyPerilPreviewActive));
-  button.textContent = journeyPerilPreviewActive ? "Hide Perilous Area Editor" : "Show Perilous Area Editor";
-  if (journeyPerilPreviewActive) {
+const JOURNEY_EDITOR_MODES = {
+  land: { button: "landClassificationEditorButton", panel: "journeyLandTools", activeText: "Exit Land Editing", idleText: "Land Classification Editor" },
+  eventTerrain: { button: "eventTerrainEditorButton", panel: "journeyEventTerrainTools", activeText: "Exit Event Terrain Editing", idleText: "Event Terrain Editor" },
+  difficult: { button: "difficultGroundEditorButton", panel: "journeyDifficultGroundTools", activeText: "Exit Difficult Ground Editing", idleText: "Difficult Ground Editor" },
+  peril: { button: "perilEditorButton", panel: "journeyPerilTools", activeText: "Exit Perilous Area Editing", idleText: "Perilous Area Editor" }
+};
+
+function syncJourneyMapEditorUI() {
+  Object.entries(JOURNEY_EDITOR_MODES).forEach(function ([mode, config]) {
+    const active = journeyMapEditMode === mode;
+    const button = document.getElementById(config.button);
+    const panel = document.getElementById(config.panel);
+    if (button) {
+      button.setAttribute("aria-pressed", String(active));
+      button.textContent = active ? config.activeText : config.idleText;
+    }
+    if (panel) panel.hidden = !active;
+  });
+  journeyPerilPreviewActive = journeyMapEditMode === "peril";
+  if (journeyMapEditMode === "land") {
+    document.getElementById("journeyLandEditorStatus").textContent = "Land editing is active. Click a hex to paint it with the selected land class. Click Exit Land Editing to finish.";
+  } else if (journeyMapEditMode === "eventTerrain") {
+    document.getElementById("journeyEventTerrainEditorStatus").textContent = "Event-terrain editing is active. Click a hex to set the Journey Event check DC. This does not set its land class or difficult-ground flag.";
+  } else if (journeyMapEditMode === "difficult") {
+    document.getElementById("journeyDifficultEditorStatus").textContent = "Difficult-ground editing is active. Click a hex to change travel pace and horseback restrictions. This does not change the Journey Event DC.";
+  }
+}
+
+function setJourneyMapEditMode(mode) {
+  if (mode && !JOURNEY_EDITOR_MODES[mode]) return;
+  if (mode && (!journeyModeActive || activeMapId !== "world")) {
+    showInfo({ name: "Journey Mode required", category: "Map Editing", description: "Enter Journey Mode on the Western Lands map before editing Journey hex data." });
+    return;
+  }
+  if (mode && journeyEngineState && (journeyEngineState.active || journeyEngineState.routePlanning)) {
+    showJourneyEngineStatus("Map editing is locked while a route is being traced or a Journey is underway. Finish or reset the current Journey first.", true);
+    return;
+  }
+  journeyMapEditMode = journeyMapEditMode === mode ? null : mode;
+  if (journeyMapEditMode) journeyEndpointSelection = null;
+  syncJourneyMapEditorUI();
+  if (journeyMapEditMode === "peril") {
     updateJourneyPerilEditor();
     setJourneyPerilBrush("add");
   }
   drawJourneyHexGrid();
+}
+
+function closeJourneyMapEditors(redraw) {
+  journeyMapEditMode = null;
+  syncJourneyMapEditorUI();
+  if (redraw !== false && journeyModeActive && activeImageSize && activeLandSampler) drawJourneyHexGrid();
+}
+
+Object.entries(JOURNEY_EDITOR_MODES).forEach(function ([mode, config]) {
+  document.getElementById(config.button).addEventListener("click", function () { setJourneyMapEditMode(mode); });
 });
+
+document.querySelectorAll("[data-land-brush]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    journeyLandBrush = button.dataset.landBrush;
+    document.querySelectorAll("[data-land-brush]").forEach(function (item) { item.setAttribute("aria-pressed", String(item === button)); });
+    const labels = { border:"Border Lands", wild:"Wild Lands", dark:"Dark Lands", impassable:"Impassable", auto:"Automatic / image classification" };
+    document.getElementById("journeyLandBrushStatus").textContent = "Brush: " + labels[journeyLandBrush] + ". Click a hex to apply.";
+  });
+});
+
+document.querySelectorAll("[data-event-terrain-brush]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    journeyEventTerrainBrush = button.dataset.eventTerrainBrush;
+    document.querySelectorAll("[data-event-terrain-brush]").forEach(function (item) { item.setAttribute("aria-pressed", String(item === button)); });
+    const labels = { road:"Road · DC 10", open:"Open Terrain · DC 15", hard:"Hard Terrain · DC 20", auto:"Restore imported / default value" };
+    document.getElementById("journeyEventTerrainBrushStatus").textContent = "Brush: " + labels[journeyEventTerrainBrush] + ". Click a hex to apply.";
+  });
+});
+
+document.querySelectorAll("[data-difficult-brush]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    journeyDifficultBrush = button.dataset.difficultBrush;
+    document.querySelectorAll("[data-difficult-brush]").forEach(function (item) { item.setAttribute("aria-pressed", String(item === button)); });
+    const labels = { yes:"Difficult Ground", no:"Normal Ground", auto:"Automatic / infer from event terrain" };
+    document.getElementById("journeyDifficultBrushStatus").textContent = "Brush: " + labels[journeyDifficultBrush] + ". Click a hex to apply.";
+  });
+});
+
+function applyJourneyMapEditorClick(q, r, hexKey) {
+  const status = document.getElementById("coordinateReadout");
+  if (journeyMapEditMode === "land") {
+    const label = journeyLandBrush === "auto" ? "automatic image classification" : JOURNEY_MANUAL_CLASSES[journeyLandBrush].label;
+    journeyManualOverrides.set(hexKey, journeyLandBrush);
+    localStorage.setItem(JOURNEY_EDIT_STORAGE_KEY, JSON.stringify(Object.fromEntries(journeyManualOverrides)));
+    document.getElementById("journeyLandEditorStatus").textContent = "Hex " + hexKey + " set to " + label + ". Your change is saved in this browser.";
+    status.textContent = "Land class updated — hex " + hexKey + ": " + label;
+  } else if (journeyMapEditMode === "eventTerrain") {
+    const label = journeyEventTerrainBrush === "auto" ? "imported/default event terrain" : JOURNEY_TERRAIN_TYPES[journeyEventTerrainBrush].label + " (DC " + JOURNEY_TERRAIN_TYPES[journeyEventTerrainBrush].dc + ")";
+    if (journeyEventTerrainBrush === "auto") {
+      if (Object.prototype.hasOwnProperty.call(JOURNEY_IMPORTED_EVENT_TERRAIN, hexKey)) journeyTerrainOverrides.set(hexKey, JOURNEY_IMPORTED_EVENT_TERRAIN[hexKey]);
+      else journeyTerrainOverrides.delete(hexKey);
+    } else {
+      journeyTerrainOverrides.set(hexKey, journeyEventTerrainBrush);
+    }
+    localStorage.setItem(JOURNEY_TERRAIN_STORAGE_KEY, JSON.stringify(Object.fromEntries(journeyTerrainOverrides)));
+    document.getElementById("journeyEventTerrainEditorStatus").textContent = "Hex " + hexKey + " set to " + label + ". This controls the DC of a Journey Event ability check.";
+    status.textContent = "Event terrain updated — hex " + hexKey + ": " + label;
+  } else if (journeyMapEditMode === "difficult") {
+    const label = journeyDifficultBrush === "yes" ? "Difficult Ground" : journeyDifficultBrush === "no" ? "Normal Ground" : "automatic travel-ground setting";
+    if (journeyDifficultBrush === "auto") {
+      if (Object.prototype.hasOwnProperty.call(JOURNEY_IMPORTED_DIFFICULT_GROUND, hexKey)) journeyDifficultOverrides.set(hexKey, JOURNEY_IMPORTED_DIFFICULT_GROUND[hexKey]);
+      else journeyDifficultOverrides.delete(hexKey);
+    } else {
+      journeyDifficultOverrides.set(hexKey, journeyDifficultBrush);
+    }
+    localStorage.setItem(JOURNEY_DIFFICULT_STORAGE_KEY, JSON.stringify(Object.fromEntries(journeyDifficultOverrides)));
+    document.getElementById("journeyDifficultEditorStatus").textContent = "Hex " + hexKey + " set to " + label + ". Difficult ground counts as twice the travel effort and blocks horseback travel.";
+    status.textContent = "Difficult ground updated — hex " + hexKey + ": " + label;
+  }
+  drawJourneyHexGrid();
+}
 
 document.getElementById("createPerilAreaButton").addEventListener("click", function () {
   const nameInput = document.getElementById("perilAreaName");
@@ -2470,14 +2669,12 @@ function setJourneyMode(enabled) {
   panel.hidden = !journeyModeActive;
   legend.hidden = journeyModeActive;
   if (!journeyModeActive) {
+    closeJourneyMapEditors(false);
     journeyOverlayLayer.clearLayers();
     if (journeyRouteLayer) journeyRouteLayer.clearLayers();
     selectedJourneyHexLayer = null;
     journeyHexCount = 0;
     journeyPerilPreviewActive = false;
-    document.getElementById("perilEditorButton").setAttribute("aria-pressed", "false");
-    document.getElementById("perilEditorButton").textContent = "Show Perilous Area Editor";
-    document.getElementById("journeyPerilTools").hidden = true;
     document.getElementById("journeyEventPanel").hidden = true;
     journeyEndpointSelection = null;
     coordinateReadout.textContent = "Click the map to find a location's coordinates.";
@@ -2633,19 +2830,19 @@ function smoothJourneyClassifications(records) {
 
 function getJourneyHexBaseStyle(hexData) {
   const perilArea = hexData.perilArea || null;
-  if (journeyPerilPreviewActive && perilArea) {
-    return {
-      ...JOURNEY_HEX_DEFAULT_STYLE,
-      color: "#f0d9a8",
-      weight: 1.5,
-      opacity: 0.98,
-      fill: true,
-      fillColor: perilArea.color,
-      fillOpacity: 0.46,
-      dashArray: "4 2"
-    };
+  if (journeyMapEditMode === "peril" && perilArea) {
+    return { ...JOURNEY_HEX_DEFAULT_STYLE, color:"#f0d9a8", weight:1.5, opacity:0.98, fill:true, fillColor:perilArea.color, fillOpacity:0.48, dashArray:"4 2" };
   }
-  return { ...JOURNEY_HEX_DEFAULT_STYLE, fill: false, fillOpacity: 0 };
+  if (journeyMapEditMode === "land" && hexData.landClass) {
+    return { ...JOURNEY_HEX_DEFAULT_STYLE, color:"#e7d8b7", weight:1.1, fill:true, fillColor:hexData.landClass.color || "#9b927d", fillOpacity:0.42 };
+  }
+  if (journeyMapEditMode === "eventTerrain" && hexData.terrainData) {
+    return { ...JOURNEY_HEX_DEFAULT_STYLE, color:"#ead9b5", weight:1.1, fill:true, fillColor:hexData.terrainData.color, fillOpacity:0.45 };
+  }
+  if (journeyMapEditMode === "difficult" && hexData.terrainData) {
+    return { ...JOURNEY_HEX_DEFAULT_STYLE, color:"#e8dcc2", weight:1.1, fill:true, fillColor:hexData.terrainData.difficult ? "#a17b50" : "#58796c", fillOpacity:0.48 };
+  }
+  return { ...JOURNEY_HEX_DEFAULT_STYLE, fill:false, fillOpacity:0 };
 }
 
 function getJourneyHexCenter(q, r) {
@@ -2784,8 +2981,7 @@ function drawJourneyHexGrid() {
           color: "#ead6a8",
           weight: 1.7,
           opacity: 0.98,
-          fillColor: journeyPerilPreviewActive && hexData.perilArea ? hexData.perilArea.color : "#c8aa70",
-          fillOpacity: journeyPerilPreviewActive && hexData.perilArea ? 0.58 : 0.20
+          fillOpacity: journeyMapEditMode ? 0.60 : 0.20
         });
       }
       document.getElementById("coordinateReadout").textContent =
@@ -2808,6 +3004,10 @@ function drawJourneyHexGrid() {
     hexLayer.on("click", function (event) {
       L.DomEvent.stopPropagation(event.originalEvent);
       const hexKey = q + "," + r;
+      if (journeyMapEditMode && journeyMapEditMode !== "peril") {
+        applyJourneyMapEditorClick(q, r, hexKey);
+        return;
+      }
       if (journeyEngineState && journeyEngineState.routePlanning) {
         handleJourneyRouteHexClick(hexKey);
         return;
@@ -2858,8 +3058,7 @@ function drawJourneyHexGrid() {
         color: "#f2d48e",
         weight: 2.1,
         opacity: 1,
-        fillColor: journeyPerilPreviewActive && hexData.perilArea ? hexData.perilArea.color : "#c5a15e",
-        fillOpacity: journeyPerilPreviewActive && hexData.perilArea ? 0.58 : 0.30
+        fillOpacity: journeyMapEditMode ? 0.64 : 0.30
       });
 
       document.getElementById("coordinateReadout").textContent =
@@ -3522,6 +3721,7 @@ function updateJourneyRouteStatus(message, warning) {
 }
 
 function startJourneyRoutePlanning() {
+  if (journeyMapEditMode) closeJourneyMapEditors();
   if (!journeyModeActive || activeMapId !== "world" || journeyClassifiedHexes.size === 0) {
     showJourneyEngineStatus("Activate Journey Mode and wait for the hex grid to load before planning a route.", true);
     return;
@@ -3560,6 +3760,7 @@ function startJourneyRoutePlanning() {
   saveJourneyEngineState();
   renderJourneyRoute();
   updateJourneyRouteStatus("Route started at " + originName + " (hex " + originHex.key + "). Click adjacent hexes, one at a time, until you reach " + destinationName + ".", false);
+  updateJourneyEngineControls();
   showJourneyEngineStatus("Route planning is active. Click the next adjacent hex on the map.", false);
 }
 
@@ -3691,6 +3892,10 @@ function validateJourneyRoles(roles) {
 }
 
 function beginJourney() {
+  if (journeyMapEditMode) {
+    showJourneyEngineStatus("Close the active map-editing mode before beginning the Journey. Map editing is separate from travel play.", true);
+    return;
+  }
   if (!journeyEngineState.routeConfirmed || journeyEngineState.route.length < 2) {
     showJourneyEngineStatus("Confirm a complete route before beginning the Journey.", true);
     return;
@@ -3733,6 +3938,7 @@ function beginJourney() {
     return;
   }
   journeyEngineState.active = true;
+  document.getElementById("journeyOutcomeSummary").hidden = true;
   journeyEngineState.arrived = false;
   journeyEngineState.season = season;
   journeyEngineState.companySpeed = speed;
@@ -3959,15 +4165,48 @@ function renderJourneyEventTargetOptions() {
   updateJourneyEventCheckModeText();
 }
 
-function updateJourneyEventCheckModeText() {
-  const season = journeyEngineState.season;
+function getJourneyEventRollModes() {
+  const pending = journeyEngineState && journeyEngineState.pendingEvent;
+  const record = pending ? getJourneyCurrentHexRecord(pending.routeIndex) : null;
+  const landId = record && record.landClass ? record.landClass.id : "wild";
+  const eventMode = landId === "border" ? "advantage" : landId === "dark" ? "disadvantage" : "normal";
   const helper = document.getElementById("journeyEventHelperCharacter").value;
-  const seasonalDisadvantage = season === "autumn" || season === "winter";
-  let mode = "normal";
-  if (helper && !seasonalDisadvantage) mode = "advantage";
-  else if (!helper && seasonalDisadvantage) mode = "disadvantage";
-  const text = mode === "advantage" ? "Advantage (a companion is helping)" : mode === "disadvantage" ? "Disadvantage (autumn/winter)" : "Normal roll (advantage and disadvantage cancel if both apply)";
-  document.getElementById("journeyEventCheckModeText").textContent = text;
+  const seasonalDisadvantage = journeyEngineState && (journeyEngineState.season === "autumn" || journeyEngineState.season === "winter");
+  // For the ability check only, helping grants advantage and autumn/winter gives disadvantage.
+  // One of each cancels, leaving a single-d20 roll.
+  const checkMode = helper && seasonalDisadvantage ? "normal" : helper ? "advantage" : seasonalDisadvantage ? "disadvantage" : "normal";
+  return { landId:landId, eventMode:eventMode, checkMode:checkMode, helper:Boolean(helper), seasonalDisadvantage:Boolean(seasonalDisadvantage) };
+}
+
+function describeD20Mode(mode, advantageText, disadvantageText, normalText) {
+  if (mode === "advantage") return "<strong>ADVANTAGE</strong> — roll two d20s and use the higher result. " + advantageText;
+  if (mode === "disadvantage") return "<strong>DISADVANTAGE</strong> — roll two d20s and use the lower result. " + disadvantageText;
+  return "<strong>NORMAL</strong> — roll one d20. " + normalText;
+}
+
+function updateJourneyEventCheckModeText() {
+  if (!journeyEngineState || !journeyEngineState.pendingEvent) return;
+  const modes = getJourneyEventRollModes();
+  const eventGuidance = modes.landId === "border"
+    ? describeD20Mode(modes.eventMode, "The event is in a Border Land.", "", "")
+    : modes.landId === "dark"
+      ? describeD20Mode(modes.eventMode, "", "The event is in a Dark Land.", "")
+      : describeD20Mode(modes.eventMode, "", "", "Wild Lands do not modify this roll.");
+  let checkReason;
+  if (modes.helper && modes.seasonalDisadvantage) {
+    checkReason = "A companion's help grants advantage, while autumn/winter imposes disadvantage. They cancel, so roll once.";
+  } else if (modes.helper) {
+    checkReason = "An eligible companion is helping, granting advantage on this ability check.";
+  } else if (modes.seasonalDisadvantage) {
+    checkReason = "Autumn and winter impose disadvantage on this ability check.";
+  } else {
+    checkReason = "No advantage or disadvantage applies to this ability check.";
+  }
+  const checkGuidance = describeD20Mode(modes.checkMode, checkReason, checkReason, checkReason);
+  document.getElementById("journeyEventD20ModeText").innerHTML = eventGuidance;
+  document.getElementById("journeyEventCheckModeText").innerHTML = checkGuidance;
+  document.getElementById("journeyEventD20BWrap").hidden = modes.eventMode === "normal";
+  document.getElementById("journeyEventCheckD20BWrap").hidden = modes.checkMode === "normal";
 }
 
 function chooseD20(first, second, mode) {
@@ -4001,25 +4240,19 @@ function resolveJourneyEventCheck() {
     }
   }
 
-  const currentRecord = getJourneyCurrentHexRecord(journeyEngineState.pendingEvent.routeIndex);
-  const landId = currentRecord && currentRecord.landClass ? currentRecord.landClass.id : "wild";
-  const eventMode = landId === "border" ? "advantage" : landId === "dark" ? "disadvantage" : "normal";
+  const rollModes = getJourneyEventRollModes();
+  const eventMode = rollModes.eventMode;
+  const checkMode = rollModes.checkMode;
   const terrain = getJourneyTerrainData(journeyEngineState.pendingEvent.q, journeyEngineState.pendingEvent.r);
-  const seasonDisadvantage = journeyEngineState.season === "autumn" || journeyEngineState.season === "winter";
-  const checkMode = helper && !seasonDisadvantage ? "advantage" : (!helper && seasonDisadvantage ? "disadvantage" : "normal");
+  const eventDie1 = Number(document.getElementById("journeyEventD20A").value);
+  const eventDie2 = Number(document.getElementById("journeyEventD20B").value) || null;
+  const checkDie1 = Number(document.getElementById("journeyEventCheckD20A").value);
+  const checkDie2 = Number(document.getElementById("journeyEventCheckD20B").value) || null;
   let eventRoll;
   let checkDie;
   try {
-    eventRoll = chooseD20(
-      Number(document.getElementById("journeyEventD20A").value),
-      Number(document.getElementById("journeyEventD20B").value) || null,
-      eventMode
-    );
-    checkDie = chooseD20(
-      Number(document.getElementById("journeyEventCheckD20A").value),
-      Number(document.getElementById("journeyEventCheckD20B").value) || null,
-      checkMode
-    );
+    eventRoll = chooseD20(eventDie1, eventDie2, eventMode);
+    checkDie = chooseD20(checkDie1, checkDie2, checkMode);
   } catch (error) {
     showJourneyEngineStatus(error.message, true);
     return;
@@ -4039,6 +4272,7 @@ function resolveJourneyEventCheck() {
     eventId: eventDefinition.id,
     tableRoll: eventRoll,
     tableMode: eventMode,
+    tableDice: eventDie2 == null ? [eventDie1] : [eventDie1, eventDie2],
     targetRoll: d3,
     targetRole: targetInfo.role,
     targetAbility: targetInfo.ability,
@@ -4049,6 +4283,7 @@ function resolveJourneyEventCheck() {
     checkDC: terrain.dc,
     checkDie: checkDie,
     checkMode: checkMode,
+    checkDice: checkDie2 == null ? [checkDie1] : [checkDie1, checkDie2],
     checkBonus: checkBonus,
     multipleRolePenalty: multipleRolePenalty,
     checkTotal: checkTotal,
@@ -4221,8 +4456,16 @@ function renderJourneyEventReview(event) {
   updateJourneyEventArtwork(event.eventId, event.name);
   document.getElementById("journeyEventHeading").textContent = "Journey Event — Resolved";
   document.getElementById("journeyEventResultTitle").textContent = event.name;
+  const formatD20 = function (dice, mode, chosen) {
+    const values = Array.isArray(dice) ? dice.join(" and ") : String(chosen);
+    const rule = mode === "advantage" ? "higher kept" : mode === "disadvantage" ? "lower kept" : "single roll";
+    return values + " → " + chosen + " (" + rule + ")";
+  };
   document.getElementById("journeyEventResultRolls").textContent =
-    "Journey Event roll " + event.tableRoll + " | " + event.targetAbility + " check " + event.checkTotal + " vs DC " + event.checkDC + " — " + (event.success ? "Success" : "Failure");
+    "Event table d20: " + formatD20(event.tableDice || [event.tableRoll], event.tableMode, event.tableRoll) +
+    " | " + event.targetAbility + ": " + formatD20(event.checkDice || [event.checkDie], event.checkMode, event.checkDie) +
+    " + bonus " + event.checkBonus + (event.multipleRolePenalty ? " − role penalty " + Math.abs(event.multipleRolePenalty) : "") +
+    " = " + event.checkTotal + " vs DC " + event.checkDC + " — " + (event.success ? "Success" : "Failure");
   document.getElementById("journeyEventResultNotes").textContent = event.notes || "The event has been resolved.";
   document.getElementById("journeyEventResolveControls").hidden = true;
   document.getElementById("journeyEventSavePanel").hidden = true;
@@ -4287,6 +4530,30 @@ function fatigueLevelsFromSave(total, dc) {
   return 1;
 }
 
+const JOURNEY_EXHAUSTION_EFFECTS = [
+  "Disadvantage on ability checks.",
+  "Speed is halved.",
+  "Disadvantage on attack rolls and saving throws.",
+  "Hit point maximum is halved.",
+  "Speed is reduced to 0.",
+  "Death."
+];
+
+function describeJourneyExhaustion(level) {
+  const safeLevel = Math.max(0, Math.min(6, Number(level) || 0));
+  if (safeLevel === 0) return "No exhaustion; no exhaustion effects are applied.";
+  const cumulativeEffects = JOURNEY_EXHAUSTION_EFFECTS.slice(0, safeLevel).join(" ");
+  return "Exhaustion level " + safeLevel + " — current effects: " + cumulativeEffects;
+}
+
+function describeJourneyFatigueResult(name, total, dc, levels, previousLevel, rollBreakdown) {
+  const failureBy = Math.max(0, dc - total);
+  const newLevel = Math.min(6, previousLevel + levels);
+  const calculation = rollBreakdown ? rollBreakdown + " = " + total + "; " : "Total " + total + "; ";
+  if (!levels) return name + ": " + calculation + "DC " + dc + " — SUCCESS. No new exhaustion; current exhaustion remains level " + previousLevel + ". " + describeJourneyExhaustion(previousLevel);
+  return name + ": " + calculation + "DC " + dc + " — FAILED by " + failureBy + ". Gains " + levels + " exhaustion level(s), moving from level " + previousLevel + " to level " + newLevel + ". " + describeJourneyExhaustion(newLevel);
+}
+
 function renderJourneyForcedMarchRows() {
   const container = document.getElementById("journeyForcedMarchRows");
   container.replaceChildren();
@@ -4294,7 +4561,8 @@ function renderJourneyForcedMarchRows() {
     const row = document.createElement("div");
     row.className = "journey-save-row";
     row.dataset.forcedCharacterId = character.id;
-    row.innerHTML = `<strong>${journeyHtmlEscape(character.name)}</strong><label>DC 15 Constitution save total<input class="journey-field" type="number" data-forced-save-total placeholder="Final total"></label>`;
+    const conMod = Number(character.conMod || 0);
+    row.innerHTML = `<strong>${journeyHtmlEscape(character.name)}</strong><div class="journey-muted-note">Constitution modifier: ${conMod >= 0 ? "+" : ""}${conMod}. No mount bonus applies.</div><label>Raw Constitution save d20<input class="journey-field" type="number" min="1" max="20" data-forced-save-roll placeholder="1–20"></label>`;
     container.appendChild(row);
   });
   document.getElementById("journeyForcedMarchPanel").hidden = false;
@@ -4307,12 +4575,17 @@ function applyJourneyForcedMarchSaves() {
   for (const row of rows) {
     const id = row.dataset.forcedCharacterId;
     const character = getJourneyCharacter(id);
-    const total = Number(row.querySelector("[data-forced-save-total]").value);
-    if (!Number.isInteger(total) || total < 1 || total > 50) { showJourneyEngineStatus("Enter the final Constitution save total for " + character.name + ".", true); return; }
+    const roll = Number(row.querySelector("[data-forced-save-roll]").value);
+    if (!Number.isInteger(roll) || roll < 1 || roll > 20) { showJourneyEngineStatus("Enter a raw d20 result from 1 to 20 for " + character.name + ".", true); return; }
+    const conMod = Number(character.conMod || 0);
+    const total = roll + conMod;
+    const effect = ensureJourneyCharacterEffects(id);
+    const previousLevel = effect.exhaustion || 0;
     const levels = fatigueLevelsFromSave(total, 15);
-    ensureJourneyCharacterEffects(id).exhaustion += levels;
+    effect.exhaustion = Math.min(6, previousLevel + levels);
+    effect.notes.push("Forced-march fatigue save: d20 " + roll + (conMod >= 0 ? " + CON " : " − CON ") + Math.abs(conMod) + " = " + total + " vs DC 15 — " + describeJourneyExhaustion(effect.exhaustion));
     journeyEngineState.forcedMarchExhaustion[id] = (journeyEngineState.forcedMarchExhaustion[id] || 0) + levels;
-    results.push(character.name + ": " + total + " vs DC 15 — " + (levels ? levels + " exhaustion level(s)" : "no exhaustion"));
+    results.push(describeJourneyFatigueResult(character.name, total, 15, levels, previousLevel, "d20 " + roll + (conMod >= 0 ? " + CON " : " − CON ") + Math.abs(conMod)));
   }
   journeyEngineState.forcedMarchDaysRecorded += 1;
   journeyEngineState.log.push("Forced march day " + journeyEngineState.forcedMarchDaysRecorded + " saves: " + results.join("; ") + ".");
@@ -4320,7 +4593,11 @@ function applyJourneyForcedMarchSaves() {
   saveJourneyEngineState();
   updateJourneyEngineControls();
   renderJourneyLog();
-  showJourneyEngineStatus("Forced-march fatigue saves recorded for day " + journeyEngineState.forcedMarchDaysRecorded + ".", false);
+  const summary = "FORCED MARCH — DAY " + journeyEngineState.forcedMarchDaysRecorded + "\n" + results.join("\n\n");
+  const outcome = document.getElementById("journeyOutcomeSummary");
+  outcome.textContent = summary;
+  outcome.hidden = false;
+  showJourneyEngineStatus("Forced-march saves recorded. Review the exhaustion results below the journey controls.", false);
 }
 
 function renderJourneyFatigueRows() {
@@ -4363,9 +4640,12 @@ function applyJourneyFatigueSaves() {
     const total = roll + Number(character.conMod || 0) + mountBonus;
     const levels = fatigueLevelsFromSave(total, journeyEngineState.fatigueDC);
     const effect = ensureJourneyCharacterEffects(id);
-    effect.exhaustion += levels;
-    effect.notes.push("End-of-journey fatigue save: " + total + " vs DC " + journeyEngineState.fatigueDC + " — " + levels + " exhaustion level(s).");
-    results.push(character.name + ": " + total + " vs DC " + journeyEngineState.fatigueDC + " — " + (levels ? levels + " exhaustion level(s)" : "no exhaustion"));
+    const previousLevel = effect.exhaustion || 0;
+    effect.exhaustion = Math.min(6, previousLevel + levels);
+    const breakdown = "d20 " + roll + (Number(character.conMod || 0) >= 0 ? " + CON " : " − CON ") + Math.abs(Number(character.conMod || 0)) + (mountBonus ? (mountBonus >= 0 ? " + mount " : " − mount ") + Math.abs(mountBonus) : "");
+    const detail = describeJourneyFatigueResult(character.name, total, journeyEngineState.fatigueDC, levels, previousLevel, breakdown);
+    effect.notes.push("End-of-journey fatigue save: " + detail);
+    results.push(detail);
   }
   journeyEngineState.fatigueResults = results;
   journeyEngineState.log.push("End-of-journey fatigue saves: " + results.join("; ") + ".");
@@ -4377,7 +4657,10 @@ function applyJourneyFatigueSaves() {
   document.getElementById("journeyFatiguePanel").hidden = true;
   updateJourneyEngineControls();
   renderJourneyLog();
-  showJourneyEngineStatus("Fatigue saves recorded. The Journey Log is complete.", false);
+  const outcome = document.getElementById("journeyOutcomeSummary");
+  outcome.textContent = "THE JOURNEY'S FATIGUE\n" + results.join("\n\n") + "\n\nEffect descriptions use the standard 5e six-level exhaustion scale. Existing levels persist; these saves add only the new levels shown above.";
+  outcome.hidden = false;
+  showJourneyEngineStatus("The final fatigue saves are complete. Review each hero's result and current exhaustion level below the journey controls.", false);
 }
 
 function saveCurrentJourneyRoute() {
@@ -4450,6 +4733,10 @@ function updateJourneyEngineControls() {
   const confirmed = journeyEngineState.routeConfirmed;
   const active = journeyEngineState.active;
   const arrived = journeyEngineState.arrived;
+  Object.values(JOURNEY_EDITOR_MODES).forEach(function (config) {
+    const editorButton = document.getElementById(config.button);
+    if (editorButton) editorButton.disabled = Boolean(active || planning);
+  });
   const routeText = journeyEngineState.route.length ? journeyEngineState.route.length - 1 + " hexes" : "No route yet";
   document.getElementById("journeyRouteCount").textContent = routeText;
   document.getElementById("journeyStartRouteButton").disabled = active || arrived || !journeyEngineState.routeOriginName || !journeyEngineState.routeDestinationName;
@@ -4578,12 +4865,14 @@ function initializeJourneyEngine() {
 
   document.getElementById("journeyPickOriginButton").addEventListener("click", function () {
     if (journeyEngineState.active) return;
+    if (journeyMapEditMode) closeJourneyMapEditors();
     journeyEndpointSelection = "origin";
     showJourneyEngineStatus("Choose the origin: click a named place marker on the map.", false);
     updateJourneyRouteStatus("Origin selection is active. Click a named place marker on the map.", false);
   });
   document.getElementById("journeyPickDestinationButton").addEventListener("click", function () {
     if (!journeyEngineState.routeOriginName || journeyEngineState.active) return;
+    if (journeyMapEditMode) closeJourneyMapEditors();
     journeyEndpointSelection = "destination";
     showJourneyEngineStatus("Choose the destination: click a different named place marker on the map.", false);
     updateJourneyRouteStatus("Destination selection is active. Click a different named place marker on the map.", false);
@@ -4622,6 +4911,9 @@ function initializeJourneyEngine() {
     const characters = journeyEngineState.characters;
     const roles = journeyEngineState.roles;
     journeyEngineState = defaultJourneyEngineState();
+    const outcome = document.getElementById("journeyOutcomeSummary");
+    outcome.hidden = true;
+    outcome.textContent = "";
     journeyEngineState.characters = characters;
     journeyEngineState.roles = roles;
     journeyEndpointSelection = null;
