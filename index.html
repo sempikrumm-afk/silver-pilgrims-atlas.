@@ -1787,6 +1787,7 @@ let journeyTerrainCounts = { road: 0, open: 0, hard: 0, difficult: 0 };
 // number of Journey Events the Company must resolve before leaving the area.
 const JOURNEY_PERIL_STORAGE_KEY = "silverPilgrimsPerilAreasV1";
 const JOURNEY_PERIL_COLORS = ["#9a5744", "#8a7448", "#667d70", "#75658d", "#9a7554", "#587d8a", "#8b6b72", "#7e8050"];
+const JOURNEY_IMPORTED_PERIL_AREAS = [{"id":"peril-1798440641034-1","name":"Umbar","rating":2,"color":"#9a5744","hexes":["-11,53","-11,54","-12,54","-13,55"]},{"id":"peril-1798440691548-2","name":"Isengard's valley","rating":2,"color":"#8a7448","hexes":["21,14","20,15","21,15","22,15","3,10","2,10"]},{"id":"peril-1798440875303-3","name":"Orthanc","rating":3,"color":"#667d70","hexes":["3,9"]},{"id":"peril-1798440917270-4","name":"Inner Fangorn","rating":3,"color":"#75658d","hexes":["9,6","8,6","9,5"]},{"id":"peril-1798440926117-5","name":"Inner Fangorn","rating":3,"color":"#9a7554","hexes":[]},{"id":"peril-1798440939448-6","name":"Outer Fangorn","rating":2,"color":"#587d8a","hexes":["10,5","10,6","9,7","8,7"]},{"id":"peril-1798440990018-7","name":"Dol Guldur","rating":4,"color":"#8b6b72","hexes":["23,-2","24,-2","23,-1","22,-1"]},{"id":"peril-1798441036613-8","name":"Spider-Kin Lairs","rating":3,"color":"#7e8050","hexes":["25,-2","25,-1","26,-1","26,-2","26,-3","27,-2","28,-2","27,-3","29,-6","28,-6","27,-6","32,-11","31,-11","32,-10","31,-10","31,-12","33,-17","33,-18","32,-17","32,-18","32,-19","33,-19","33,-20","33,-21","34,-19","34,-18","34,-17"]},{"id":"peril-1798441098178-9","name":"Spider Queens Lairs","rating":3,"color":"#9a5744","hexes":["30,-8","29,-7","31,-9","30,-9","32,-12","32,-13","33,-13","35,-18","36,-18","37,-18","38,-18"]},{"id":"peril-1798441134712-10","name":"Orc WarBands","rating":3,"color":"#8a7448","hexes":["40,-26","41,-26","42,-26","43,-26"]},{"id":"peril-1798441152975-11","name":"Mount Gundabad","rating":3,"color":"#667d70","hexes":["25,-26","26,-26","26,-25"]},{"id":"peril-1798441173255-12","name":"Carn Dum","rating":3,"color":"#75658d","hexes":["20,-30","20,-29","19,-29"]},{"id":"peril-1798441225927-13","name":"Orc Kingdom Hoard","rating":3,"color":"#9a7554","hexes":["19,-24","19,-23","20,-24"]},{"id":"peril-1798441239389-14","name":"Orc Kingdom Pass","rating":2,"color":"#587d8a","hexes":["22,-22","23,-22"]},{"id":"peril-1798441255118-15","name":"Trollshaws","rating":2,"color":"#8b6b72","hexes":["16,-15","17,-15","18,-15","18,-16","17,-16","16,-16"]},{"id":"peril-1798441260036-16","name":"Trollshaws","rating":2,"color":"#7e8050","hexes":[]},{"id":"peril-1798441299273-17","name":"Moria (Khazad-dûm)","rating":3,"color":"#9a5744","hexes":[]},{"id":"peril-1798441334915-18","name":"Old Forest","rating":2,"color":"#8a7448","hexes":["0,-13","1,-13","1,-12","1,-11","0,-12"]},{"id":"peril-1798441355855-19","name":"Barrow Downs","rating":3,"color":"#667d70","hexes":["2,-12"]},{"id":"peril-1798441379081-20","name":"Marshlands of Bree","rating":1,"color":"#75658d","hexes":["6,-14"]},{"id":"peril-1798441403073-21","name":"Goblin Pass","rating":2,"color":"#9a7554","hexes":["-9,-28","-8,-28"]},{"id":"peril-1798441465271-22","name":"Moria (Khazad-dûm)","rating":9,"color":"#587d8a","hexes":[]},{"id":"peril-1798441479902-23","name":"Moria (Khazad-dûm)","rating":3,"color":"#8b6b72","hexes":["15,-6","14,-5","14,-6"]},{"id":"peril-1798441484885-24","name":"Moria (Khazad-dûm)","rating":3,"color":"#7e8050","hexes":["16,-6"]},{"id":"peril-1798441521822-25","name":"Wild Men Lands","rating":1,"color":"#9a5744","hexes":["3,-3","4,-3","5,-3"]},{"id":"peril-1798441585611-26","name":"Goblin Raid Lands","rating":1,"color":"#8a7448","hexes":["23,-9","24,-9","23,-8"]},{"id":"peril-1798441647285-27","name":"Goblin Raiders","rating":2,"color":"#667d70","hexes":["-14,1","-15,2","-16,3"]},{"id":"peril-1798441704717-28","name":"Trollshaws","rating":2,"color":"#75658d","hexes":[]},{"id":"peril-1798441735609-29","name":"Moria (Khazad-dûm)","rating":3,"color":"#9a7554","hexes":[]},{"id":"peril-1798441760565-30","name":"Goblin Kingdom of Misty Mts.","rating":2,"color":"#587d8a","hexes":["22,-15","23,-15","24,-15"]},{"id":"peril-1798441803926-31","name":"Moria (Khazad-dûm) Lower Levels","rating":4,"color":"#8b6b72","hexes":["13,-4","12,-4"]}];
 let journeyPerilAreas = loadJourneyPerilAreas();
 let journeyPerilHexIndex = new Map();
 let journeyPerilPreviewActive = false;
@@ -1868,34 +1869,42 @@ function setJourneyTerrainBrush(brush) {
   document.getElementById("journeyTerrainBrushStatus").textContent = "Tool: " + labels[brush];
 }
 
-function loadJourneyPerilAreas() {
-  try {
-    const raw = localStorage.getItem(JOURNEY_PERIL_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!parsed || parsed.format !== "silver-pilgrims-peril-areas-v1" || !Array.isArray(parsed.areas)) return [];
-    const seenIds = new Set();
-    return parsed.areas.map(function (area, index) {
-      if (!area || typeof area.id !== "string" || seenIds.has(area.id)) return null;
-      seenIds.add(area.id);
-      const rating = Number(area.rating);
-      const hexes = Array.isArray(area.hexes)
-        ? [...new Set(area.hexes.filter(function (key) { return typeof key === "string" && /^-?\d+,-?\d+$/.test(key); }))]
-        : [];
-      return {
-        id: area.id,
-        name: String(area.name || ("Perilous Area " + (index + 1))).trim().slice(0, 70) || ("Perilous Area " + (index + 1)),
-        rating: Number.isInteger(rating) && rating >= 1 ? rating : 1,
-        color: JOURNEY_PERIL_COLORS.includes(area.color) ? area.color : JOURNEY_PERIL_COLORS[index % JOURNEY_PERIL_COLORS.length],
-        hexes: hexes
-      };
-    }).filter(Boolean);
-  } catch (error) {
-    console.warn("Could not load saved Perilous Areas.", error);
-    return [];
-  }
+function normalizeJourneyPerilAreas(areaList) {
+  if (!Array.isArray(areaList)) return [];
+  const seenIds = new Set();
+  return areaList.map(function (area, index) {
+    if (!area || typeof area.id !== "string" || seenIds.has(area.id)) return null;
+    seenIds.add(area.id);
+    const rating = Number(area.rating);
+    const hexes = Array.isArray(area.hexes)
+      ? [...new Set(area.hexes.filter(function (key) { return typeof key === "string" && /^-?\d+,-?\d+$/.test(key); }))]
+      : [];
+    return {
+      id: area.id,
+      name: String(area.name || ("Perilous Area " + (index + 1))).trim().slice(0, 70) || ("Perilous Area " + (index + 1)),
+      rating: Number.isInteger(rating) && rating >= 1 ? rating : 1,
+      color: JOURNEY_PERIL_COLORS.includes(area.color) ? area.color : JOURNEY_PERIL_COLORS[index % JOURNEY_PERIL_COLORS.length],
+      hexes: hexes
+    };
+  }).filter(Boolean);
 }
 
+function loadJourneyPerilAreas() {
+  // The exported Perilous Areas are embedded as the shared baseline.
+  // Existing browser saves remain authoritative, preserving later edits/deletions.
+  try {
+    const raw = localStorage.getItem(JOURNEY_PERIL_STORAGE_KEY);
+    if (!raw) return normalizeJourneyPerilAreas(JOURNEY_IMPORTED_PERIL_AREAS);
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.format !== "silver-pilgrims-peril-areas-v1" || !Array.isArray(parsed.areas)) {
+      return normalizeJourneyPerilAreas(JOURNEY_IMPORTED_PERIL_AREAS);
+    }
+    return normalizeJourneyPerilAreas(parsed.areas);
+  } catch (error) {
+    console.warn("Could not read saved Perilous Areas; using the embedded baseline.", error);
+    return normalizeJourneyPerilAreas(JOURNEY_IMPORTED_PERIL_AREAS);
+  }
+}
 function rebuildJourneyPerilHexIndex() {
   journeyPerilHexIndex = new Map();
   journeyPerilAreas.forEach(function (area) {
