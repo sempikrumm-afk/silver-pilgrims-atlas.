@@ -766,11 +766,20 @@
   }
   let hasReceivedLorekeeperState = false;
   let renderInProgress = false;
+  // Keep the newest state received while an asynchronous map render is in
+  // progress. Previously, renderPayload simply discarded updates received
+  // during renderActiveMapView(); a duty acknowledgement could therefore be
+  // lost and the next redraw would show the older assignments indefinitely.
+  let queuedLatestPayload = null;
   async function renderPayload(payload){
     if(!payload||(payload.format!=="silver-pilgrims-table-display-v1"&&payload.format!=="silver-pilgrims-table-display-v2")||!payload.map)return false;
     const signature=JSON.stringify(payload);
     if(signature===lastRenderedPayload && hasReceivedLorekeeperState)return true;
-    if(renderInProgress)return false;
+    if(renderInProgress){
+      queuedLatestPayload=payload;
+      currentPayload=payload;
+      return true;
+    }
     renderInProgress=true;
     try {
       if(typeof L === "undefined") throw new Error("The map library did not load. Reload this page and check the internet connection or content blocker.");
@@ -793,7 +802,12 @@
       document.getElementById("tableConnectionStatus").textContent="A state update arrived, but the display could not render it: "+(error.message||"unknown error");
       document.getElementById("tableWaitScreen").hidden=false;
       return false;
-    } finally { renderInProgress=false; }
+    } finally {
+      renderInProgress=false;
+      const queued=queuedLatestPayload;
+      queuedLatestPayload=null;
+      if(queued && JSON.stringify(queued)!==lastRenderedPayload) renderPayload(queued);
+    }
   }
   function receiveMessage(data){
     if(data&&data.type==="state"&&data.payload)renderPayload(data.payload);
