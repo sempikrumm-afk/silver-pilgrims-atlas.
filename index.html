@@ -203,9 +203,6 @@
     .journey-outcome-summary[hidden] { display:none; }
     .journey-field-label { display:block; color:#c9c0ac; font-size:11px; margin:7px 0 3px; }
     .journey-field { width:100%; min-width:0; box-sizing:border-box; padding:7px 8px; color:#eee5d0; background:#202521; border:1px solid #746548; border-radius:3px; font:12px Georgia,serif; }
-    .ddb-pdf-picker-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:9px 0; }
-    .ddb-pdf-picker-row .journey-muted-note { margin:0; }
-    .ddb-pdf-input-hidden { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; opacity:0!important; }
     .journey-field:focus { outline:1px solid #d0b477; border-color:#d0b477; }
     .journey-peril-card { margin-top:8px; padding:8px; border:1px solid rgba(157,132,82,.5); background:rgba(0,0,0,.14); }
     .journey-peril-area-status { margin-top:7px; color:#d5bd89; font-size:11px; white-space:pre-line; }
@@ -523,6 +520,9 @@
       white-space: pre-line;
     }
 
+    .journey-character-bonuses{margin:9px 0;padding:8px;border:1px solid rgba(199,167,106,.2)}.journey-character-bonuses summary{cursor:pointer;color:#d8c59f;font:12px Georgia,serif}
+    .info-resource-link{display:inline-block;margin:6px 7px 0 0;padding:7px 10px;border:1px solid rgba(199,167,106,.55);background:rgba(40,51,42,.85);color:#e9d8b4;text-decoration:none;font:12px Georgia,serif}
+    .info-resource-link:hover{background:rgba(70,83,68,.95)}
     #infoActions {
       margin-top: 18px;
     }
@@ -920,7 +920,8 @@
 </section>
 <section class="workshop-tab-panel" hidden="" id="workshopTabPlaces">
 <h3>Points of Interest</h3>
-<p>Add campaign locations, update existing map entries, attach illustrations, and record the region each location belongs to. Select an existing place or create a new one by placing it on the map.</p>
+<p id="workshopPoiMapContext" class="workshop-inline-status">Editing places on the World Atlas. Open a linked detailed map to add or edit locations on that map.</p>
+<p>Add campaign locations, update existing map entries, attach illustrations, and record the region each location belongs to. Each map has its own place list, including town maps.</p>
 <label class="journey-field-label" for="workshopPoiSelect">Existing places on this map</label>
 <select class="journey-field" id="workshopPoiSelect"><option value="">Choose a place to edit</option></select>
 <input id="workshopPoiId" type="hidden"/>
@@ -955,9 +956,12 @@
 <div class="journey-engine-grid">
 <div><label class="journey-field-label" for="workshopPoiCanon">Lore status</label>
 <select class="journey-field" id="workshopPoiCanon"><option value="established">Tolkien-established</option><option value="campaign">Campaign addition</option><option value="uncertain">Needs verification</option></select></div>
-<div><label class="journey-field-label" for="workshopPoiTargetMap">Detailed map (optional)</label>
+<div><label class="journey-field-label" for="workshopPoiTargetMap">Detailed map within this Atlas (optional)</label>
 <select class="journey-field" id="workshopPoiTargetMap"><option value="">None</option></select></div>
 </div>
+<div class="journey-boat-heading">Reference links (optional)</div>
+<div class="journey-engine-grid"><label class="journey-field-label">Map link title<input class="journey-field" id="workshopPoiReferenceMapTitle" maxlength="100" placeholder="e.g. Town map"></label><label class="journey-field-label">Map URL<input class="journey-field" id="workshopPoiReferenceMapUrl" type="url" maxlength="500" placeholder="https://…"></label></div>
+<div class="journey-engine-grid"><label class="journey-field-label">Google document title<input class="journey-field" id="workshopPoiGoogleDocTitle" maxlength="100" placeholder="e.g. Dol Amroth gazetteer"></label><label class="journey-field-label">Google document URL<input class="journey-field" id="workshopPoiGoogleDocUrl" type="url" maxlength="500" placeholder="https://docs.google.com/…"></label></div>
 <div class="workshop-button-row">
 <button class="workshop-primary-button" id="workshopPoiSaveButton" type="button">Save Place</button>
 <button disabled="" id="workshopPoiDeleteButton" type="button">Delete Place</button>
@@ -1003,6 +1007,9 @@
 <input class="journey-field" id="journeyLibraryEventMusicTitle" maxlength="100" placeholder="e.g. Goblin Ambush"/>
 <label class="journey-field-label" for="journeyLibraryEventMusicUrl">YouTube video or playlist URL</label>
 <input class="journey-field" id="journeyLibraryEventMusicUrl" maxlength="500" placeholder="https://www.youtube.com/watch?v=..."/>
+<div class="journey-boat-heading">Event reference resources (optional)</div>
+<div class="journey-engine-grid"><label class="journey-field-label">Map / encounter reference title<input class="journey-field" id="journeyLibraryEventMapTitle" maxlength="100" placeholder="e.g. Ford ambush map"></label><label class="journey-field-label">Map URL<input class="journey-field" id="journeyLibraryEventMapUrl" maxlength="500" type="url" placeholder="https://…"></label></div>
+<div class="journey-engine-grid"><label class="journey-field-label">Google document title<input class="journey-field" id="journeyLibraryEventGoogleDocTitle" maxlength="100" placeholder="e.g. Goblin ambush notes"></label><label class="journey-field-label">Google document URL<input class="journey-field" id="journeyLibraryEventGoogleDocUrl" maxlength="500" type="url" placeholder="https://docs.google.com/…"></label></div>
 <label class="journey-field-label" for="journeyLibraryEventDescription">Narrative shown to the table</label>
 <textarea class="journey-field journey-library-textarea" id="journeyLibraryEventDescription" maxlength="3000" placeholder="Describe what the Company sees, hears, or encounters." rows="4"></textarea>
 <label class="journey-field-label" for="journeyLibraryEventNotes">Loremaster notes (not shown in the player-facing narration)</label>
@@ -1098,10 +1105,6 @@
 <div class="journey-engine-card">
 <h3>1. Chart the Route</h3>
 <p class="journey-instruction">The Company always sets out from the Silver Pilgrims' current position, shown by its seal on the map. Begin tracing a route from that hex without choosing a destination first. When the route reaches a hex containing a named Point of Interest, click that place marker to make it the destination. A journey leg may contain up to 20 hexes after the Company's starting hex.</p>
-<label class="journey-field-label" for="journeySavedRouteSelect">Use a saved route</label>
-<select class="journey-field" id="journeySavedRouteSelect"><option value="">No saved routes</option></select>
-<button class="journey-engine-button" disabled="" id="journeyLoadSavedRouteButton" type="button">Load selected route</button>
-<p class="journey-muted-note">Saved routes are stored in this browser. Loading one replaces the current route setup but keeps the Company roster and role assignments.</p>
 <div class="journey-route-separator"></div>
 <div class="journey-classification-title">Or create a new route</div>
 <div class="journey-endpoint-readout">
@@ -1129,41 +1132,15 @@
   <div class="journey-engine-status" id="journeyIncomingRouteProposalStatus">Waiting for a player proposal.</div>
 </div>
 <p class="journey-muted-note">Trace adjacent hexes in travel order, following passes, bridges, fords, roads, and the shape of the land. Click an earlier hex to shorten the route. To set the destination, click a non-Region Point of Interest marker whose hex lies on the traced route; the route will end at that hex. The starting hex is not counted. Each Journey leg is limited to 20 hexes.</p>
-<div class="journey-engine-grid">
-<button class="journey-engine-button" disabled="" id="journeySaveRouteButton" type="button">Save current route</button>
-<button class="journey-engine-button" disabled="" id="journeyDeleteSavedRouteButton" type="button">Delete selected saved route</button>
-</div>
-<p class="journey-muted-note">After confirming a new route, save it here. On later journeys, select it from the saved-route list at the top of this section instead of tracing it again.</p>
+
 </div>
 </section>
 <section class="journey-screen" data-journey-screen="company" hidden="">
 <div class="journey-engine-card">
 <h3>2. Muster the Company</h3>
-<p class="journey-instruction">Add each travelling hero and enter the travel statistics shown on their character sheet. These values let the ledger calculate pace, role penalties, passive awareness, and fatigue. D&amp;D Beyond remains the character-sheet source; this page does not sync with it automatically.</p>
+<p class="journey-instruction">Add each travelling hero and enter their Calling, Culture, and travel statistics. The roster is maintained here; it does not sync automatically with D&amp;D Beyond.</p>
 <div id="journeyCharacterRows"></div>
-<div class="journey-engine-card" id="ddbCharacterImportCard">
-  <h3>Import a D&amp;D Beyond Character PDF</h3>
-  <p class="journey-muted-note">Export a character sheet PDF from D&amp;D Beyond and select it here. The PDF is read in this browser only; it is not uploaded to a server. Extracted values are estimates and must be checked before adding the character.</p>
-  <div class="ddb-pdf-picker-row">
-    <button class="journey-engine-button" id="ddbChoosePdfButton" type="button">Choose D&amp;D Beyond PDF…</button>
-    <span id="ddbSelectedPdfName" class="journey-muted-note">No file selected</span>
-  </div>
-  <input class="ddb-pdf-input-hidden" id="ddbCharacterPdfInput" type="file" accept="application/pdf,.pdf" aria-label="Choose a D&amp;D Beyond character sheet PDF" tabindex="-1"/>
-  <div class="journey-editor-status" id="ddbCharacterImportStatus" role="status" aria-live="polite">Select a D&amp;D Beyond character sheet PDF. The file will be read locally in this browser.</div>
-  <div id="ddbCharacterImportPreview" hidden>
-    <div class="journey-classification-title">Review extracted details</div>
-    <label class="journey-field-label" for="ddbImportName">Character name</label><input class="journey-field" id="ddbImportName" maxlength="60"/>
-    <div class="journey-character-stat-grid">
-      <label>Walking speed (ft)<input class="journey-field" id="ddbImportSpeed" type="number" min="5" max="120" step="5" value="30"/></label>
-      <label>CON modifier<input class="journey-field" id="ddbImportCon" type="number" min="-5" max="15" step="1" value="0"/></label>
-      <label>Passive Perception<input class="journey-field" id="ddbImportPerception" type="number" min="1" max="40" step="1" value="10"/></label>
-    </div>
-    <label class="journey-field-label" for="ddbImportNotes">Extracted proficiencies / features (reference only)</label>
-    <textarea class="journey-field" id="ddbImportNotes" rows="3" maxlength="1200"></textarea>
-    <button class="journey-engine-button" id="ddbImportAddCharacterButton" type="button">Add reviewed character to the Company</button>
-  </div>
-</div>
-<button class="journey-engine-button" id="addJourneyCharacterButton" type="button">Add Player-hero manually</button>
+<button class="journey-engine-button" id="addJourneyCharacterButton" type="button">+ Add Company Member</button>
 <div class="journey-classification-title" style="margin-top:11px">Journey Duties — assign the Company</div>
 <p class="journey-muted-note">Choose one Guide and assign one or more heroes to each specialist duty. These assignments are saved with the Company and carried into later Journeys, so you do not need to reselect them each time. When you begin a Journey, the assignments lock for that Journey. Before starting, you can adjust them here.</p>
 <div id="journeyRoleAssignments"></div>
@@ -1279,6 +1256,7 @@
   <div class="journey-loremaster-controls-content">
     <p class="journey-muted-note">Use these controls to reposition the Company or bypass travel procedures. Repositioning resets the current route and journey run but preserves the Company roster and ongoing character effects.</p>
     <div class="journey-engine-grid">
+      <button class="journey-engine-button" id="journeyClearStartedJourneyButton" type="button">Clear / abandon current Journey</button>
       <button class="journey-engine-button" id="journeyRelocateCompanyButton" type="button">Choose a new Company position</button>
       <button class="journey-engine-button" id="journeyConfirmCompanyRelocationButton" type="button" disabled>Set position at selected hex</button>
     </div>
@@ -1326,6 +1304,7 @@
 <h4 id="journeyEventResultTitle">A Journey Event</h4>
 <p class="journey-event-result-rolls" id="journeyEventResultRolls"></p>
 <p id="journeyEventResultNotes"></p>
+<div id="journeyEventReferenceActions" class="journey-reference-actions"></div>
 <details class="journey-loremaster-notes" id="journeyEventLoremasterDetails" hidden="">
 <summary>Loremaster only — hidden notes</summary>
 <div id="journeyEventLoremasterNotes"></div>
@@ -1406,7 +1385,6 @@
 </main>
 <!-- Leaflet mapping library -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" referrerpolicy="no-referrer"></script>
 <div class="journey-fatigue-outcome-overlay" hidden id="journeyFatigueOutcomeModal" role="dialog" aria-modal="true" aria-labelledby="journeyFatigueOutcomeTitle">
   <div class="journey-fatigue-outcome-card">
     <div class="workspace-kicker">THE ROAD HAS LEFT ITS MARK</div>
@@ -2588,6 +2566,8 @@ function populateWorkshopPoiTargetMaps() {
 function renderWorkshopPoiList() {
   const select = workshopPoiField("workshopPoiSelect");
   if (!select) return;
+  const mapContext = workshopPoiField("workshopPoiMapContext");
+  if (mapContext) { const title = maps[activeMapId || "world"] && maps[activeMapId || "world"].title || "current map"; mapContext.textContent = "Editing places on: " + title + ". Add towns, streets, buildings, and other points of interest here; these records belong only to this map."; }
   const current = select.value || workshopPoiField("workshopPoiId").value;
   const places = getMapPlaces(activeMapId || "world").slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
   select.replaceChildren(new Option("Choose a place to edit", ""));
@@ -2597,7 +2577,7 @@ function renderWorkshopPoiList() {
   populateWorkshopPoiTargetMaps();
 }
 function clearWorkshopPoiForm() {
-  ["workshopPoiId","workshopPoiName","workshopPoiX","workshopPoiY","workshopPoiImage","workshopPoiGallery","workshopPoiDescription","workshopPoiLore"].forEach(function (id) { workshopPoiField(id).value = ""; });
+  ["workshopPoiId","workshopPoiName","workshopPoiX","workshopPoiY","workshopPoiImage","workshopPoiGallery","workshopPoiDescription","workshopPoiLore","workshopPoiReferenceMapTitle","workshopPoiReferenceMapUrl","workshopPoiGoogleDocTitle","workshopPoiGoogleDocUrl"].forEach(function (id) { workshopPoiField(id).value = ""; });
   workshopPoiField("workshopPoiCategory").value = "Landmark";
   workshopPoiField("workshopPoiRegion").value = "";
   workshopPoiField("workshopPoiCanon").value = "campaign";
@@ -2627,6 +2607,10 @@ function loadWorkshopPoi(id) {
   workshopPoiField("workshopPoiLore").value = place.loremasterNotes || "";
   workshopPoiField("workshopPoiCanon").value = place.canonStatus || "campaign";
   workshopPoiField("workshopPoiTargetMap").value = place.targetMap || "";
+  workshopPoiField("workshopPoiReferenceMapTitle").value = place.referenceMapTitle || "";
+  workshopPoiField("workshopPoiReferenceMapUrl").value = place.referenceMapUrl || "";
+  workshopPoiField("workshopPoiGoogleDocTitle").value = place.googleDocTitle || "";
+  workshopPoiField("workshopPoiGoogleDocUrl").value = place.googleDocUrl || "";
   workshopPoiField("workshopPoiDeleteButton").disabled = false;
   setWorkshopPoiStatus("Editing " + place.name + (place.isBase ? " (map record). Changes are stored as a local override." : " (custom place)."), false);
   showInfo(place);
@@ -2651,6 +2635,9 @@ function saveWorkshopPoi() {
   }
   if (imageUrl && !/^https?:\/\//i.test(imageUrl)) { setWorkshopPoiStatus("Illustration URL must begin with http:// or https://, or be left blank.", true); return; }
   if (imageGallery.some(function (url) { return !/^https?:\/\//i.test(url); })) { setWorkshopPoiStatus("Every gallery image URL must begin with http:// or https://. Put one URL on each line.", true); return; }
+  const referenceMapUrl = workshopPoiField("workshopPoiReferenceMapUrl").value.trim();
+  const googleDocUrl = workshopPoiField("workshopPoiGoogleDocUrl").value.trim();
+  if ((referenceMapUrl && !/^https?:\/\//i.test(referenceMapUrl)) || (googleDocUrl && !/^https?:\/\//i.test(googleDocUrl))) { setWorkshopPoiStatus("Reference map and Google document links must begin with http:// or https://.", true); return; }
   const mapId = activeMapId || "world";
   const record = {
     name:name, category:category, region:workshopPoiField("workshopPoiRegion").value,
@@ -2658,6 +2645,8 @@ function saveWorkshopPoi() {
     description:description, loremasterNotes:workshopPoiField("workshopPoiLore").value.trim(),
     canonStatus:workshopPoiField("workshopPoiCanon").value,
     targetMap:workshopPoiField("workshopPoiTargetMap").value || undefined,
+    referenceMapTitle:workshopPoiField("workshopPoiReferenceMapTitle").value.trim(), referenceMapUrl:referenceMapUrl,
+    googleDocTitle:workshopPoiField("workshopPoiGoogleDocTitle").value.trim(), googleDocUrl:googleDocUrl,
     mapId:mapId, deleted:false
   };
   let savedId = id;
@@ -3954,6 +3943,13 @@ function showInfo(place) {
     });
 
     actions.appendChild(button);
+  }
+
+  if (place.referenceMapUrl && /^https?:\/\//i.test(place.referenceMapUrl)) {
+    const mapLink = document.createElement("a"); mapLink.href = place.referenceMapUrl; mapLink.target = "_blank"; mapLink.rel = "noopener noreferrer"; mapLink.className = "info-resource-link"; mapLink.textContent = place.referenceMapTitle || "Open reference map"; actions.appendChild(mapLink);
+  }
+  if (place.googleDocUrl && /^https?:\/\//i.test(place.googleDocUrl)) {
+    const docLink = document.createElement("a"); docLink.href = place.googleDocUrl; docLink.target = "_blank"; docLink.rel = "noopener noreferrer"; docLink.className = "info-resource-link"; docLink.textContent = place.googleDocTitle || "Open Google document"; actions.appendChild(docLink);
   }
 
   if (place.calibrationSample) {
@@ -5261,13 +5257,9 @@ function renderJourneySavedRoutes() {
 }
 
 function updateJourneyRouteLibraryControls() {
-  const select = document.getElementById("journeySavedRouteSelect");
-  const selected = select && journeySavedRoutes.some(function (route) { return route.id === select.value; });
-  const active = Boolean(journeyEngineState.active);
-  const canSave = Boolean(journeyEngineState.routeConfirmed && !active && !journeyEngineState.arrived);
-  document.getElementById("journeyLoadSavedRouteButton").disabled = !selected || active;
-  document.getElementById("journeyDeleteSavedRouteButton").disabled = !selected || active;
-  document.getElementById("journeySaveRouteButton").disabled = !canSave;
+  // Saved-route UI has been retired. Legacy saved-route data remains readable
+  // in old backups, but no controls are rendered for it.
+  return;
 }
 
 function saveJourneyEngineState() {
@@ -5297,12 +5289,14 @@ function getSilverPilgrimsPublicPlace(place) {
   if (!Number.isFinite(Number(place.x)) || !Number.isFinite(Number(place.y))) return null;
   const placeMapId = String(place.mapId || "world");
   return {
-    id:String(place.id || ""), mapId:placeMapId,
+    id:String(place.id || ""), mapId:placeMapId, targetMap:String(maps[place.targetMap] ? place.targetMap : ""),
     name:String(place.name || "Unnamed place"), category:String(place.category || "Place"),
     x:Number(place.x), y:Number(place.y),
     description:String(place.playerDescription || place.description || ""),
     imageUrl:String(place.imageUrl || place.image || ""),
     imageGallery:Array.isArray(place.imageGallery) ? place.imageGallery.filter(function (url) { return typeof url === "string" && /^https?:\/\//i.test(url); }).slice(0,8) : [],
+    referenceMapTitle:String(place.referenceMapTitle || ""),referenceMapUrl:String(/^https?:\/\//i.test(place.referenceMapUrl || "") ? place.referenceMapUrl : ""),
+    googleDocTitle:String(place.googleDocTitle || ""),googleDocUrl:String(/^https?:\/\//i.test(place.googleDocUrl || "") ? place.googleDocUrl : ""),
     region:String(place.region || ""),
     hexKey:(placeMapId === "world" && typeof findNearestJourneyHex === "function" ? (findNearestJourneyHex(Number(place.x),Number(place.y)) || {}).key || "" : "")
   };
@@ -5347,6 +5341,8 @@ function createSilverPilgrimsTablePayload() {
       region:String(regional && regional.region || review.regionName || state.regionName || "The road"),
       category:String(regional && regional.category || "Journey Event"),
       imageUrl:String(regional && regional.imageUrl || ""),
+      mapTitle:String(regional && regional.mapTitle || ""),mapUrl:String(regional && /^https?:\/\//i.test(regional.mapUrl || "") ? regional.mapUrl : ""),
+      googleDocTitle:String(regional && regional.googleDocTitle || ""),googleDocUrl:String(regional && /^https?:\/\//i.test(regional.googleDocUrl || "") ? regional.googleDocUrl : ""),
       description:String(regional && regional.description || "The Company has encountered an event along the road.")
     };
   }
@@ -5359,7 +5355,7 @@ function createSilverPilgrimsTablePayload() {
         title:String(place.name || pause.placeName || "A place beside the road"),
         category:String(place.category || "Point of Interest"), region:String(place.region || ""),
         description:String(place.playerDescription || place.description || "The Company has reached a place beside the road."),
-        imageUrl:String(place.imageUrl || place.image || ""), status:String(pause.status || "decision")
+        imageUrl:String(place.imageUrl || place.image || ""), targetMap:String(maps[place.targetMap] ? place.targetMap : ""), referenceMapTitle:String(place.referenceMapTitle || ""),referenceMapUrl:String(/^https?:\/\//i.test(place.referenceMapUrl || "") ? place.referenceMapUrl : ""),googleDocTitle:String(place.googleDocTitle || ""),googleDocUrl:String(/^https?:\/\//i.test(place.googleDocUrl || "") ? place.googleDocUrl : ""), status:String(pause.status || "decision")
       };
     }
   }
@@ -5367,24 +5363,20 @@ function createSilverPilgrimsTablePayload() {
     return {name:String(card.name || "Company member"), imageUrl:String(card.imageDataUrl || ""), feeling:String(card.feeling || ""), mechanics:String(card.mechanics || "")};
   }) : [];
   const publicCompany = (state.characters || []).filter(function (character) { return character && String(character.name || "").trim(); }).map(function (character) {
-    return {name:String(character.name).slice(0,60),imageUrl:String(character.imageDataUrl || "")};
+    return {id:String(character.id || ""),name:String(character.name).slice(0,60),calling:String(character.calling || ""),culture:String(character.culture || ""),imageUrl:String(character.imageDataUrl || ""),dutyBonuses:character.dutyBonuses && typeof character.dutyBonuses === "object" ? {guide:character.dutyBonuses.guide,scout:character.dutyBonuses.scout,lookout:character.dutyBonuses.lookout,hunter:character.dutyBonuses.hunter} : {}};
   });
-  const findRoleNames = function (ids) {
-    const list = Array.isArray(ids) ? ids : (ids ? [ids] : []);
-    return list.map(function (id) { const character = (state.characters || []).find(function (item) { return item && item.id === id; }); return character ? String(character.name || "Unnamed hero").slice(0,60) : ""; }).filter(Boolean);
-  };
   const publicRoles = {
-    guide:findRoleNames(state.roles && state.roles.guide)[0] || "Not assigned",
-    scout:findRoleNames(state.roles && state.roles.scout),
-    lookout:findRoleNames(state.roles && state.roles.lookout),
-    hunter:findRoleNames(state.roles && state.roles.hunter)
+    guide:String(state.roles && state.roles.guide || ""),
+    scout:Array.isArray(state.roles && state.roles.scout) ? state.roles.scout.slice() : [],
+    lookout:Array.isArray(state.roles && state.roles.lookout) ? state.roles.lookout.slice() : [],
+    hunter:Array.isArray(state.roles && state.roles.hunter) ? state.roles.hunter.slice() : []
   };
   const journey = journeyModeForTable ? {
     active:Boolean(state.active), routeConfirmed:Boolean(state.routeConfirmed), ended:Boolean(state.arrived), endedEarly:Boolean(state.endedEarly),
     destinationReached:Boolean(state.destinationReached), endReason:String(state.endReason || ""), fatigueBypassed:Boolean(state.fatigueBypassed),
     origin:String(state.routeOriginName || "The Silver Pilgrims"), destination:String(state.routeDestinationName || ""),
     currentIndex:Math.max(0,Number(state.currentIndex) || 0), totalHexes:Math.max(0,route.length - 1),
-    days:Math.max(0,Number(state.journeyDays) || 0), travelMode:String(state.travelMode || "foot"), roles:publicRoles,
+    days:Math.max(0,Number(state.journeyDays) || 0), travelMode:String(state.travelMode || "foot"), pathfindingMethod:String(state.pathfindingMethod || "cartographer"), roles:publicRoles,
     route:route, event:scene, poi:poi, fatigue:fatigue,
     pending:Boolean(state.pendingEvent || state.pendingOutcome)
   } : null;
@@ -5458,6 +5450,35 @@ function openSilverPilgrimsTableDisplay() {
   showJourneyEngineStatus("Table Display opened/refreshed. It will connect automatically; keep this Lorekeeper window open to control what appears there.", false);
 }
 
+function applyTableRoleAssignmentRequest(request, replySource) {
+  const role = String(request && request.role || "");
+  const characterId = String(request && request.characterId || "");
+  const assigned = Boolean(request && request.assigned);
+  const validRoles = ["guide","scout","lookout","hunter"];
+  let response = {type:"role-assignment-response",ok:false,message:"That duty assignment could not be applied."};
+  if (!validRoles.includes(role)) response.message = "Unknown Journey Duty.";
+  else if (journeyEngineState.active || journeyEngineState.arrived) response.message = "Journey Duties are locked until the Journey has ended.";
+  else if (assigned && !journeyEngineState.characters.some(function (character) { return character.id === characterId; })) response.message = "That Company member is no longer in the roster.";
+  else {
+    journeyEngineState.roles = journeyEngineState.roles || {guide:"",scout:[],lookout:[],hunter:[]};
+    if (role === "guide") {
+      if (assigned) journeyEngineState.roles.guide = characterId;
+      else if (journeyEngineState.roles.guide === characterId) journeyEngineState.roles.guide = "";
+    } else {
+      journeyEngineState.roles[role] = Array.isArray(journeyEngineState.roles[role]) ? journeyEngineState.roles[role] : [];
+      if (assigned && !journeyEngineState.roles[role].includes(characterId)) journeyEngineState.roles[role].push(characterId);
+      if (!assigned) journeyEngineState.roles[role] = journeyEngineState.roles[role].filter(function (id) { return id !== characterId; });
+    }
+    saveJourneyEngineState();
+    renderJourneyCharacterRoster();
+    publishSilverPilgrimsTableDisplay(true);
+    response = {type:"role-assignment-response",ok:true,message:"Journey Duty updated. The Company roster and assignments are synchronized."};
+  }
+  if (replySource && typeof replySource.postMessage === "function") { try { replySource.postMessage(response, window.location.origin); } catch (_) {} }
+  if (silverPilgrimsTableChannel) { try { silverPilgrimsTableChannel.postMessage(response); } catch (_) {} }
+  return response;
+}
+
 function initializeSilverPilgrimsTableBridge() {
   // Direct opener messaging is a second path alongside BroadcastChannel and
   // localStorage. It works even when a Table Display is opened in a named tab
@@ -5472,6 +5493,9 @@ function initializeSilverPilgrimsTableBridge() {
     if (event.data.type === "silver-pilgrims-route-proposal" && event.data.proposal) {
       receivePlayerRouteProposal(event.data.proposal);
     }
+    if (event.data.type === "silver-pilgrims-role-assignment" && event.data.request) {
+      applyTableRoleAssignmentRequest(event.data.request, event.source);
+    }
   });
   if (typeof BroadcastChannel !== "undefined") {
     try {
@@ -5480,6 +5504,7 @@ function initializeSilverPilgrimsTableBridge() {
         const message = event.data || {};
         if (message.type === "request-state") publishSilverPilgrimsTableDisplay(true);
         else if (message.type === "route-proposal" && message.proposal) receivePlayerRouteProposal(message.proposal);
+        else if (message.type === "role-assignment-request" && message.request) applyTableRoleAssignmentRequest(message.request, null);
       });
     } catch (error) { silverPilgrimsTableChannel = null; }
   }
@@ -5636,12 +5661,16 @@ function renderJourneyCharacterRoster() {
         <strong>Player-hero</strong>
         <button type="button" class="journey-remove-character" data-remove-character="${journeyHtmlEscape(character.id)}" aria-label="Remove character">Remove</button>
       </div>
-      <div class="journey-character-identity">${imageMarkup}<div><strong>${journeyHtmlEscape(character.name || "Unnamed hero")}</strong><div class="journey-muted-note">Exhaustion ${Number(effect.exhaustion || 0)} · Shadow ${Number(effect.shadow || 0)} · Inspiration ${Number(effect.inspiration || 0)}</div>
+      <div class="journey-character-identity">${imageMarkup}<div><strong>${journeyHtmlEscape(character.name || "Unnamed hero")}</strong><div class="journey-muted-note">${journeyHtmlEscape(character.calling || "Calling not set")} · ${journeyHtmlEscape(character.culture || "Culture not set")}</div><div class="journey-muted-note">Exhaustion ${Number(effect.exhaustion || 0)} · Shadow ${Number(effect.shadow || 0)} · Inspiration ${Number(effect.inspiration || 0)}</div>
       ${character.proficiencyNotes ? '<div class="journey-muted-note">Imported proficiencies / features: ' + journeyHtmlEscape(character.proficiencyNotes) + '</div>' : ''}
       <label class="journey-character-upload">Portrait for the Company roster<input type="file" accept="image/*" data-character-photo></label>
       ${character.imageDataUrl ? '<button type="button" class="journey-remove-character" data-remove-character-photo>Remove portrait</button>' : ''}</div></div>
       <label class="journey-field-label">Character name</label>
       <input class="journey-field" data-character-field="name" value="${journeyHtmlEscape(character.name || "")}" maxlength="60" placeholder="Character name">
+      <div class="journey-engine-grid">
+        <label>Calling<input class="journey-field" data-character-field="calling" maxlength="80" value="${journeyHtmlEscape(character.calling || "")}" placeholder="e.g. Treasure Hunter"></label>
+        <label>Culture<input class="journey-field" data-character-field="culture" maxlength="80" value="${journeyHtmlEscape(character.culture || "")}" placeholder="e.g. Hobbit"></label>
+      </div>
       <div class="journey-character-stat-grid">
         <label>Walking speed (ft)<input class="journey-field" data-character-field="speed" type="number" min="5" max="120" step="5" value="${Number(character.speed == null ? 30 : character.speed)}"></label>
         <label>CON modifier<input class="journey-field" data-character-field="conMod" type="number" min="-5" max="15" step="1" value="${Number(character.conMod || 0)}"></label>
@@ -5650,6 +5679,15 @@ function renderJourneyCharacterRoster() {
         <label>Days mounted<input class="journey-field" data-character-field="daysMounted" type="number" min="0" max="999" step="1" value="${Number(character.daysMounted || 0)}"></label>
         <label>Maximum HP<input class="journey-field" data-character-field="maxHp" type="number" min="1" max="999" step="1" value="${character.maxHp == null ? "" : Number(character.maxHp)}" placeholder="Optional"></label>
       </div>
+      <details class="journey-character-bonuses"><summary>Journey skill bonuses (optional)</summary>
+        <p class="journey-muted-note">Enter the total ability/tool modifier plus proficiency for each duty. These values are shown to players and pre-fill the relevant event check.</p>
+        <div class="journey-character-stat-grid">
+          <label>Guide: Travel / tools<input class="journey-field" data-character-bonus="guide" type="number" min="-20" max="30" step="1" value="${character.dutyBonuses && character.dutyBonuses.guide != null ? Number(character.dutyBonuses.guide) : ""}" placeholder="Optional"></label>
+          <label>Scout: Explore<input class="journey-field" data-character-bonus="scout" type="number" min="-20" max="30" step="1" value="${character.dutyBonuses && character.dutyBonuses.scout != null ? Number(character.dutyBonuses.scout) : ""}" placeholder="Optional"></label>
+          <label>Look-out: Perception<input class="journey-field" data-character-bonus="lookout" type="number" min="-20" max="30" step="1" value="${character.dutyBonuses && character.dutyBonuses.lookout != null ? Number(character.dutyBonuses.lookout) : ""}" placeholder="Optional"></label>
+          <label>Hunter: Hunting<input class="journey-field" data-character-bonus="hunter" type="number" min="-20" max="30" step="1" value="${character.dutyBonuses && character.dutyBonuses.hunter != null ? Number(character.dutyBonuses.hunter) : ""}" placeholder="Optional"></label>
+        </div>
+      </details>
       <label class="journey-role-choice"><input type="checkbox" data-character-field="waiveRolePenalty" ${character.waiveRolePenalty ? "checked" : ""}> A feature waives the multiple-role −5 penalty</label>`;
     container.appendChild(row);
   });
@@ -5694,10 +5732,10 @@ function renderJourneyRoleAssignments() {
   const previous = journeyEngineState.roles || { guide: "", hunter: [], lookout: [], scout: [] };
   container.replaceChildren();
   const roles = [
-    { id: "guide", label: "Guide", type: "radio", note: "Choose one hero.", explanation:"Pathfinding duty. Before the next Journey Event, the Guide makes the pathfinding check. The result sets how many hexes the Company travels before the next event is placed." },
-    { id: "hunter", label: "Hunter", type: "checkbox", note: "One or more heroes.", explanation:"Event duty. If the event d3 is 3, a Hunter is tested with Wisdom (Hunting): tracking game, finding food, and reading animal signs." },
-    { id: "lookout", label: "Look-out", type: "checkbox", note: "One or more heroes.", explanation:"Event duty. If the event d3 is 2, a Look-out is tested with Wisdom (Perception): keeping watch and spotting danger or activity at a distance." },
-    { id: "scout", label: "Scout", type: "checkbox", note: "One or more heroes.", explanation:"Event duty. If the event d3 is 1, a Scout is tested with Wisdom (Explore): reading the land, finding routes, and noticing clues or hazards." }
+    { id: "guide", label: "Guide", type: "radio", note: "Choose one hero.", ability:"Cartographer’s Tools or Wisdom (Travel), depending on the selected pathfinding method.", explanation:"The Guide makes the DC 15 pathfinding check. This determines how many hexes the Company travels before the next Journey Event. The Guide is not automatically rolled again during that event." },
+    { id: "hunter", label: "Hunter", type: "checkbox", note: "One or more heroes.", ability:"Wisdom (Hunting)", explanation:"When the event d3 selects Hunter (3), a Hunter makes the event ability check: tracks game, finds food, and reads animal signs." },
+    { id: "lookout", label: "Look-out", type: "checkbox", note: "One or more heroes.", ability:"Wisdom (Perception)", explanation:"When the event d3 selects Look-out (2), a Look-out makes the event ability check: keeps watch and spots danger or distant activity." },
+    { id: "scout", label: "Scout", type: "checkbox", note: "One or more heroes.", ability:"Wisdom (Explore)", explanation:"When the event d3 selects Scout (1), a Scout makes the event ability check: reads the land, finds routes, and notices clues or hazards." }
   ];
   roles.forEach(function (role) {
     const group = document.createElement("div");
@@ -5710,6 +5748,7 @@ function renderJourneyRoleAssignments() {
     explanation.className = "journey-role-description";
     explanation.textContent = role.explanation;
     group.appendChild(explanation);
+    const ability = document.createElement("div"); ability.className = "journey-muted-note"; ability.textContent = "Check: " + (role.id === "guide" ? (journeyEngineState.pathfindingMethod === "travel" ? "Wisdom (Travel)" : journeyEngineState.pathfindingMethod === "navigator" ? "Navigator’s Tools" : "Cartographer’s Tools") : role.ability); group.appendChild(ability);
     if (!journeyEngineState.characters.length) {
       const note = document.createElement("div");
       note.className = "journey-muted-note";
@@ -5729,7 +5768,8 @@ function renderJourneyRoleAssignments() {
       if (role.id === "guide") input.checked = previous.guide === character.id;
       else input.checked = Array.isArray(previous[role.id]) && previous[role.id].includes(character.id);
       if (role.id !== "guide") input.dataset.journeyRole = role.id;
-      label.append(input, document.createTextNode(character.name || "Unnamed Player-hero"));
+      const bonus = character.dutyBonuses && character.dutyBonuses[role.id] != null ? " (" + (Number(character.dutyBonuses[role.id]) >= 0 ? "+" : "") + Number(character.dutyBonuses[role.id]) + ")" : "";
+      label.append(input, document.createTextNode((character.name || "Unnamed Player-hero") + bonus));
       group.appendChild(label);
     });
     container.appendChild(group);
@@ -6532,6 +6572,7 @@ function beginJourneyEvent(routeIndex, isPerilEvent) {
   document.getElementById("journeyEventCheckD20A").value = "";
   document.getElementById("journeyEventCheckD20B").value = "";
   document.getElementById("journeyEventCheckBonus").value = "0";
+  delete document.getElementById("journeyEventTargetCharacter").dataset.lastAutoStamp;
   renderJourneyEventTargetOptions();
   document.getElementById("journeyRegionalEventConcealed").hidden = false;
   const loreDetails = document.getElementById("journeyEventLoremasterDetails");
@@ -6571,6 +6612,13 @@ function renderJourneyEventTargetOptions() {
   });
   const chosenTarget = previousTarget && eligible.includes(previousTarget) ? previousTarget : (eligible[0] || "");
   targetSelect.value = chosenTarget;
+  const autoStamp = target.role + ":" + chosenTarget;
+  if (chosenTarget && targetSelect.dataset.lastAutoStamp !== autoStamp) {
+    const selectedHero = getJourneyCharacter(chosenTarget);
+    const savedBonus = selectedHero && selectedHero.dutyBonuses ? selectedHero.dutyBonuses[target.role] : null;
+    if (savedBonus !== null && savedBonus !== undefined && Number.isFinite(Number(savedBonus))) document.getElementById("journeyEventCheckBonus").value = String(Number(savedBonus));
+    targetSelect.dataset.lastAutoStamp = autoStamp;
+  }
   eligible.forEach(function (id) {
     if (id === chosenTarget) return;
     const character = getJourneyCharacter(id);
@@ -6934,6 +6982,15 @@ function renderJourneyEventReview(event) {
     resolvedNotes += "\n\nNo eligible regional scene was found for " + (event.regionName || "this Journey leg") + " and this mechanical event result. The Journey rules result above still applies. Add matching scenes in the Lorekeeper's Workshop to populate this regional table.";
   }
   document.getElementById("journeyEventResultNotes").textContent = resolvedNotes;
+  const resourceActions = document.getElementById("journeyEventReferenceActions");
+  if (resourceActions) {
+    resourceActions.replaceChildren();
+    [[regionalScene && regionalScene.mapUrl, regionalScene && regionalScene.mapTitle || "Open event map"],[regionalScene && regionalScene.googleDocUrl, regionalScene && regionalScene.googleDocTitle || "Open event document"]].forEach(function (resource) {
+      if (!resource[0] || !/^https?:\/\//i.test(resource[0])) return;
+      const link=document.createElement("a"); link.href=resource[0]; link.target="_blank"; link.rel="noopener noreferrer"; link.className="info-resource-link"; link.textContent=resource[1]; resourceActions.appendChild(link);
+    });
+    resourceActions.hidden = !resourceActions.childElementCount;
+  }
 
   const loremasterDetails = document.getElementById("journeyEventLoremasterDetails");
   const loremasterNotes = document.getElementById("journeyEventLoremasterNotes");
@@ -7527,6 +7584,40 @@ function deleteSelectedJourneyRoute() {
   showJourneyEngineStatus("Deleted saved route: " + saved.name + ".", false);
 }
 
+function clearStartedJourneyForLoremaster() {
+  const hasRun = Boolean(journeyEngineState.active || journeyEngineState.arrived || journeyEngineState.routeConfirmed || journeyEngineState.route.length || journeyEngineState.events.length || journeyEngineState.pendingEvent || journeyEngineState.eventReview || journeyEngineState.poiPause);
+  if (!hasRun) { showJourneyEngineStatus("There is no current Journey to clear.", false); return; }
+  if (!window.confirm("Clear / abandon this Journey? The current route, event history, pending event, travel progress, and Chronicle will be discarded. The Company roster, duty assignments, current map position, and ongoing character effects will be preserved.")) return;
+  const characters = (journeyEngineState.characters || []).map(function (character) { return { ...character }; });
+  const roles = { ...(journeyEngineState.roles || {guide:"",hunter:[],lookout:[],scout:[]}), hunter:[...(journeyEngineState.roles.hunter||[])], lookout:[...(journeyEngineState.roles.lookout||[])], scout:[...(journeyEngineState.roles.scout||[])] };
+  const characterEffects = journeyEngineState.characterEffects && typeof journeyEngineState.characterEffects === "object" ? { ...journeyEngineState.characterEffects } : {};
+  const position = companyContinuityState && companyContinuityState.position;
+  journeyEngineState = defaultJourneyEngineState();
+  journeyEngineState.characters = characters;
+  journeyEngineState.roles = roles;
+  journeyEngineState.characterEffects = characterEffects;
+  if (position && position.hexKey && journeyClassifiedHexes.has(position.hexKey)) {
+    journeyEngineState.routeOriginName = "The Silver Pilgrims";
+    journeyEngineState.routeOriginHex = position.hexKey;
+  }
+  journeyEndpointSelection = null;
+  journeyCompanyRelocationMode = false;
+  journeyCompanyRelocationHex = "";
+  if (journeyRouteLayer) journeyRouteLayer.clearLayers();
+  ["journeyEventPanel","journeyPoiStopPanel","journeyFatigueOutcomeModal"].forEach(function (id) { const node=document.getElementById(id); if(node)node.hidden=true; });
+  const outcome = document.getElementById("journeyOutcomeSummary"); if (outcome) { outcome.hidden=true; outcome.textContent=""; }
+  const savePanel = document.getElementById("journeyEventSavePanel"); if (savePanel) savePanel.hidden=true;
+  saveJourneyEngineState();
+  renderJourneyCharacterRoster();
+  updateJourneyEndpointReadouts();
+  updateJourneyEngineControls();
+  updateJourneyCompanyRelocationControls();
+  renderJourneyLog();
+  renderCompanyPositionMarker();
+  setJourneyWizardScreen("route");
+  showJourneyEngineStatus("Journey cleared. The Company's location, roster, Journey Duties, and ongoing character effects have been retained.", false);
+}
+
 function updateJourneyCompanyRelocationControls() {
   const choose = document.getElementById("journeyRelocateCompanyButton");
   const confirm = document.getElementById("journeyConfirmCompanyRelocationButton");
@@ -7993,120 +8084,6 @@ function initializeJourneyEngine() {
   document.getElementById("deleteJourneyLibraryEventButton").addEventListener("click", deleteJourneyLibraryEvent);
   document.getElementById("exportJourneyEventLibraryButton").addEventListener("click", exportJourneyEventLibrary);
   document.getElementById("journeyEventLibraryFilterRegion").addEventListener("change", renderJourneyEventLibraryList);
-  // D&D Beyond PDF import: local text extraction only; user reviews every field.
-  // Try a second CDN if the primary PDF.js script was blocked or failed to load.
-  async function ensureDdbPdfJs() {
-    if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === "function") return window.pdfjsLib;
-    const sources = [
-      {src:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", worker:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"},
-      {src:"https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js", worker:"https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js"}
-    ];
-    for (const source of sources) {
-      try {
-        await new Promise(function (resolve, reject) {
-          const script = document.createElement("script");
-          script.src = source.src; script.async = true;
-          script.onload = resolve; script.onerror = function () { reject(new Error("Could not load PDF reader from " + source.src)); };
-          document.head.appendChild(script);
-        });
-        if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === "function") {
-          window.pdfjsLib.GlobalWorkerOptions.workerSrc = source.worker;
-          return window.pdfjsLib;
-        }
-      } catch (error) { console.warn("PDF.js source unavailable:", source.src, error); }
-    }
-    throw new Error("The PDF reader could not be loaded. Check the internet connection or browser content blocker, then reload. You can still enter the journey statistics manually.");
-  }
-  if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-  }
-  function setDdbImportStatus(message, warning) {
-    const status = document.getElementById("ddbCharacterImportStatus");
-    if (status) { status.textContent = message; status.classList.toggle("is-warning", Boolean(warning)); }
-  }
-  function firstCaptured(text, patterns) {
-    for (const pattern of patterns) { const match = text.match(pattern); if (match && match[1]) return match[1].trim(); }
-    return "";
-  }
-  async function inspectDdbCharacterPdf(file) {
-    const preview = document.getElementById("ddbCharacterImportPreview");
-    preview.hidden = true;
-    if (!file || file.type !== "application/pdf" && !/\.pdf$/i.test(file.name || "")) { setDdbImportStatus("Choose a PDF exported from D&D Beyond.", true); return; }
-    if (file.size > 20 * 1024 * 1024) { setDdbImportStatus("The PDF is larger than 20 MB. Export a smaller character sheet PDF.", true); return; }
-    setDdbImportStatus("Reading " + file.name + " locally in this browser…", false);
-    try {
-      const pdfjs = await ensureDdbPdfJs();
-      const buffer = await file.arrayBuffer();
-      const pdf = await pdfjs.getDocument({data:new Uint8Array(buffer)}).promise;
-      const pageTexts = [];
-      for (let pageNumber = 1; pageNumber <= Math.min(pdf.numPages, 8); pageNumber++) {
-        const page = await pdf.getPage(pageNumber);
-        const content = await page.getTextContent();
-        const rows = new Map();
-        content.items.forEach(function (item) {
-          if (!item.str || !item.str.trim()) return;
-          const y = Math.round((item.transform && item.transform[5] || 0) / 2) * 2;
-          if (!rows.has(y)) rows.set(y, []);
-          rows.get(y).push(item.str.trim());
-        });
-        pageTexts.push(Array.from(rows.entries()).sort(function (a,b) { return b[0]-a[0]; }).map(function (row) { return row[1].join(" "); }).join("\n"));
-      }
-      const text = pageTexts.join("\n").replace(/[ \t]+/g," ");
-      if (text.trim().length < 40) throw new Error("No usable text was found. This PDF may be image-only; enter the journey statistics manually.");
-      const name = firstCaptured(text, [/(?:Character\s*Name|Character Name|Name)\s*:?\s*([^\n]{2,60})/i]) || (file.name || "").replace(/\.pdf$/i,"").replace(/[_-]+/g," ");
-      const speedRaw = firstCaptured(text, [/(?:Walking\s+)?Speed\s*[:\-]?\s*(\d{1,3})\s*ft/i,/(\d{1,3})\s*ft\.?\s*(?:walking|speed)/i]);
-      let conRaw = firstCaptured(text, [/(?:CONSTITUTION|CON)\s*(?:Score)?\s*[:\-]?\s*\d{1,2}\s*\(?\s*([+-]\d{1,2})\s*\)?/i,/(?:Constitution\s+Modifier|CON\s+MOD)\s*[:\-]?\s*([+-]\d{1,2})/i]);
-      const perceptionRaw = firstCaptured(text, [/(?:PASSIVE\s+WISDOM\s*\(\s*PERCEPTION\s*\)|PASSIVE\s+PERCEPTION)\s*[:\-]?\s*(\d{1,2})/i]);
-      const proficiencies = firstCaptured(text, [/(?:Proficiencies\s*(?:&|and)\s*Languages|Proficiencies)\s*[:\-]?\s*([\s\S]{0,450})/i]);
-      document.getElementById("ddbImportName").value = name.replace(/\s{2,}/g," ").slice(0,60);
-      document.getElementById("ddbImportSpeed").value = speedRaw ? Number(speedRaw) : 30;
-      document.getElementById("ddbImportCon").value = conRaw ? Number(conRaw) : 0;
-      document.getElementById("ddbImportPerception").value = perceptionRaw ? Number(perceptionRaw) : 10;
-      document.getElementById("ddbImportNotes").value = proficiencies.replace(/\s+/g," ").trim().slice(0,1200);
-      preview.hidden = false;
-      const found = [name ? "name" : "", speedRaw ? "walking speed" : "", conRaw ? "CON modifier" : "", perceptionRaw ? "passive Perception" : ""].filter(Boolean);
-      setDdbImportStatus("Read " + pdf.numPages + " page(s). Extracted: " + (found.length ? found.join(", ") : "no confidently recognized fields") + ". Review every value below; values not found were filled with defaults.", found.length < 3);
-    } catch (error) {
-      setDdbImportStatus(error.message || "Could not read this character PDF.", true);
-    }
-  }
-  const ddbPdfInput = document.getElementById("ddbCharacterPdfInput");
-  const ddbChoosePdfButton = document.getElementById("ddbChoosePdfButton");
-  const ddbSelectedPdfName = document.getElementById("ddbSelectedPdfName");
-  if (ddbChoosePdfButton && ddbPdfInput) {
-    ddbChoosePdfButton.addEventListener("click", function () {
-      setDdbImportStatus("Choose a PDF exported from D&D Beyond. It will be read locally; it is not uploaded.", false);
-      // This call is made directly inside a user click, which allows the browser's native picker.
-      ddbPdfInput.click();
-    });
-  }
-  if (ddbPdfInput) {
-    ddbPdfInput.addEventListener("change", function () {
-      const file = this.files && this.files[0];
-      if (ddbSelectedPdfName) ddbSelectedPdfName.textContent = file ? file.name : "No file selected";
-      if (file) inspectDdbCharacterPdf(file);
-    });
-    ddbPdfInput.addEventListener("cancel", function () {
-      setDdbImportStatus("No file was selected. Choose a PDF or enter the character manually.", false);
-    });
-  }
-  document.getElementById("ddbImportAddCharacterButton").addEventListener("click", function () {
-    const name = document.getElementById("ddbImportName").value.trim();
-    const speed = Number(document.getElementById("ddbImportSpeed").value);
-    const conMod = Number(document.getElementById("ddbImportCon").value);
-    const passivePerception = Number(document.getElementById("ddbImportPerception").value);
-    if (!name || !Number.isFinite(speed) || speed < 5 || speed > 120 || !Number.isFinite(conMod) || conMod < -5 || conMod > 15 || !Number.isFinite(passivePerception) || passivePerception < 1 || passivePerception > 40) {
-      setDdbImportStatus("Check the name, speed, Constitution modifier, and passive Perception before adding this character.", true); return;
-    }
-    const id = "journey-pc-" + Date.now() + "-pdf";
-    journeyEngineState.characters.push({id:id,name:name,speed:speed,conMod:conMod,passivePerception:passivePerception,mountConMod:0,daysMounted:0,maxHp:null,proficiencyNotes:document.getElementById("ddbImportNotes").value.trim(),importSource:"D&D Beyond PDF (reviewed)"});
-    saveJourneyEngineState(); renderJourneyCharacterRoster();
-    document.getElementById("ddbCharacterImportPreview").hidden = true;
-    document.getElementById("ddbCharacterPdfInput").value = "";
-    if (document.getElementById("ddbSelectedPdfName")) document.getElementById("ddbSelectedPdfName").textContent = "No file selected";
-    setDdbImportStatus(name + " was added to the Company. Add a portrait and mount details separately, then verify the imported values against the original sheet.", false);
-  });
-
   document.getElementById("addJourneyCharacterButton").addEventListener("click", function () {
     const id = "journey-pc-" + Date.now() + "-" + (journeyEngineState.characters.length + 1);
     journeyEngineState.characters.push({ id: id, name: "", speed: 30, conMod: 0, passivePerception: 10, mountConMod: 0, daysMounted: 0, maxHp: null });
@@ -8129,15 +8106,18 @@ function initializeJourneyEngine() {
       } catch (error) { showJourneyEngineStatus(error.message || "The portrait could not be added.", true); }
       return;
     }
-    const field = event.target.dataset.characterField;
-    if (!field) return;
     const character = getJourneyCharacter(row.dataset.characterId);
     if (!character) return;
+    const bonusField = event.target.dataset.characterBonus;
+    if (bonusField) { character.dutyBonuses = character.dutyBonuses || {}; character.dutyBonuses[bonusField] = event.target.value === "" ? null : Number(event.target.value); saveJourneyEngineState(); renderJourneyRoleAssignments(); return; }
+    const field = event.target.dataset.characterField;
+    if (!field) return;
     if (field === "name") character.name = event.target.value.trim();
+    else if (field === "calling" || field === "culture") character[field] = event.target.value.trim();
     else if (field === "waiveRolePenalty") character.waiveRolePenalty = event.target.checked;
     else character[field] = event.target.value === "" ? null : Number(event.target.value);
     saveJourneyEngineState();
-    if (field === "name") renderJourneyRoleAssignments();
+    if (field === "name" || field === "calling" || field === "culture") renderJourneyRoleAssignments();
   });
 
   document.getElementById("journeyCharacterRows").addEventListener("click", function (event) {
@@ -8187,10 +8167,6 @@ function initializeJourneyEngine() {
   document.getElementById("journeyStartRouteButton").addEventListener("click", startJourneyRoutePlanning);
   document.getElementById("journeyConfirmRouteButton").addEventListener("click", confirmJourneyRoute);
   document.getElementById("journeyClearRouteButton").addEventListener("click", clearJourneyRoute);
-  document.getElementById("journeySaveRouteButton").addEventListener("click", saveCurrentJourneyRoute);
-  document.getElementById("journeyLoadSavedRouteButton").addEventListener("click", loadSelectedJourneyRoute);
-  document.getElementById("journeyDeleteSavedRouteButton").addEventListener("click", deleteSelectedJourneyRoute);
-  document.getElementById("journeySavedRouteSelect").addEventListener("change", updateJourneyRouteLibraryControls);
   document.getElementById("journeyLoadPlayerProposalButton").addEventListener("click", loadPlayerRouteProposalForReview);
   document.getElementById("journeyRejectPlayerProposalButton").addEventListener("click", rejectPlayerRouteProposal);
   document.getElementById("journeyBeginButton").addEventListener("click", beginJourney);
@@ -8231,6 +8207,7 @@ function initializeJourneyEngine() {
   });
   document.getElementById("journeyEndAfterEventButton").addEventListener("click", endJourneyAfterResolvedEvent);
   document.getElementById("journeySkipRemainingForcedMarchButton").addEventListener("click", waiveRemainingForcedMarchDays);
+  document.getElementById("journeyClearStartedJourneyButton").addEventListener("click", clearStartedJourneyForLoremaster);
   document.getElementById("journeyRelocateCompanyButton").addEventListener("click", beginJourneyCompanyRelocation);
   document.getElementById("journeyConfirmCompanyRelocationButton").addEventListener("click", confirmJourneyCompanyRelocation);
   document.getElementById("journeyCancelCompanyRelocationButton").addEventListener("click", cancelJourneyCompanyRelocation);
@@ -8677,7 +8654,7 @@ startSilverPilgrimsApplication().catch(function (error) {
     });
   }
   function clearJourneyLibraryEventForm() {
-    ["journeyLibraryEventId","journeyLibraryEventTitle","journeyLibraryEventLandmark","journeyLibraryEventImage","journeyLibraryEventDescription","journeyLibraryEventNotes","journeyLibraryEventMusicTitle","journeyLibraryEventMusicUrl"].forEach(function(id){const node=document.getElementById(id);if(node)node.value="";});
+    ["journeyLibraryEventId","journeyLibraryEventTitle","journeyLibraryEventLandmark","journeyLibraryEventImage","journeyLibraryEventDescription","journeyLibraryEventNotes","journeyLibraryEventMusicTitle","journeyLibraryEventMusicUrl","journeyLibraryEventMapTitle","journeyLibraryEventMapUrl","journeyLibraryEventGoogleDocTitle","journeyLibraryEventGoogleDocUrl"].forEach(function(id){const node=document.getElementById(id);if(node)node.value="";});
     const scope=document.getElementById("journeyLibraryEventRegion"); if(scope)scope.value="";
     document.getElementById("journeyLibraryEventCategory").value="combat";
     document.getElementById("journeyLibraryEventTrigger").value="journey";
@@ -8699,6 +8676,10 @@ startSilverPilgrimsApplication().catch(function (error) {
     document.getElementById("journeyLibraryEventNotes").value=item.loremasterNotes||"";
     document.getElementById("journeyLibraryEventMusicTitle").value=item.musicTitle||"";
     document.getElementById("journeyLibraryEventMusicUrl").value=item.musicUrl||"";
+    document.getElementById("journeyLibraryEventMapTitle").value=item.mapTitle||"";
+    document.getElementById("journeyLibraryEventMapUrl").value=item.mapUrl||"";
+    document.getElementById("journeyLibraryEventGoogleDocTitle").value=item.googleDocTitle||"";
+    document.getElementById("journeyLibraryEventGoogleDocUrl").value=item.googleDocUrl||"";
     document.getElementById("deleteJourneyLibraryEventButton").disabled=false;
     setJourneyLibraryStatus("Editing: "+item.title+". Changes are not saved until you press Save Event.",false);
     renderJourneyEventLibraryList();
@@ -8710,14 +8691,17 @@ startSilverPilgrimsApplication().catch(function (error) {
     const description=document.getElementById("journeyLibraryEventDescription").value.trim();
     const imageUrl=document.getElementById("journeyLibraryEventImage").value.trim();
     const musicUrl=document.getElementById("journeyLibraryEventMusicUrl").value.trim();
+    const mapUrl=document.getElementById("journeyLibraryEventMapUrl").value.trim();
+    const googleDocUrl=document.getElementById("journeyLibraryEventGoogleDocUrl").value.trim();
     if(!title||!scope||!description){setJourneyLibraryStatus("Enter an event title, geographic scope, and player-facing description before saving.",true);return;}
     if(imageUrl&&!/^https?:\/\//i.test(imageUrl)){setJourneyLibraryStatus("Illustration URL must begin with http:// or https://.",true);return;}
     if(!validYoutubeUrl(musicUrl)){setJourneyLibraryStatus("Use a valid YouTube video, short link, or playlist URL over HTTPS for event music.",true);return;}
+    if((mapUrl&&!/^https?:\/\//i.test(mapUrl))||(googleDocUrl&&!/^https?:\/\//i.test(googleDocUrl))){setJourneyLibraryStatus("Map and Google document links must begin with http:// or https://.",true);return;}
     const geographyId=scope==="world"?"world":scope.slice(4);
     const area=geographyId==="world"?null:getGeoArea(geographyId);
     if(geographyId!=="world"&&!area){setJourneyLibraryStatus("That geographic area no longer exists. Select another scope.",true);return;}
     const id=document.getElementById("journeyLibraryEventId").value||("lore-event-"+Date.now()+"-"+Math.random().toString(36).slice(2,7));
-    const record={id:id,title:title,region:area?area.name:"Any Region",geographyId:geographyId,category:document.getElementById("journeyLibraryEventCategory").value,trigger:document.getElementById("journeyLibraryEventTrigger").value,frequency:document.getElementById("journeyLibraryEventFrequency").value,landmark:document.getElementById("journeyLibraryEventLandmark").value.trim(),imageUrl:imageUrl,musicTitle:document.getElementById("journeyLibraryEventMusicTitle").value.trim(),musicUrl:musicUrl,description:description,loremasterNotes:document.getElementById("journeyLibraryEventNotes").value.trim(),updatedAt:new Date().toISOString()};
+    const record={id:id,title:title,region:area?area.name:"Any Region",geographyId:geographyId,category:document.getElementById("journeyLibraryEventCategory").value,trigger:document.getElementById("journeyLibraryEventTrigger").value,frequency:document.getElementById("journeyLibraryEventFrequency").value,landmark:document.getElementById("journeyLibraryEventLandmark").value.trim(),imageUrl:imageUrl,musicTitle:document.getElementById("journeyLibraryEventMusicTitle").value.trim(),musicUrl:musicUrl,mapTitle:document.getElementById("journeyLibraryEventMapTitle").value.trim(),mapUrl:mapUrl,googleDocTitle:document.getElementById("journeyLibraryEventGoogleDocTitle").value.trim(),googleDocUrl:googleDocUrl,description:description,loremasterNotes:document.getElementById("journeyLibraryEventNotes").value.trim(),updatedAt:new Date().toISOString()};
     const index=journeyLoreEvents.findIndex(function(item){return item.id===id;}); if(index>=0)journeyLoreEvents[index]=record;else journeyLoreEvents.push(record);
     saveJourneyLoreEvents(); document.getElementById("journeyLibraryEventId").value=id; document.getElementById("deleteJourneyLibraryEventButton").disabled=false;
     renderJourneyEventLibraryList(); setJourneyLibraryStatus("Saved "+title+" for "+(area?area.name:"the entire world")+". It is eligible in matching geographic areas and compatible Journey Events.",false);
@@ -8747,7 +8731,7 @@ startSilverPilgrimsApplication().catch(function (error) {
     const total=weighted.reduce(function(sum,c){return sum+c.weight;},0); let roll=Math.random()*total; let chosen=weighted[weighted.length-1].item;
     for(const candidate of weighted){roll-=candidate.weight;if(roll<0){chosen=candidate.item;break;}}
     const scope=getScopeForEvent(chosen);
-    return {id:chosen.id,title:chosen.title,region:scope==="world"?"Entire World":(getGeoArea(scope.replace(/^geo:/,""))?.name||chosen.region||"The road"),geographyId:scope,imageUrl:chosen.imageUrl||"",musicTitle:chosen.musicTitle||"",musicUrl:chosen.musicUrl||"",category:chosen.category,trigger:chosen.trigger||"journey",frequency:chosen.frequency||"uncommon",landmark:chosen.landmark||"",description:chosen.description||"",loremasterNotes:chosen.loremasterNotes||""};
+    return {id:chosen.id,title:chosen.title,region:scope==="world"?"Entire World":(getGeoArea(scope.replace(/^geo:/,""))?.name||chosen.region||"The road"),geographyId:scope,imageUrl:chosen.imageUrl||"",musicTitle:chosen.musicTitle||"",musicUrl:chosen.musicUrl||"",mapTitle:chosen.mapTitle||"",mapUrl:chosen.mapUrl||"",googleDocTitle:chosen.googleDocTitle||"",googleDocUrl:chosen.googleDocUrl||"",category:chosen.category,trigger:chosen.trigger||"journey",frequency:chosen.frequency||"uncommon",landmark:chosen.landmark||"",description:chosen.description||"",loremasterNotes:chosen.loremasterNotes||""};
   }
   function renderWorkshopRegionList() { renderGeoIndex(); }
   window.fillJourneyRegionSelects = fillJourneyRegionSelects;
@@ -8789,6 +8773,13 @@ startSilverPilgrimsApplication().catch(function (error) {
     const realmCue=realm&&realm.musicUrl?{key:"realm:"+realm.id+":"+realm.musicUrl,title:realm.musicTitle||realm.name,url:realm.musicUrl,kind:"realm",realmName:realm.name}:null;
     payload.soundtrack={realm:realm?{name:realm.name,musicTitle:realm.musicTitle||realm.name,musicUrl:realm.musicUrl||""}:null,event:eventCue,active:eventCue||realmCue};
     payload.geographicContext={path:path.map(function(area){return {id:area.id,name:area.name,type:area.type};}),realmName:realm?realm.name:""};
+    payload.linkedMaps=Object.keys(maps).filter(function(mapId){return mapId!=="world"&&maps[mapId]&&maps[mapId].image;}).map(function(mapId){
+      const config=maps[mapId];
+      const mapLines=(config.lines||[]).filter(function(line){return line&&line.playerVisible!==false&&line.hiddenFromPlayers!==true&&Array.isArray(line.points);}).map(function(line){
+        return {name:String(line.name||line.category||"Map feature"),category:String(line.category||""),description:String(line.playerDescription||line.description||""),opacity:line.opacity==null?0.88:Number(line.opacity),points:line.points.filter(function(point){return point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y));}).map(function(point){return {x:Number(point.x),y:Number(point.y)};})};
+      });
+      return {id:mapId,title:String(config.title||mapId),subtitle:String(config.subtitle||""),image:String(config.image||""),intro:String(config.intro||""),places:getMapPlaces(mapId).map(getSilverPilgrimsPublicPlace).filter(Boolean),lines:mapLines};
+    });
     if(payload.journey)payload.journey.rolesLocked=Boolean(journeyEngineState.active||journeyEngineState.arrived);
     return payload;
   };
