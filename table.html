@@ -598,6 +598,52 @@
     });
     const status=document.getElementById("tableJourneyRoleActionStatus");if(status)status.textContent=isLocked?"Assignments are locked for this Journey.":"Players can assign or unassign themselves here before the Journey begins. Multiple duties are allowed; the Loremaster's rules apply any role penalty.";
   }
+  function renderCompany(company){
+    const grid=document.getElementById("tableCompanyGrid");
+    if(!grid)return;
+    grid.replaceChildren();
+    const members=Array.isArray(company)?company:[];
+    members.forEach(function(member){
+      const card=document.createElement("div");
+      card.className="company-card";
+      const imageUrl=safeImageUrl(member&&member.imageUrl);
+      if(imageUrl){
+        const image=document.createElement("img");
+        image.src=imageUrl;
+        image.alt="Portrait of "+(member.name||"Company member");
+        card.appendChild(image);
+      }else{
+        const initial=document.createElement("div");
+        initial.className="company-initial";
+        initial.textContent=String(member&&member.name||"?").trim().charAt(0).toUpperCase();
+        card.appendChild(initial);
+      }
+      const copy=document.createElement("div");
+      copy.className="company-member-copy";
+      const name=document.createElement("strong");
+      name.className="company-member-name";
+      name.textContent=member&&member.name||"Company member";
+      copy.appendChild(name);
+      const identity=[member&&member.calling,member&&member.culture]
+        .map(function(value){return String(value||"").trim();})
+        .filter(Boolean)
+        .join(" · ");
+      if(identity){
+        const meta=document.createElement("span");
+        meta.className="company-member-meta";
+        meta.textContent=identity;
+        copy.appendChild(meta);
+      }
+      card.appendChild(copy);
+      grid.appendChild(card);
+    });
+    if(!members.length){
+      const empty=document.createElement("p");
+      empty.className="key-note";
+      empty.textContent="The Loremaster has not added the Company roster yet.";
+      grid.appendChild(empty);
+    }
+  }
   function renderFatigue(journey){
     const overlay=document.getElementById("tableFatigueOverlay"),grid=document.getElementById("tableFatigueGrid");
     if(!journey||!journey.ended||!journey.fatigue||!journey.fatigue.length){overlay.hidden=true;return;}
