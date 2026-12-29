@@ -200,6 +200,8 @@
   let lastRenderedPayload = "";
   let channel = null;
   let currentPayload = null;
+  let dutyRequestSequence = 0;
+  const pendingDutyRequests = new Map();
   let currentLinkedMapId = "";
   let linkedMapHistory = [];
   let hexRecords = new Map();
@@ -563,14 +565,41 @@
     overlay.hidden=false;
   }
   function sendRoleAssignment(role,characterId,assigned){
-    const request={role:role,characterId:characterId,assigned:Boolean(assigned)};
+    const requestId="duty-"+Date.now().toString(36)+"-"+(++dutyRequestSequence).toString(36);
+    const request={role:role,characterId:characterId,assigned:Boolean(assigned),requestId:requestId};
+    pendingDutyRequests.set(requestId,request);
     const status=document.getElementById("tableJourneyRoleActionStatus");if(status)status.textContent="Saving duty assignment…";
-    try{if(channel)channel.postMessage({type:"role-assignment-request",request:request});}catch(error){}
-    try{if(window.opener&&!window.opener.closed)window.opener.postMessage({type:"silver-pilgrims-role-assignment",request:request},window.location.origin);}catch(error){}
+    // Use exactly one transport. Sending through BroadcastChannel and opener
+    // simultaneously made duplicate, competing updates possible.
+    let sent=false;
+    try{
+      if(window.opener&&!window.opener.closed){
+        window.opener.postMessage({type:"silver-pilgrims-role-assignment",request:request},window.location.origin);
+        sent=true;
+      }
+    }catch(error){}
+    if(!sent){
+      try{if(channel){channel.postMessage({type:"role-assignment-request",request:request});sent=true;}}catch(error){}
+    }
+    if(!sent){pendingDutyRequests.delete(requestId);if(status)status.textContent="Could not reach the Lorekeeper. Reconnect and try again.";}
+    else if(currentPayload)renderJourneyRoles(currentPayload.journey&&currentPayload.journey.roles,currentPayload.company,currentPayload.journey&&currentPayload.journey.rolesLocked,currentPayload.journey&&currentPayload.journey.pathfindingMethod);
+  }
+  function getDisplayedDutyState(roles){
+    const data={guide:roles&&roles.guide||"",scout:Array.isArray(roles&&roles.scout)?roles.scout.slice():[],lookout:Array.isArray(roles&&roles.lookout)?roles.lookout.slice():[],hunter:Array.isArray(roles&&roles.hunter)?roles.hunter.slice():[]};
+    pendingDutyRequests.forEach(function(request){
+      if(request.role==="guide"){
+        if(request.assigned)data.guide=request.characterId;
+        else if(data.guide===request.characterId)data.guide="";
+      }else if(["scout","lookout","hunter"].includes(request.role)){
+        if(request.assigned&&!data[request.role].includes(request.characterId))data[request.role].push(request.characterId);
+        if(!request.assigned)data[request.role]=data[request.role].filter(function(id){return id!==request.characterId;});
+      }
+    });
+    return data;
   }
   function renderJourneyRoles(roles,company,locked,pathfindingMethod){
     const container=document.getElementById("tableJourneyRoleAssignments");if(!container)return;
-    container.replaceChildren();const members=Array.isArray(company)?company:[];const data=roles||{};const isLocked=Boolean(locked);
+    container.replaceChildren();const members=Array.isArray(company)?company:[];const data=getDisplayedDutyState(roles);const isLocked=Boolean(locked);
     const guideMethod=pathfindingMethod==="travel"?"Wisdom (Travel)":pathfindingMethod==="navigator"?"Navigator’s Tools":"Cartographer’s Tools";
     const rows=[
       {id:"guide",label:"Guide",die:"Pathfinding",skill:guideMethod,detail:"Makes the DC 15 pathfinding check. The result determines how far the Company travels before the next Journey Event."},
@@ -587,7 +616,7 @@
         const select=document.createElement("select");select.className="journey-duty-select";select.setAttribute("aria-label","Assign Guide");
         const none=document.createElement("option");none.value="";none.textContent="Unassigned — choose a Guide";select.appendChild(none);
         members.forEach(function(member){const option=document.createElement("option");option.value=member.id;const bonus=member.dutyBonuses&&member.dutyBonuses.guide!=null?" ("+(Number(member.dutyBonuses.guide)>=0?"+":"")+Number(member.dutyBonuses.guide)+")":"";option.textContent=(member.name||"Company member")+bonus;select.appendChild(option);});
-        select.value=selected;select.disabled=isLocked;select.addEventListener("change",function(){if(selected&&selected!==this.value)sendRoleAssignment("guide",selected,false);if(this.value)sendRoleAssignment("guide",this.value,true);});item.appendChild(select);
+        select.value=selected;select.disabled=isLocked;select.addEventListener("change",function(){if(this.value)sendRoleAssignment("guide",this.value,true);else if(selected)sendRoleAssignment("guide",selected,false);});item.appendChild(select);
       }else{
         const controls=document.createElement("div");controls.className="journey-duty-controls";
         members.forEach(function(member){const label=document.createElement("label");label.className="journey-duty-member";const input=document.createElement("input");input.type="checkbox";input.checked=selected.includes(member.id);input.disabled=isLocked;input.setAttribute("aria-label","Assign "+(member.name||"Company member")+" as "+row.label);input.addEventListener("change",function(){sendRoleAssignment(row.id,member.id,input.checked);});const name=document.createElement("span");name.textContent=member.name||"Company member";const bonus=member.dutyBonuses&&member.dutyBonuses[row.id]!=null?" · "+(Number(member.dutyBonuses[row.id])>=0?"+":"")+Number(member.dutyBonuses[row.id]):"";const stat=document.createElement("small");stat.textContent=bonus;label.append(input,name,stat);controls.appendChild(label);});
@@ -770,7 +799,13 @@
     if(data&&data.type==="state"&&data.payload)renderPayload(data.payload);
     else if(data&&data.type==="silver-pilgrims-state"&&data.payload)renderPayload(data.payload);
     else if(data&&data.type==="route-proposal-response")receiveProposalResponse(data.response);
-    else if(data&&data.type==="role-assignment-response"){const status=document.getElementById("tableJourneyRoleActionStatus");if(status)status.textContent=data.message||"Duty assignment updated.";}
+    else if(data&&data.type==="role-assignment-response"){
+      if(data.requestId)pendingDutyRequests.delete(data.requestId);
+      const status=document.getElementById("tableJourneyRoleActionStatus");if(status)status.textContent=data.message||(data.ok?"Duty assignment updated.":"Duty assignment was not saved.");
+      if(channel){try{channel.postMessage({type:"request-state"});}catch(error){}}
+      try{if(window.opener&&!window.opener.closed)window.opener.postMessage({type:"silver-pilgrims-table-request-state"},window.location.origin);}catch(error){}
+      if(currentPayload)renderJourneyRoles(currentPayload.journey&&currentPayload.journey.roles,currentPayload.company,currentPayload.journey&&currentPayload.journey.rolesLocked,currentPayload.journey&&currentPayload.journey.pathfindingMethod);
+    }
   }
   function requestLorekeeperState(){
     if(channel){try{channel.postMessage({type:"request-state"});}catch(error){}}

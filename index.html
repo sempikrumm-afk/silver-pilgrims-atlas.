@@ -5279,6 +5279,9 @@ const SILVER_PILGRIMS_TABLE_CHANNEL_NAME = "silverPilgrimsTableDisplayV1";
 const SILVER_PILGRIMS_TABLE_STORAGE_KEY = "silverPilgrimsTablePublicStateV1";
 let silverPilgrimsTableChannel = null;
 let lastSilverPilgrimsTablePayload = "";
+// Prevent the same Table Display duty action being applied twice when a
+// browser delivers a request through more than one bridge path.
+const processedTableRoleAssignmentRequests = new Map();
 const SILVER_PILGRIMS_ROUTE_PROPOSAL_KEY = "silverPilgrimsRouteProposalV1";
 const SILVER_PILGRIMS_ROUTE_RESPONSE_KEY = "silverPilgrimsRouteProposalResponseV1";
 let incomingPlayerRouteProposal = null;
@@ -5454,25 +5457,38 @@ function applyTableRoleAssignmentRequest(request, replySource) {
   const role = String(request && request.role || "");
   const characterId = String(request && request.characterId || "");
   const assigned = Boolean(request && request.assigned);
+  const requestId = String(request && request.requestId || "");
   const validRoles = ["guide","scout","lookout","hunter"];
-  let response = {type:"role-assignment-response",ok:false,message:"That duty assignment could not be applied."};
-  if (!validRoles.includes(role)) response.message = "Unknown Journey Duty.";
-  else if (journeyEngineState.active || journeyEngineState.arrived) response.message = "Journey Duties are locked until the Journey has ended.";
-  else if (assigned && !journeyEngineState.characters.some(function (character) { return character.id === characterId; })) response.message = "That Company member is no longer in the roster.";
-  else {
-    journeyEngineState.roles = journeyEngineState.roles || {guide:"",scout:[],lookout:[],hunter:[]};
-    if (role === "guide") {
-      if (assigned) journeyEngineState.roles.guide = characterId;
-      else if (journeyEngineState.roles.guide === characterId) journeyEngineState.roles.guide = "";
-    } else {
-      journeyEngineState.roles[role] = Array.isArray(journeyEngineState.roles[role]) ? journeyEngineState.roles[role] : [];
-      if (assigned && !journeyEngineState.roles[role].includes(characterId)) journeyEngineState.roles[role].push(characterId);
-      if (!assigned) journeyEngineState.roles[role] = journeyEngineState.roles[role].filter(function (id) { return id !== characterId; });
+  let response = requestId && processedTableRoleAssignmentRequests.has(requestId)
+    ? processedTableRoleAssignmentRequests.get(requestId)
+    : {type:"role-assignment-response",requestId:requestId,ok:false,message:"That duty assignment could not be applied."};
+
+  if (!(requestId && processedTableRoleAssignmentRequests.has(requestId))) {
+    if (!validRoles.includes(role)) response.message = "Unknown Journey Duty.";
+    else if (!characterId) response.message = "Choose a Company member first.";
+    else if (journeyEngineState.active || journeyEngineState.arrived) response.message = "Journey Duties are locked until the Journey has ended.";
+    else if (!journeyEngineState.characters.some(function (character) { return character.id === characterId; })) response.message = "That Company member is no longer in the roster.";
+    else {
+      journeyEngineState.roles = journeyEngineState.roles || {guide:"",scout:[],lookout:[],hunter:[]};
+      if (role === "guide") {
+        // A single assign request replaces the Guide atomically. This avoids
+        // an unassign-old / assign-new race when the select value changes.
+        if (assigned) journeyEngineState.roles.guide = characterId;
+        else if (journeyEngineState.roles.guide === characterId) journeyEngineState.roles.guide = "";
+      } else {
+        journeyEngineState.roles[role] = Array.isArray(journeyEngineState.roles[role]) ? journeyEngineState.roles[role] : [];
+        if (assigned && !journeyEngineState.roles[role].includes(characterId)) journeyEngineState.roles[role].push(characterId);
+        if (!assigned) journeyEngineState.roles[role] = journeyEngineState.roles[role].filter(function (id) { return id !== characterId; });
+      }
+      saveJourneyEngineState();
+      renderJourneyCharacterRoster();
+      publishSilverPilgrimsTableDisplay(true);
+      response = {type:"role-assignment-response",requestId:requestId,ok:true,message:"Journey Duty updated. The Company roster and assignments are synchronized."};
     }
-    saveJourneyEngineState();
-    renderJourneyCharacterRoster();
-    publishSilverPilgrimsTableDisplay(true);
-    response = {type:"role-assignment-response",ok:true,message:"Journey Duty updated. The Company roster and assignments are synchronized."};
+    if (requestId) {
+      processedTableRoleAssignmentRequests.set(requestId, response);
+      while (processedTableRoleAssignmentRequests.size > 150) processedTableRoleAssignmentRequests.delete(processedTableRoleAssignmentRequests.keys().next().value);
+    }
   }
   if (replySource && typeof replySource.postMessage === "function") { try { replySource.postMessage(response, window.location.origin); } catch (_) {} }
   if (silverPilgrimsTableChannel) { try { silverPilgrimsTableChannel.postMessage(response); } catch (_) {} }
