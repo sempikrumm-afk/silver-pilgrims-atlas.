@@ -617,6 +617,10 @@
     .legend-line { display:inline-block; flex:0 0 27px; width:27px; height:0; border-top:2px solid; }
     .legend-line.path { border-top-style:dashed; }
     .legend-line.footpath { border-top-style:dotted; border-top-width:2px; }
+    .legend-toggle { display:flex; align-items:center; gap:7px; margin-top:9px; color:#ddd2b9; font-size:11px; cursor:pointer; }
+    .legend-toggle input { accent-color:#5fa7cc; cursor:pointer; }
+    .river-map-label { display:inline-block; transform:translate(-50%,-50%); white-space:nowrap; pointer-events:none; user-select:none; color:#c8e3ee; font:italic bold 13px/1.1 Georgia,serif; letter-spacing:.5px; text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 6px rgba(10,18,24,.95),0 0 2px #000; }
+    .journey-river-area-swatch { display:inline-block; width:12px; height:12px; border-radius:2px; border:1px solid rgba(255,255,255,.45); background:#5fa7cc; margin-right:7px; vertical-align:middle; }
     @media (max-width:650px) {
       #mapLegend { width:205px; font-size:11px; padding:10px 11px; }
       .legend-grid { gap:6px 7px; }
@@ -802,6 +806,7 @@
 <div class="legend-item"><span class="legend-line" style="border-color:#c1a36b"></span>Traveled road</div>
 <div class="legend-item"><span class="legend-line path" style="border-color:#b49a78"></span>Traveled path</div>
 <div class="legend-item"><span class="legend-line footpath" style="border-color:#c8b99b"></span>Footpath</div>
+<label class="legend-toggle" for="atlasShowRiversToggle"><input id="atlasShowRiversToggle" type="checkbox"/> Show painted rivers</label>
 </aside>
 <aside aria-live="polite" class="workspace-panel" hidden="" id="workshopPanel">
 <div class="workspace-kicker">ADVENTURES OF THE SILVER PILGRIMS</div>
@@ -851,6 +856,7 @@
 <button aria-pressed="false" class="journey-tool-button" id="eventTerrainEditorButton" type="button">Event Terrain Editor</button>
 <button aria-pressed="false" class="journey-tool-button" id="difficultGroundEditorButton" type="button">Difficult Ground Editor</button>
 <button aria-pressed="false" class="journey-tool-button" id="perilEditorButton" type="button">Perilous Area Editor</button>
+<button aria-pressed="false" class="journey-tool-button" id="riverEditorButton" type="button">River Editor</button>
 </div>
 <div class="journey-edit-panel" hidden="" id="journeyLandTools">
 <h3>Land Classification</h3>
@@ -915,6 +921,32 @@
 </div>
 </div>
 <p class="journey-small-note">Peril ratings are the number of Journey Events the Company must resolve before leaving that area. Changes save in this browser. Export a backup before changing devices or clearing browser data.</p>
+</div>
+<div class="journey-paint-tools" hidden="" id="journeyRiverTools">
+<div class="journey-classification-title">River Editor</div>
+<p class="journey-small-note">Paint named rivers across map hexes without overwriting roads, terrain, perilous areas, or points of interest. Multiple rivers may share a hex at confluences. Rivers stay hidden by default on the Atlas and Table Display until toggled on, and always appear when clicking a hex.</p>
+<label class="journey-field-label" for="riverName">River name</label>
+<input class="journey-field" id="riverName" maxlength="70" placeholder="e.g. Anduin" type="text"/>
+<button class="journey-tool-button" id="createRiverButton" type="button">Create River</button>
+<div class="journey-peril-card">
+<label class="journey-field-label" for="riverSelect">Existing Rivers</label>
+<select class="journey-field" id="riverSelect">
+<option value="">No rivers created yet</option>
+</select>
+<div class="journey-brush-grid">
+<button aria-pressed="true" class="journey-brush-button" data-river-brush="add" type="button"><span class="journey-brush-swatch" style="background:#5fa7cc"></span>Add hexes</button>
+<button aria-pressed="false" class="journey-brush-button" data-river-brush="remove" type="button"><span class="journey-brush-swatch" style="background:#77736e"></span>Remove hexes</button>
+<button aria-pressed="false" class="journey-brush-button" data-river-brush="inspect" type="button"><span class="journey-brush-swatch" style="background:transparent"></span>Inspect</button>
+</div>
+<div class="journey-brush-status" id="journeyRiverBrushStatus">Tool: Add hexes to selected river</div>
+<div class="journey-peril-area-status" id="journeyRiverStatus">Create a river or select an existing one.</div>
+<button class="journey-tool-button" id="saveRiverDetailsButton" type="button">Save river name</button>
+<div class="journey-paint-actions">
+<button id="exportRiversButton" type="button">Export rivers</button>
+<button id="deleteRiverButton" type="button">Delete selected</button>
+</div>
+</div>
+<p class="journey-small-note">River names render directly on the map as geographic labels (not Points of Interest) when the river overlay is toggled on or while editing rivers.</p>
 </div>
 </details>
 </section>
@@ -2479,7 +2511,8 @@ async function importFullWorkshopBackup(file) {
     }) : [];
     const nextContinuity = normalizeCompanyContinuityState(payload.companyContinuity || companyContinuityState);
     const nextGeography = payload.geography && typeof window.silverPilgrimsNormalizeGeoData === "function" ? window.silverPilgrimsNormalizeGeoData(payload.geography) : null;
-    if (!window.confirm("Import this Workshop backup? It will replace the current local Workshop places, terrain edits, Perilous Areas, geographic assignments, regional events, and saved routes. Your active Journey character sheet and journey state will not be replaced.")) return;
+    const nextRivers = Array.isArray(payload.rivers) ? normalizeJourneyRivers(payload.rivers) : null;
+    if (!window.confirm("Import this Workshop backup? It will replace the current local Workshop places, terrain edits, Perilous Areas, rivers (if included), geographic assignments, regional events, and saved routes. Your active Journey character sheet and journey state will not be replaced.")) return;
 
     const storageWrites = [
       [WORLD_DATA_STORAGE_KEY, JSON.stringify(nextWorldData)],
@@ -2492,6 +2525,7 @@ async function importFullWorkshopBackup(file) {
       [COMPANY_CONTINUITY_STORAGE_KEY, JSON.stringify(nextContinuity)]
     ];
     if (nextGeography) storageWrites.push(["silverPilgrimsGeographicIndexV1", JSON.stringify(nextGeography)]);
+    if (nextRivers) storageWrites.push([JOURNEY_RIVER_STORAGE_KEY, JSON.stringify({format:"silver-pilgrims-rivers-v1", rivers:nextRivers})]);
     const priorValues = storageWrites.map(function (entry) { return localStorage.getItem(entry[0]); });
     try {
       storageWrites.forEach(function (entry) { localStorage.setItem(entry[0], entry[1]); });
@@ -2508,6 +2542,10 @@ async function importFullWorkshopBackup(file) {
     journeyDifficultOverrides = new Map(Object.entries(nextDifficult));
     journeyPerilAreas = nextPeril;
     rebuildJourneyPerilHexIndex();
+    if (nextRivers) {
+      journeyRivers = nextRivers;
+      rebuildJourneyRiverHexIndex();
+    }
     journeyLoreEvents = nextEvents;
     journeySavedRoutes = nextRoutes;
     if (nextGeography && typeof window.silverPilgrimsSetGeoData === "function") window.silverPilgrimsSetGeoData(nextGeography, false);
@@ -2517,7 +2555,9 @@ async function importFullWorkshopBackup(file) {
     renderJourneyEventLibraryList();
     renderJourneySavedRoutes();
     updateJourneyPerilEditor();
+    updateJourneyRiverEditor();
     refreshMapPlaceMarkers();
+    renderJourneyRivers();
     if (isJourneyGridVisible() && activeImageSize && activeLandSampler) drawJourneyHexGrid();
     markWorkshopDataDirty("imported Workshop backup");
     setWorkshopBackupStatus("Workshop backup imported. Places, terrain, Perilous Areas, regional events, and saved routes have been replaced with the backup data.", false);
@@ -2578,7 +2618,9 @@ function renderWorkshopPoiList() {
 }
 function clearWorkshopPoiForm() {
   ["workshopPoiId","workshopPoiName","workshopPoiX","workshopPoiY","workshopPoiImage","workshopPoiGallery","workshopPoiDescription","workshopPoiLore","workshopPoiReferenceMapTitle","workshopPoiReferenceMapUrl","workshopPoiGoogleDocTitle","workshopPoiGoogleDocUrl"].forEach(function (id) { workshopPoiField(id).value = ""; });
-  workshopPoiField("workshopPoiCategory").value = "Landmark";
+  const categorySelect = workshopPoiField("workshopPoiCategory");
+  Array.from(categorySelect.querySelectorAll("option[data-dynamic-category]")).forEach(function (opt) { opt.remove(); });
+  categorySelect.value = "Landmark";
   workshopPoiField("workshopPoiRegion").value = "";
   workshopPoiField("workshopPoiCanon").value = "campaign";
   workshopPoiField("workshopPoiTargetMap").value = "";
@@ -2596,7 +2638,15 @@ function loadWorkshopPoi(id) {
   workshopPoiField("workshopPoiId").value = place.id;
   workshopPoiField("workshopPoiSelect").value = place.id;
   workshopPoiField("workshopPoiName").value = place.name || "";
-  workshopPoiField("workshopPoiCategory").value = place.category || "Landmark";
+  const categorySelect = workshopPoiField("workshopPoiCategory");
+  const placeCategory = String(place.category || "Landmark");
+  Array.from(categorySelect.querySelectorAll("option[data-dynamic-category]")).forEach(function (opt) { opt.remove(); });
+  if (!Array.from(categorySelect.options).some(function (opt) { return opt.value === placeCategory; })) {
+    const preserved = new Option(placeCategory, placeCategory);
+    preserved.setAttribute("data-dynamic-category", "true");
+    categorySelect.add(preserved);
+  }
+  categorySelect.value = placeCategory;
   populateWorkshopPoiRegions();
   workshopPoiField("workshopPoiRegion").value = place.region || "";
   workshopPoiField("workshopPoiX").value = Number.isFinite(place.x) ? String(place.x) : "";
@@ -2639,8 +2689,12 @@ function saveWorkshopPoi() {
   const googleDocUrl = workshopPoiField("workshopPoiGoogleDocUrl").value.trim();
   if ((referenceMapUrl && !/^https?:\/\//i.test(referenceMapUrl)) || (googleDocUrl && !/^https?:\/\//i.test(googleDocUrl))) { setWorkshopPoiStatus("Reference map and Google document links must begin with http:// or https://.", true); return; }
   const mapId = activeMapId || "world";
+  const existingPlace = id ? getMapPlaces(mapId).find(function (item) { return item.id === id; }) : null;
+  const inferredLocationType = inferPlaceIconType(category);
+  const categoryChanged = !existingPlace || String(existingPlace.category || "") !== category;
+  const syncedLocationType = inferredLocationType || (categoryChanged ? "" : String(existingPlace.locationType || ""));
   const record = {
-    name:name, category:category, region:workshopPoiField("workshopPoiRegion").value,
+    name:name, category:category, locationType:syncedLocationType, region:workshopPoiField("workshopPoiRegion").value,
     x:Math.round(Number(xRaw)), y:Math.round(Number(yRaw)), imageUrl:imageUrl, imageGallery:imageGallery,
     description:description, loremasterNotes:workshopPoiField("workshopPoiLore").value.trim(),
     canonStatus:workshopPoiField("workshopPoiCanon").value,
@@ -2667,6 +2721,8 @@ function saveWorkshopPoi() {
   workshopPoiField("workshopPoiSelect").value = savedId;
   workshopPoiField("workshopPoiDeleteButton").disabled = false;
   refreshMapPlaceMarkers();
+  const savedPlace = getMapPlaces(mapId).find(function (item) { return item.id === savedId; });
+  if (savedPlace) showInfo(savedPlace);
   fillJourneyRegionSelects(); renderWorkshopRegionList();
   setWorkshopPoiStatus("Saved " + name + ". The Atlas and Journey Mode now use this shared place record.", false);
 }
@@ -2730,6 +2786,14 @@ function initializeWorkshop() {
   document.getElementById("workshopImportBackupButton").addEventListener("click", function () { document.getElementById("workshopImportBackupFile").click(); });
   document.getElementById("workshopImportBackupFile").addEventListener("change", function () { if (this.files && this.files[0]) importFullWorkshopBackup(this.files[0]); this.value = ""; });
   document.getElementById("workshopOpenEventLibraryButton").addEventListener("click", openJourneyEventLibrary);
+  const atlasRiverToggle = document.getElementById("atlasShowRiversToggle");
+  if (atlasRiverToggle) {
+    atlasRiverToggle.checked = false;
+    atlasRiverToggle.addEventListener("change", function () {
+      atlasShowRivers = this.checked;
+      renderJourneyRivers();
+    });
+  }
   initializeWorkshopLiveSync();
   populateWorkshopPoiTargetMaps(); populateWorkshopPoiRegions(); renderWorkshopPoiList(); renderWorkshopRegionList();
 }
@@ -2747,9 +2811,21 @@ const map = L.map("map", {
   maxBoundsViscosity: 0.15
 });
 
+// Dedicated non-interactive panes keep painted rivers (420) and river name
+// labels (430) above hex overlays (400) and strictly below POI markers (600).
+const riverPane = map.createPane("riverPane");
+riverPane.style.zIndex = "420";
+riverPane.style.pointerEvents = "none";
+const riverLabelPane = map.createPane("riverLabelPane");
+riverLabelPane.style.zIndex = "430";
+riverLabelPane.style.pointerEvents = "none";
+const riverRenderer = L.svg({ pane: "riverPane" });
+
 let imageOverlay = null;
 let markerLayer = L.layerGroup().addTo(map);
 let lineLayer = L.featureGroup().addTo(map);
+let riverLayer = L.layerGroup().addTo(map);
+let riverLabelLayer = L.layerGroup().addTo(map);
 // Journey Mode uses a separate interactive feature group on the existing world map.
 let journeyOverlayLayer = L.featureGroup().addTo(map);
 let journeyHexRenderer = L.canvas({ padding: 0.5 });
@@ -3419,6 +3495,252 @@ let journeyEventTerrainBrush = "road";
 let journeyDifficultBrush = "yes";
 rebuildJourneyPerilHexIndex();
 
+// Painted rivers are stored separately from event terrain (roads/open/hard) and
+// Points of Interest so rivers, roads, terrain, peril areas, and POIs coexist
+// on the same hex without overwriting each other. Multiple rivers may share a
+// hex at confluences. Rivers are hidden by default until toggled on.
+const JOURNEY_RIVER_STORAGE_KEY = "silverPilgrimsRiversV1";
+// First-pass labeled river baseline extracted from maps/middle-earth.png.
+// Existing browser saves remain authoritative so River Editor edits/deletions persist.
+const JOURNEY_IMPORTED_RIVERS = [{"id":"river-river-lune","name":"River Lune","hexes":["-3,-29","-2,-29","-2,-28","-2,-27","-2,-26","-3,-25","-4,-24","-4,-23","-4,-22","-5,-21","-5,-20","-6,-19","-6,-18","-7,-18","-7,-17","-8,-17","-9,-16","-10,-15"]},{"id":"river-brandywine","name":"Brandywine","hexes":["0,-19","1,-19","2,-19","3,-19","3,-18","2,-18","1,-17","0,-16","0,-15","0,-14","-1,-13","-1,-12","0,-12","0,-11","-1,-10","0,-10","-1,-9","-2,-8","-3,-7","-4,-7","-5,-6","-6,-6","-7,-5","-8,-5","-8,-4","-9,-3","-10,-2","-10,-3","-11,-3","-12,-3"]},{"id":"river-greyflood","name":"Greyflood","hexes":["2,-3","1,-2","0,-2","-1,-1","-2,-1","-3,0","-4,1","-5,2","-6,3","-7,3","-8,4","-9,5","-10,6","-11,7"]},{"id":"river-mitheithel","name":"Mitheithel","hexes":["14,-15","14,-14","13,-13","12,-12","12,-11","11,-10","11,-9","10,-9","10,-8","9,-7","8,-7","7,-6","6,-6","5,-5","4,-4","3,-4","3,-3","2,-3"]},{"id":"river-bruinen","name":"Bruinen","hexes":["18,-14","18,-13","17,-13","16,-12","15,-11","14,-10","13,-10","12,-9","11,-8","10,-8"]},{"id":"river-glanduin","name":"Glanduin","hexes":["9,-3","8,-2","7,-2","6,-2","5,-2","6,-3","5,-3","4,-3","3,-3","2,-3"]},{"id":"river-greylin","name":"Greylin","hexes":["31,-26","30,-25","29,-24","28,-23","27,-23"]},{"id":"river-langwell","name":"Langwell","hexes":["26,-24","27,-24","27,-23"]},{"id":"river-longflood","name":"Longflood","hexes":["27,-23","28,-23","28,-22","28,-21","28,-20","27,-19","27,-18"]},{"id":"river-forest-river","name":"Forest River","hexes":["32,-24","32,-23","32,-22","33,-22","34,-22"]},{"id":"river-anduin","name":"Anduin","hexes":["27,-18","27,-17","27,-16","26,-15","27,-15","26,-14","26,-13","26,-12","25,-11","25,-10","24,-9","23,-8","23,-7","22,-6","22,-5","21,-4","20,-4","19,-3","19,-4","19,-2","18,-2","18,-1","17,-1","17,0","16,1","17,1","16,2","17,2","17,3","18,3","18,4","19,3","19,4","18,5","17,5","17,6","18,6","19,5","19,6","18,7","17,8","18,8","18,9","17,10","16,11","16,12","15,13","15,14","15,15","15,16","14,17","15,17","14,18","15,18","15,19","16,19","16,20","17,20","17,21","17,22","16,23","15,24","14,25","14,26","14,27","13,28","12,29","11,30","10,30","9,31","8,31","7,31","6,32","5,32","4,33","3,33","4,32","3,32"]},{"id":"river-gladden","name":"Gladden","hexes":["20,-9","21,-9","22,-9","23,-9","24,-9","25,-10"]},{"id":"river-celebrant","name":"Celebrant","hexes":["14,-3","14,-2","15,-2","14,-1","15,-1","15,0","16,0","17,0","17,-1"]},{"id":"river-limlight","name":"Limlight","hexes":["14,3","15,2","16,2","17,2","17,3","18,3"]},{"id":"river-entwash","name":"Entwash","hexes":["10,7","10,8","9,9","10,9","11,9","11,10","11,11","10,12","10,13","9,14","9,15","8,16","9,16","9,17","10,17","10,18","11,18","12,18","12,19","13,18","13,19","14,18","15,18","15,19"]},{"id":"river-isen","name":"Isen","hexes":["3,9","3,10","2,11","2,12","1,13","0,13","-1,13","-2,13","-3,13","-4,14","-5,14","-6,14","-7,14","-8,15","-9,15","-9,14","-10,14","-10,13","-11,13","-12,14","-13,14","-14,15"]},{"id":"river-adorn","name":"Adorn","hexes":["-6,16","-6,15","-5,14","-4,14","-3,14"]},{"id":"river-lefnui","name":"Lefnui","hexes":["-10,22","-11,23","-11,22","-11,21","-12,22","-13,22","-13,23","-14,23","-14,24","-15,25","-16,26","-15,26"]},{"id":"river-morthond","name":"Morthond","hexes":["0,22","-1,23","-2,23","-2,24","-2,25","-1,24","0,24","0,25","0,26","-1,26"]},{"id":"river-ciril","name":"Ciril","hexes":["3,24","2,25","3,25","4,24"]},{"id":"river-ringlo","name":"Ringló","hexes":["6,23","5,24","4,24","3,25","2,25","1,25","0,26","-1,26"]},{"id":"river-gilrain","name":"Gilrain","hexes":["9,23","9,24","8,25","7,26","6,27","5,28","5,29","4,29","3,30"]},{"id":"river-serni","name":"Serni","hexes":["10,25","9,26","8,27","7,28","6,29","5,30","4,30","5,29","4,29","3,30"]},{"id":"river-celos","name":"Celos","hexes":["11,23","11,24","12,24","11,25","11,26"]},{"id":"river-sirith","name":"Sirith","hexes":["11,26","10,27","10,28","10,29","9,30"]},{"id":"river-erui","name":"Erui","hexes":["15,23","15,24","14,25","14,26","13,26","14,27","13,28","12,29","12,28","11,30","10,30"]},{"id":"river-poros","name":"Poros","hexes":["15,29","14,29","14,28","13,28","12,29","11,30","10,30","9,31","8,31"]}];
+let journeyRivers = loadJourneyRivers();
+let journeyRiverHexIndex = new Map(); // hexKey -> Array<river>
+let journeyRiverBrush = "add";
+let journeyActiveRiverId = null;
+let atlasShowRivers = false;
+rebuildJourneyRiverHexIndex();
+
+function normalizeJourneyRivers(riverList) {
+  if (!Array.isArray(riverList)) return [];
+  const seenIds = new Set();
+  return riverList.map(function (river, index) {
+    if (!river || typeof river.id !== "string" || !river.id || seenIds.has(river.id)) return null;
+    seenIds.add(river.id);
+    const hexes = Array.isArray(river.hexes)
+      ? [...new Set(river.hexes.filter(function (key) { return typeof key === "string" && /^-?\d+,-?\d+$/.test(key); }))]
+      : [];
+    const name = String(river.name || ("River " + (index + 1))).trim().slice(0, 70) || ("River " + (index + 1));
+    return { id: river.id, name: name, hexes: hexes };
+  }).filter(Boolean);
+}
+
+function loadJourneyRivers() {
+  // Use the embedded baseline until the Loremaster saves local river edits.
+  // Once saved in this browser, even an empty array is preserved as authoritative.
+  try {
+    const raw = localStorage.getItem(JOURNEY_RIVER_STORAGE_KEY);
+    if (!raw) return normalizeJourneyRivers(JOURNEY_IMPORTED_RIVERS);
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.format !== "silver-pilgrims-rivers-v1" || !Array.isArray(parsed.rivers)) {
+      return normalizeJourneyRivers(JOURNEY_IMPORTED_RIVERS);
+    }
+    return normalizeJourneyRivers(parsed.rivers);
+  } catch (error) {
+    console.warn("Could not read saved rivers; using the embedded baseline.", error);
+    return normalizeJourneyRivers(JOURNEY_IMPORTED_RIVERS);
+  }
+}
+
+function rebuildJourneyRiverHexIndex() {
+  journeyRiverHexIndex = new Map();
+  journeyRivers.forEach(function (river) {
+    river.hexes.forEach(function (key) {
+      let list = journeyRiverHexIndex.get(key);
+      if (!list) {
+        list = [];
+        journeyRiverHexIndex.set(key, list);
+      }
+      list.push(river);
+    });
+  });
+}
+
+function saveJourneyRivers() {
+  rebuildJourneyRiverHexIndex();
+  try {
+    localStorage.setItem(JOURNEY_RIVER_STORAGE_KEY, JSON.stringify({
+      format: "silver-pilgrims-rivers-v1",
+      rivers: journeyRivers
+    }));
+  } catch (error) {
+    console.warn("Could not save rivers in this browser.", error);
+  }
+  updateJourneyRiverEditor();
+  renderJourneyRivers();
+  markWorkshopDataDirty("river changes");
+  if (typeof publishSilverPilgrimsTableDisplay === "function") publishSilverPilgrimsTableDisplay();
+}
+
+function getJourneyRiversForHex(q, r) {
+  return journeyRiverHexIndex.get(q + "," + r) || [];
+}
+
+function getActiveJourneyRiver() {
+  return journeyRivers.find(function (river) { return river.id === journeyActiveRiverId; }) || null;
+}
+
+function getRiverLabelCenter(river) {
+  const points = (river.hexes || []).map(function (key) {
+    const parts = key.split(",").map(Number);
+    if (parts.length !== 2 || !parts.every(Number.isFinite)) return null;
+    return getJourneyHexCenter(parts[0], parts[1]);
+  }).filter(Boolean);
+  if (!points.length) return null;
+  let sumX = 0, sumY = 0;
+  points.forEach(function (pt) { sumX += pt.x; sumY += pt.y; });
+  const meanX = sumX / points.length, meanY = sumY / points.length;
+  let best = points[0], bestDist = Infinity;
+  points.forEach(function (pt) {
+    const d = Math.hypot(pt.x - meanX, pt.y - meanY);
+    if (d < bestDist) { bestDist = d; best = pt; }
+  });
+  return best;
+}
+
+function renderJourneyRivers() {
+  if (!riverLayer || !riverLabelLayer) return;
+  riverLayer.clearLayers();
+  riverLabelLayer.clearLayers();
+  const isEditing = journeyMapEditMode === "river";
+  const shouldShow = activeMapId === "world" && activeImageSize && (atlasShowRivers || isEditing);
+  if (!shouldShow) return;
+  const height = activeImageSize.height;
+  journeyRivers.forEach(function (river) {
+    if (!river.hexes.length) return;
+    const isActive = isEditing && river.id === journeyActiveRiverId;
+    const hexSet = new Set(river.hexes);
+    const centers = new Map();
+    river.hexes.forEach(function (key) {
+      const parts = key.split(",").map(Number);
+      if (parts.length !== 2 || !parts.every(Number.isFinite)) return;
+      const center = getJourneyHexCenter(parts[0], parts[1]);
+      centers.set(key, center);
+      const latLngs = getJourneyHexCorners(center).map(function (pt) { return [height - pt[1], pt[0]]; });
+      L.polygon(latLngs, {
+        renderer: riverRenderer,
+        pane: "riverPane",
+        stroke: isActive,
+        color: "#7fc2e0",
+        weight: isActive ? 1.5 : 0,
+        opacity: isActive ? 0.85 : 0,
+        fill: true,
+        fillColor: "#4a91bd",
+        fillOpacity: isActive ? 0.34 : 0.22,
+        interactive: false,
+        bubblingMouseEvents: false
+      }).addTo(riverLayer);
+    });
+    const drawnPairs = new Set();
+    const neighborOffsets = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
+    river.hexes.forEach(function (key) {
+      const parts = key.split(",").map(Number);
+      const start = centers.get(key);
+      if (!start) return;
+      neighborOffsets.forEach(function (offset) {
+        const nextKey = (parts[0] + offset[0]) + "," + (parts[1] + offset[1]);
+        if (!hexSet.has(nextKey)) return;
+        const pairKey = key < nextKey ? key + "|" + nextKey : nextKey + "|" + key;
+        if (drawnPairs.has(pairKey)) return;
+        drawnPairs.add(pairKey);
+        const end = centers.get(nextKey);
+        if (!end) return;
+        L.polyline(
+          [[height - start.y, start.x], [height - end.y, end.x]],
+          {
+            renderer: riverRenderer,
+            pane: "riverPane",
+            color: isActive ? "#8ed0ec" : "#5fa7cc",
+            weight: isActive ? 5 : 4,
+            opacity: isActive ? 0.92 : 0.80,
+            lineCap: "round",
+            lineJoin: "round",
+            interactive: false,
+            bubblingMouseEvents: false
+          }
+        ).addTo(riverLayer);
+      });
+    });
+    const labelCenter = getRiverLabelCenter(river);
+    if (labelCenter && river.name) {
+      const safeName = typeof journeyHtmlEscape === "function" ? journeyHtmlEscape(river.name) : String(river.name).replace(/[&<>"']/g, function (c) { return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; });
+      const labelIcon = L.divIcon({
+        className: "",
+        html: '<span class="river-map-label">' + safeName + "</span>",
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+      L.marker([height - labelCenter.y, labelCenter.x], {
+        icon: labelIcon,
+        pane: "riverLabelPane",
+        interactive: false,
+        keyboard: false,
+        bubblingMouseEvents: false
+      }).addTo(riverLabelLayer);
+    }
+  });
+}
+
+function updateJourneyRiverEditor() {
+  const select = document.getElementById("riverSelect");
+  if (!select) return;
+  const previous = journeyActiveRiverId;
+  select.replaceChildren();
+  if (!journeyRivers.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No rivers created yet";
+    select.appendChild(option);
+    journeyActiveRiverId = null;
+  } else {
+    journeyRivers.forEach(function (river) {
+      const option = document.createElement("option");
+      option.value = river.id;
+      option.textContent = river.name + " — " + river.hexes.length + " hexes";
+      select.appendChild(option);
+    });
+    journeyActiveRiverId = journeyRivers.some(function (river) { return river.id === previous; })
+      ? previous : journeyRivers[0].id;
+    select.value = journeyActiveRiverId;
+  }
+  const active = getActiveJourneyRiver();
+  const nameInput = document.getElementById("riverName");
+  const status = document.getElementById("journeyRiverStatus");
+  const saveButton = document.getElementById("saveRiverDetailsButton");
+  const deleteButton = document.getElementById("deleteRiverButton");
+  if (active) {
+    if (document.activeElement !== nameInput) nameInput.value = active.name;
+    status.replaceChildren();
+    const swatch = document.createElement("span");
+    swatch.className = "journey-river-area-swatch";
+    status.append(swatch, document.createTextNode(
+      active.name + "\nAssigned hexes: " + active.hexes.length
+    ));
+    nameInput.disabled = false;
+    saveButton.disabled = false;
+    deleteButton.disabled = false;
+  } else {
+    if (document.activeElement !== nameInput) nameInput.value = "";
+    status.textContent = "Create a river or select an existing one.";
+    nameInput.disabled = false;
+    saveButton.disabled = true;
+    deleteButton.disabled = true;
+  }
+}
+
+function setJourneyRiverBrush(brush) {
+  journeyRiverBrush = brush;
+  document.querySelectorAll("[data-river-brush]").forEach(function (button) {
+    button.setAttribute("aria-pressed", String(button.dataset.riverBrush === brush));
+  });
+  const labels = {
+    add: "Add hexes to selected river",
+    remove: "Remove hexes from selected river",
+    inspect: "Inspect (no editing)"
+  };
+  const statusEl = document.getElementById("journeyRiverBrushStatus");
+  if (statusEl) statusEl.textContent = "Tool: " + (labels[brush] || labels.add);
+}
+
 function loadJourneyMap(storageKey, allowedValues, baseline) {
   // Start with terrain imported into the website, then layer this browser's
   // newer edits on top. Local edits take precedence over the embedded baseline.
@@ -3624,7 +3946,8 @@ const JOURNEY_EDITOR_MODES = {
   land: { button: "landClassificationEditorButton", panel: "journeyLandTools", activeText: "Exit Land Editing", idleText: "Land Classification Editor" },
   eventTerrain: { button: "eventTerrainEditorButton", panel: "journeyEventTerrainTools", activeText: "Exit Event Terrain Editing", idleText: "Event Terrain Editor" },
   difficult: { button: "difficultGroundEditorButton", panel: "journeyDifficultGroundTools", activeText: "Exit Difficult Ground Editing", idleText: "Difficult Ground Editor" },
-  peril: { button: "perilEditorButton", panel: "journeyPerilTools", activeText: "Exit Perilous Area Editing", idleText: "Perilous Area Editor" }
+  peril: { button: "perilEditorButton", panel: "journeyPerilTools", activeText: "Exit Perilous Area Editing", idleText: "Perilous Area Editor" },
+  river: { button: "riverEditorButton", panel: "journeyRiverTools", activeText: "Exit River Editing", idleText: "River Editor" }
 };
 
 function syncJourneyMapEditorUI() {
@@ -3665,12 +3988,18 @@ function setJourneyMapEditMode(mode) {
     updateJourneyPerilEditor();
     setJourneyPerilBrush("add");
   }
+  if (journeyMapEditMode === "river") {
+    updateJourneyRiverEditor();
+    setJourneyRiverBrush("add");
+  }
+  renderJourneyRivers();
   drawJourneyHexGrid();
 }
 
 function closeJourneyMapEditors(redraw) {
   journeyMapEditMode = null;
   syncJourneyMapEditorUI();
+  renderJourneyRivers();
   if (redraw !== false && isJourneyGridVisible() && activeImageSize && activeLandSampler) drawJourneyHexGrid();
 }
 
@@ -3823,6 +4152,71 @@ document.querySelectorAll("[data-peril-brush]").forEach(function (button) {
   button.addEventListener("click", function () { setJourneyPerilBrush(button.dataset.perilBrush); });
 });
 
+document.getElementById("createRiverButton").addEventListener("click", function () {
+  const nameInput = document.getElementById("riverName");
+  const name = nameInput.value.trim();
+  if (!name) {
+    showInfo({ name: "River name required", category: "River Editor", description: "Enter a name before creating the river." });
+    nameInput.focus();
+    return;
+  }
+  const id = "river-" + Date.now() + "-" + (journeyRivers.length + 1);
+  const river = {
+    id: id,
+    name: name.slice(0, 70),
+    hexes: []
+  };
+  journeyRivers.push(river);
+  journeyActiveRiverId = id;
+  saveJourneyRivers();
+  setJourneyRiverBrush("add");
+  showInfo({ name: river.name, category: "River Created", description: "Select Add hexes, then click the hexes along this river's course. Multiple rivers can share a hex at confluences, and rivers never overwrite roads, terrain, or points of interest." });
+});
+
+document.getElementById("riverSelect").addEventListener("change", function () {
+  journeyActiveRiverId = this.value || null;
+  updateJourneyRiverEditor();
+  renderJourneyRivers();
+});
+
+document.getElementById("saveRiverDetailsButton").addEventListener("click", function () {
+  const river = getActiveJourneyRiver();
+  if (!river) return;
+  const name = document.getElementById("riverName").value.trim();
+  if (!name) {
+    showInfo({ name: "River name required", category: "River Editor", description: "Enter a name for this river." });
+    return;
+  }
+  river.name = name.slice(0, 70);
+  saveJourneyRivers();
+  showInfo({ name: river.name, category: "River Updated", description: "Assigned hexes: " + river.hexes.length });
+});
+
+document.getElementById("deleteRiverButton").addEventListener("click", function () {
+  const river = getActiveJourneyRiver();
+  if (!river) return;
+  if (!window.confirm("Delete the river '" + river.name + "' and remove its " + river.hexes.length + " hex assignments?")) return;
+  journeyRivers = journeyRivers.filter(function (item) { return item.id !== river.id; });
+  journeyActiveRiverId = journeyRivers.length ? journeyRivers[0].id : null;
+  saveJourneyRivers();
+  showInfo({ name: "River Deleted", category: "River Editor", description: "The river and its hex assignments have been removed." });
+});
+
+document.getElementById("exportRiversButton").addEventListener("click", function () {
+  const payload = { format: "silver-pilgrims-rivers-v1", rivers: journeyRivers };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "silver-pilgrims-rivers.json";
+  link.click();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+});
+
+document.querySelectorAll("[data-river-brush]").forEach(function (button) {
+  button.addEventListener("click", function () { setJourneyRiverBrush(button.dataset.riverBrush); });
+});
+
 function applyJourneyManualOverride(record) {
   const key = record.q + "," + record.r;
   if (!journeyManualOverrides.has(key)) return;
@@ -3867,20 +4261,34 @@ const JOURNEY_HEX_DEFAULT_STYLE = {
 // 3. DISPLAY LOCATION INFORMATION
 // ==================================================
 
+function matchPlaceStyle(text) {
+  const raw = String(text || "").toLowerCase();
+  if (!raw) return null;
+  if (raw.includes("beacon")) return { icon: "✦", cls: "beacon", type: "beacon" };
+  if (raw.includes("harbor") || raw.includes("port")) return { icon: "⚓", cls: "harbor", type: "harbor" };
+  if (raw.includes("crossing") || raw.includes("ford")) return { icon: "⋈", cls: "crossing", type: "crossing" };
+  if (raw.includes("stronghold") || raw.includes("fortress")) return { icon: "⬟", cls: "stronghold", type: "stronghold" };
+  if (raw.includes("fortification")) return { icon: "⬢", cls: "fortification", type: "fortification" };
+  if (raw.includes("ruin")) return { icon: "⌑", cls: "ruin", type: "ruin" };
+  if (raw.includes("historical") || raw.includes("history")) return { icon: "✥", cls: "history", type: "historical-site" };
+  if (raw.includes("exploration")) return { icon: "⌖", cls: "exploration", type: "exploration" };
+  if (raw.includes("landmark")) return { icon: "◆", cls: "landmark", type: "landmark" };
+  if (raw.includes("region")) return { icon: "◉", cls: "region", type: "region" };
+  if (raw.includes("city") || raw.includes("capital")) return { icon: "♜", cls: "city", type: "city" };
+  if (raw.includes("settlement") || raw.includes("town") || raw.includes("village")) return { icon: "⌂", cls: "settlement", type: "settlement" };
+  return null;
+}
+
+function inferPlaceIconType(category) {
+  const match = matchPlaceStyle(category);
+  return match ? match.type : "";
+}
+
 function getPlaceStyle(place) {
-  const raw = String(place.locationType || place.category || "").toLowerCase();
-  if (raw.includes("beacon")) return { icon: "✦", cls: "beacon" };
-  if (raw.includes("harbor") || raw.includes("port")) return { icon: "⚓", cls: "harbor" };
-  if (raw.includes("crossing") || raw.includes("ford")) return { icon: "⋈", cls: "crossing" };
-  if (raw.includes("stronghold") || raw.includes("fortress")) return { icon: "⬟", cls: "stronghold" };
-  if (raw.includes("fortification")) return { icon: "⬢", cls: "fortification" };
-  if (raw.includes("ruin")) return { icon: "⌑", cls: "ruin" };
-  if (raw.includes("historical") || raw.includes("history")) return { icon: "✥", cls: "history" };
-  if (raw.includes("exploration")) return { icon: "⌖", cls: "exploration" };
-  if (raw.includes("landmark")) return { icon: "◆", cls: "landmark" };
-  if (raw.includes("region")) return { icon: "◉", cls: "region" };
-  if (raw.includes("city") || raw.includes("capital")) return { icon: "♜", cls: "city" };
-  if (raw.includes("settlement") || raw.includes("town") || raw.includes("village")) return { icon: "⌂", cls: "settlement" };
+  const fromCategory = matchPlaceStyle(place && place.category);
+  if (fromCategory) return { icon: fromCategory.icon, cls: fromCategory.cls };
+  const fromLocationType = matchPlaceStyle(place && place.locationType);
+  if (fromLocationType) return { icon: fromLocationType.icon, cls: fromLocationType.cls };
   return { icon: "◆", cls: "landmark" };
 }
 
@@ -4032,6 +4440,7 @@ function setWorkspaceMode(mode) {
     if (journeyRouteLayer) journeyRouteLayer.clearLayers();
     renderCompanyPositionMarker();
   }
+  renderJourneyRivers();
   if (mode === "workshop") {
     fillJourneyRegionSelects();
     renderWorkshopPoiList();
@@ -4054,6 +4463,7 @@ function setWorkshopTab(tab) {
   const picker = document.getElementById("workshopPoiPickMapButton");
   if (picker) picker.setAttribute("aria-pressed", "false");
   if (tab !== "terrain") closeJourneyMapEditors(false);
+  renderJourneyRivers();
   if ((tab === "terrain" || tab === "regions") && activeMapId === "world" && activeImageSize && activeLandSampler) {
     drawJourneyHexGrid();
   } else {
@@ -4371,9 +4781,14 @@ function getJourneyHexDetailDescription(hexData) {
   const perilText = hexData.perilArea
     ? hexData.perilArea.name + " (" + hexData.perilArea.rating + " events)"
     : "None";
+  const hexRivers = typeof getJourneyRiversForHex === "function" ? getJourneyRiversForHex(hexData.q, hexData.r) : [];
+  const riverText = hexRivers.length
+    ? hexRivers.map(function (river) { return river.name || "Unnamed river"; }).join(", ")
+    : "None";
   return "Hex " + hexData.q + ", " + hexData.r + " · " + regionText +
     "\n" + landText + " · " + terrain.label + " (DC " + terrain.dc + (terrain.manual ? ", manual" : "") + ")" +
-    "\nDifficult ground: " + (terrain.difficult ? "Yes" : "No") + " · Peril: " + perilText;
+    "\nDifficult ground: " + (terrain.difficult ? "Yes" : "No") + " · Peril: " + perilText +
+    "\nRiver: " + riverText;
 }
 
 function drawJourneyHexGrid() {
@@ -4498,8 +4913,39 @@ function drawJourneyHexGrid() {
         return;
       }
       if (activeWorkspace === "workshop" && workshopActiveTab === "regions" && window.silverPilgrimsGeoPaintClick && window.silverPilgrimsGeoPaintClick(hexKey)) return;
-      if (journeyMapEditMode && journeyMapEditMode !== "peril") {
+      if (journeyMapEditMode && journeyMapEditMode !== "peril" && journeyMapEditMode !== "river") {
         applyJourneyMapEditorClick(q, r, hexKey);
+        return;
+      }
+      if (journeyMapEditMode === "river" && journeyRiverBrush !== "inspect") {
+        const activeRiver = getActiveJourneyRiver();
+        if (!activeRiver) {
+          showInfo({ name: "No river selected", category: "River Editor", description: "Create a river or select one in the River Editor before adding or removing hexes." });
+          return;
+        }
+        let riverMessage = "";
+        if (journeyRiverBrush === "add") {
+          if (activeRiver.hexes.includes(hexKey)) {
+            riverMessage = "This hex is already part of " + activeRiver.name + ".";
+          } else {
+            activeRiver.hexes.push(hexKey);
+            const shared = getJourneyRiversForHex(q, r).filter(function (item) { return item.id !== activeRiver.id; });
+            riverMessage = "Added to " + activeRiver.name + "." + (shared.length ? " Confluence with: " + shared.map(function (item) { return item.name; }).join(", ") + "." : "") + " Roads, terrain, perilous areas, and points of interest on this hex are preserved.";
+          }
+        } else if (journeyRiverBrush === "remove") {
+          if (activeRiver.hexes.includes(hexKey)) {
+            activeRiver.hexes = activeRiver.hexes.filter(function (key) { return key !== hexKey; });
+            riverMessage = "Removed from " + activeRiver.name + ".";
+          } else {
+            riverMessage = "This hex is not part of " + activeRiver.name + ".";
+          }
+        }
+        saveJourneyRivers();
+        showInfo({
+          name: "Hex " + q + ", " + r,
+          category: "River Assignment",
+          description: riverMessage + "\n\nRiver data is saved in this browser and included in Workshop backups and Live Website Publishing."
+        });
         return;
       }
       if (activeWorkspace === "journey" && journeyEngineState && journeyEngineState.routePlanning) {
@@ -4615,6 +5061,8 @@ function showMap(mapId) {
 
   markerLayer.clearLayers();
   lineLayer.clearLayers();
+  riverLayer.clearLayers();
+  riverLabelLayer.clearLayers();
   journeyOverlayLayer.clearLayers();
   if (journeyRouteLayer) journeyRouteLayer.clearLayers();
   selectedJourneyHexLayer = null;
@@ -4743,6 +5191,7 @@ function showMap(mapId) {
       });
     });
     lineLayer.bringToFront();
+    renderJourneyRivers();
 
     // If Journey Mode was activated before the image finished loading,
     // draw the calibrated interactive grid now.
@@ -5294,6 +5743,7 @@ function getSilverPilgrimsPublicPlace(place) {
   return {
     id:String(place.id || ""), mapId:placeMapId, targetMap:String(maps[place.targetMap] ? place.targetMap : ""),
     name:String(place.name || "Unnamed place"), category:String(place.category || "Place"),
+    locationType:String(place.locationType || ""),
     x:Number(place.x), y:Number(place.y),
     description:String(place.playerDescription || place.description || ""),
     imageUrl:String(place.imageUrl || place.image || ""),
@@ -8771,14 +9221,26 @@ startSilverPilgrimsApplication().catch(function (error) {
 
   // Include the new data in the same shared live-world file as the existing Workshop data.
   const oldCreateSnapshot=createWorkshopLiveSnapshot;
-  createWorkshopLiveSnapshot=function(){const result=oldCreateSnapshot();result.geography=JSON.parse(JSON.stringify(geoData));return result;};
+  createWorkshopLiveSnapshot=function(){const result=oldCreateSnapshot();result.geography=JSON.parse(JSON.stringify(geoData));result.rivers=JSON.parse(JSON.stringify(journeyRivers));return result;};
   const oldValidateSnapshot=validateWorkshopLiveSnapshot;
-  validateWorkshopLiveSnapshot=function(payload){const result=oldValidateSnapshot(payload);result.geography=normalizeGeoData(payload&&payload.geography?payload.geography:geoData);return result;};
+  validateWorkshopLiveSnapshot=function(payload){const result=oldValidateSnapshot(payload);result.geography=normalizeGeoData(payload&&payload.geography?payload.geography:geoData);result.rivers=Array.isArray(payload&&payload.rivers)?normalizeJourneyRivers(payload.rivers):normalizeJourneyRivers(journeyRivers);return result;};
   const oldApplySnapshot=applyWorkshopLiveSnapshot;
-  applyWorkshopLiveSnapshot=function(payload){oldApplySnapshot(payload);geoData=normalizeGeoData(payload&&payload.geography?payload.geography:geoData);localStorage.setItem(GEO_STORAGE_KEY,JSON.stringify(geoData));migrateLegacyRegions();renderGeoIndex();fillJourneyRegionSelects();};
+  applyWorkshopLiveSnapshot=function(payload){
+    oldApplySnapshot(payload);
+    geoData=normalizeGeoData(payload&&payload.geography?payload.geography:geoData);
+    localStorage.setItem(GEO_STORAGE_KEY,JSON.stringify(geoData));
+    if(Array.isArray(payload&&payload.rivers)){
+      journeyRivers=normalizeJourneyRivers(payload.rivers);
+      rebuildJourneyRiverHexIndex();
+      try{localStorage.setItem(JOURNEY_RIVER_STORAGE_KEY,JSON.stringify({format:"silver-pilgrims-rivers-v1",rivers:journeyRivers}));}catch(_){}
+    }
+    updateJourneyRiverEditor();
+    renderJourneyRivers();
+    migrateLegacyRegions();renderGeoIndex();fillJourneyRegionSelects();
+  };
   const oldExportBackup=exportFullWorkshopBackup;
   exportFullWorkshopBackup=function(){
-    const payload={format:"silver-pilgrims-workshop-backup-v1",exportedAt:new Date().toISOString(),worldData:worldDataStore,terrain:{land:Object.fromEntries(journeyManualOverrides),eventTerrain:Object.fromEntries(journeyTerrainOverrides),difficultGround:Object.fromEntries(journeyDifficultOverrides),perilAreas:journeyPerilAreas},regionalEvents:journeyLoreEvents,savedRoutes:journeySavedRoutes,companyContinuity:companyContinuityState,geography:geoData};
+    const payload={format:"silver-pilgrims-workshop-backup-v1",exportedAt:new Date().toISOString(),worldData:worldDataStore,terrain:{land:Object.fromEntries(journeyManualOverrides),eventTerrain:Object.fromEntries(journeyTerrainOverrides),difficultGround:Object.fromEntries(journeyDifficultOverrides),perilAreas:journeyPerilAreas},regionalEvents:journeyLoreEvents,savedRoutes:journeySavedRoutes,companyContinuity:companyContinuityState,geography:geoData,rivers:journeyRivers};
     const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="silver-pilgrims-full-workshop-backup.json";link.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);
   };
 
@@ -8787,7 +9249,8 @@ startSilverPilgrimsApplication().catch(function (error) {
   const oldCreateTablePayload=createSilverPilgrimsTablePayload;
   createSilverPilgrimsTablePayload=function(){
     const payload=oldCreateTablePayload();
-    if(payload.grid&&Array.isArray(payload.grid.hexes))payload.grid.hexes=payload.grid.hexes.map(function(record){const path=getGeoPathForHex(record.q+","+record.r);const realm=path.find(function(a){return a.type==="realm";})||null;return Object.assign({},record,{geographyPath:path.map(function(a){return a.name;}).join(" → "),realmName:realm?realm.name:"",realmId:realm?realm.id:"",realmColor:realm?realm.color:""});});
+    if(payload.grid&&Array.isArray(payload.grid.hexes))payload.grid.hexes=payload.grid.hexes.map(function(record){const path=getGeoPathForHex(record.q+","+record.r);const realm=path.find(function(a){return a.type==="realm";})||null;const hexRivers=getJourneyRiversForHex(record.q,record.r).map(function(river){return river.name||"Unnamed river";});return Object.assign({},record,{geographyPath:path.map(function(a){return a.name;}).join(" → "),realmName:realm?realm.name:"",realmId:realm?realm.id:"",realmColor:realm?realm.color:"",riverNames:hexRivers});});
+    payload.rivers=journeyRivers.map(function(river){return {id:String(river.id),name:String(river.name||"Unnamed river"),hexes:river.hexes.slice()};});
     const position=companyContinuityState&&companyContinuityState.position;
     let path=position&&position.hexKey?getGeoPathForHex(position.hexKey):[];
     if(!path.length&&journeyEngineState.regionName){const area=getAreaNameFallback(journeyEngineState.regionName);if(area)path=getGeoPath(area.id);}

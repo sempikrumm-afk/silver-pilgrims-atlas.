@@ -47,6 +47,7 @@
   .atlas-poi-marker{background:rgba(20,26,21,.9);border:1px solid #c7a76a;color:#eeddb8;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;font:14px Georgia,serif;box-shadow:0 2px 8px #0009}
   .company-seal{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#52664f,#1e2b21 65%,#111713);border:2px solid #d1b678;box-shadow:0 0 0 3px rgba(208,182,120,.18),0 0 22px rgba(215,188,126,.45);color:#f2e3bc;font:26px Georgia,serif;text-shadow:0 1px 5px #000}
   .table-tooltip{background:#18211a!important;border:1px solid #a88c56!important;color:#efe2c6!important;font:11px Georgia,serif!important;box-shadow:0 2px 8px #0008!important}
+  .river-map-label{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;user-select:none;color:#c8e3ee;font:italic bold 13px/1.1 Georgia,serif;letter-spacing:.5px;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 6px rgba(10,18,24,.95),0 0 2px #000}
   @media(max-width:700px){.topbar{left:8px;right:8px;top:8px;padding:9px 11px}.journey-status{font-size:10px;max-width:43%}.info-panel{left:8px;bottom:8px}.toolbar{right:8px;bottom:8px}.card{padding:15px}}
 
 .table-music-panel{bottom:110px;left:18px;right:auto;width:min(300px,calc(100% - 36px))}
@@ -129,9 +130,10 @@
     <div class="key-section"><h4>Travel Considerations</h4>
       <div class="key-row"><span class="key-swatch" style="background:#8d6642"></span><span><strong>Difficult Ground</strong> — counts as twice the travel effort and cannot be crossed on horseback.</span></div>
       <div class="key-row"><span class="key-swatch" style="background:#a94738"></span><span><strong>Perilous Areas</strong> — colored dashed boundaries identify marked danger zones when that layer is enabled. Their ratings determine the required Journey Events.</span></div>
+      <div class="key-row"><span class="key-swatch" style="background:#5fa7cc"></span><span><strong>Rivers</strong> — named waterways displayed when toggled on; always listed when clicking a hex.</span></div>
     </div>
     <div class="key-section"><h4>Regional &amp; Journey Overlays</h4>
-      <div class="terrain-controls"><label><input type="checkbox" id="tableShowRealmOverlay"> Show Realm territories</label><label><input type="checkbox" id="tableShowLandOverlay"> Show land classifications</label><label><input type="checkbox" id="tableShowEventTerrain"> Show event terrain</label><label><input type="checkbox" id="tableShowDifficultGround"> Show difficult ground</label><label><input type="checkbox" id="tableShowPerilAreas"> Show Perilous Areas</label></div>
+      <div class="terrain-controls"><label><input type="checkbox" id="tableShowRealmOverlay"> Show Realm territories</label><label><input type="checkbox" id="tableShowLandOverlay"> Show land classifications</label><label><input type="checkbox" id="tableShowEventTerrain"> Show event terrain</label><label><input type="checkbox" id="tableShowDifficultGround"> Show difficult ground</label><label><input type="checkbox" id="tableShowPerilAreas"> Show Perilous Areas</label><label><input type="checkbox" id="tableShowRivers"> Show rivers</label></div>
       <p class="key-note">These layers are independent. Turn on several at once to compare Realm boundaries, land classification, Journey DC terrain, difficult ground, and Perilous Areas. Realm colors represent only the major lands; smaller regions inherit their Realm.</p>
       <div class="key-section" id="tableRealmLegend" hidden><h4>Painted Realms</h4><div id="tableRealmLegendRows"></div></div>
     </div>
@@ -194,6 +196,17 @@
   const perilOverlayLayer = L.layerGroup().addTo(map);
   const hexLayer = L.layerGroup().addTo(map);
   const proposalLayer = L.layerGroup().addTo(map);
+  // Dedicated non-interactive panes keep painted rivers (420) and river name
+  // labels (430) above hex overlays (400) and strictly below POI markers (600).
+  const riverPane = map.createPane("riverPane");
+  riverPane.style.zIndex = "420";
+  riverPane.style.pointerEvents = "none";
+  const riverLabelPane = map.createPane("riverLabelPane");
+  riverLabelPane.style.zIndex = "430";
+  riverLabelPane.style.pointerEvents = "none";
+  const riverRenderer = L.svg({pane:"riverPane"});
+  const riverLayer = L.layerGroup().addTo(map);
+  const riverLabelLayer = L.layerGroup().addTo(map);
   let imageOverlay = null;
   let currentMapKey = "";
   let currentMapHeight = 0;
@@ -210,7 +223,7 @@
   let proposedHexRoute = [];
   let proposedDestination = null;
   let submittedProposalId = null;
-  let showRealmOverlay = false, showLandOverlay = false, showEventTerrain = false, showDifficultOverlay = false, showPerilAreas = false;
+  let showRealmOverlay = false, showLandOverlay = false, showEventTerrain = false, showDifficultOverlay = false, showPerilAreas = false, showRivers = false;
   map.setView([0,0],0);
 
   function escapeHtml(value){return String(value==null?"":value).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -244,6 +257,7 @@
   }
   function clearJourneyMapLayersForDetail(){
     hexLayer.clearLayers();hexRecords.clear();routeLayer.clearLayers();companyLayer.clearLayers();proposalLayer.clearLayers();
+    riverLayer.clearLayers();riverLabelLayer.clearLayers();
     [realmOverlayLayer,landOverlayLayer,eventTerrainOverlayLayer,difficultOverlayLayer,perilOverlayLayer].forEach(function(group){group.clearLayers();});
     selectedHexInfoKey="";document.getElementById("tableHexInfo").hidden=true;routeDrawing=false;proposedHexRoute=[];proposedDestination=null;
     const planner=document.getElementById("tableRoutePlanner");if(planner)planner.hidden=true;
@@ -265,7 +279,7 @@
       document.getElementById("tableJourneyStatus").textContent="Exploring "+(meta.title||"a detailed map");
       const propose=document.getElementById("tableProposeRouteButton");if(propose)propose.disabled=true;
     }else{
-      renderHexGrid(payload.grid);renderPlaces(payload.places);renderLines(payload.lines);
+      renderHexGrid(payload.grid);renderRivers(payload.rivers);renderPlaces(payload.places);renderLines(payload.lines);
       renderJourney(payload.journey,payload.companyPosition);
       const proposalButton=document.getElementById("tableProposeRouteButton");
       if(proposalButton)proposalButton.disabled=!(payload.companyPosition&&payload.companyPosition.hexKey&&payload.grid&&Array.isArray(payload.grid.hexes)&&payload.grid.hexes.length);
@@ -285,16 +299,25 @@
     if(!currentPayload)return;
     try{await renderActiveMapView(currentPayload);}catch(error){console.error("Could not return to parent map",error);}
   }
+  function matchPlaceSymbol(text){
+    const raw=String(text||"").toLowerCase();
+    if(!raw)return "";
+    if(raw.includes("beacon"))return "✦";
+    if(raw.includes("harbor")||raw.includes("port"))return "⚓";
+    if(raw.includes("crossing")||raw.includes("ford"))return "⋈";
+    if(raw.includes("stronghold")||raw.includes("fortress"))return "⬟";
+    if(raw.includes("fortification"))return "⬢";
+    if(raw.includes("ruin"))return "⌑";
+    if(raw.includes("historical")||raw.includes("history"))return "✥";
+    if(raw.includes("exploration"))return "⌖";
+    if(raw.includes("landmark"))return "◆";
+    if(raw.includes("region"))return "◉";
+    if(raw.includes("city")||raw.includes("capital"))return "♜";
+    if(raw.includes("settlement")||raw.includes("town")||raw.includes("village"))return "⌂";
+    return "";
+  }
   function makePlaceIcon(place){
-    const category=String(place.category||"").toLowerCase();
-    let symbol="◆";
-    if(category.includes("city")) symbol="♜";
-    else if(category.includes("settlement")||category.includes("village")) symbol="⌂";
-    else if(category.includes("stronghold")||category.includes("fort")) symbol="⬟";
-    else if(category.includes("ruin")) symbol="⌑";
-    else if(category.includes("cross")) symbol="⋈";
-    else if(category.includes("harbor")||category.includes("port")) symbol="⚓";
-    else if(category.includes("region")) symbol="◉";
+    const symbol=matchPlaceSymbol(place&&place.category)||matchPlaceSymbol(place&&place.locationType)||"◆";
     return L.divIcon({className:"",html:'<div class="atlas-poi-marker">'+symbol+'</div>',iconSize:[25,25],iconAnchor:[12,12]});
   }
   function ensureMap(meta){
@@ -411,14 +434,73 @@
     bringGroupToFront(companyLayer,1000);
     bringGroupToFront(markerLayer,1000);
   }
+  function getRiverLabelPoint(points){
+    if(!points.length)return null;
+    let sumX=0,sumY=0;
+    points.forEach(function(pt){sumX+=pt.x;sumY+=pt.y;});
+    const meanX=sumX/points.length,meanY=sumY/points.length;
+    let best=points[0],bestDist=Infinity;
+    points.forEach(function(pt){const d=Math.hypot(pt.x-meanX,pt.y-meanY);if(d<bestDist){bestDist=d;best=pt;}});
+    return best;
+  }
+  function renderRivers(rivers){
+    riverLayer.clearLayers();
+    riverLabelLayer.clearLayers();
+    if(!showRivers||currentLinkedMapId||!currentMapHeight)return;
+    const geometry=currentPayload&&currentPayload.grid&&currentPayload.grid.geometry||{};
+    (Array.isArray(rivers)?rivers:[]).forEach(function(river){
+      const hexKeys=Array.isArray(river&&river.hexes)?river.hexes.filter(function(key){return typeof key==="string"&&/^-?\d+,-?\d+$/.test(key);}):[];
+      if(!hexKeys.length)return;
+      const hexSet=new Set(hexKeys);
+      const centers=new Map();
+      const labelCandidates=[];
+      hexKeys.forEach(function(key){
+        const rec=hexRecords.get(key);
+        if(!rec)return;
+        const center={x:Number(rec.x),y:Number(rec.y)};
+        centers.set(key,center);
+        labelCandidates.push(center);
+        L.polygon(hexCorners(center,geometry),{
+          renderer:riverRenderer,pane:"riverPane",stroke:false,
+          fill:true,fillColor:"#4a91bd",fillOpacity:0.22,interactive:false,bubblingMouseEvents:false
+        }).addTo(riverLayer);
+      });
+      const drawnPairs=new Set();
+      const offsets=[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
+      hexKeys.forEach(function(key){
+        const start=centers.get(key);if(!start)return;
+        const parts=key.split(",").map(Number);
+        offsets.forEach(function(offset){
+          const nextKey=(parts[0]+offset[0])+","+(parts[1]+offset[1]);
+          if(!hexSet.has(nextKey))return;
+          const pairKey=key<nextKey?key+"|"+nextKey:nextKey+"|"+key;
+          if(drawnPairs.has(pairKey))return;
+          drawnPairs.add(pairKey);
+          const end=centers.get(nextKey);if(!end)return;
+          L.polyline([[currentMapHeight-start.y,start.x],[currentMapHeight-end.y,end.x]],{
+            renderer:riverRenderer,pane:"riverPane",color:"#5fa7cc",weight:4,opacity:0.80,
+            lineCap:"round",lineJoin:"round",interactive:false,bubblingMouseEvents:false
+          }).addTo(riverLayer);
+        });
+      });
+      const labelCenter=getRiverLabelPoint(labelCandidates);
+      const labelText=String(river&&river.name||"").trim();
+      if(labelCenter&&labelText){
+        const icon=L.divIcon({className:"",html:'<span class="river-map-label">'+escapeHtml(labelText)+"</span>",iconSize:[0,0],iconAnchor:[0,0]});
+        L.marker([currentMapHeight-labelCenter.y,labelCenter.x],{icon:icon,pane:"riverLabelPane",interactive:false,keyboard:false,bubblingMouseEvents:false}).addTo(riverLabelLayer);
+      }
+    });
+  }
   function compactHexDescription(record,key){
     const region=record.regionLabel?"Near "+record.regionLabel+" (approx.)":"Region not mapped";
     const land=String(record.landLabel||"Unclassified")+(record.landManual?" · manual":"");
     const terrain=String(record.eventTerrainLabel||"Open")+" · DC "+Number(record.eventDc||15)+(record.terrainManual?" · manual":"");
     const difficult=record.difficult?"Yes":"No";
     const peril=record.perilName?record.perilName+" ("+Number(record.perilRating||0)+" events)":"None";
+    const riverNames=Array.isArray(record.riverNames)?record.riverNames.filter(Boolean):[];
+    const rivers=riverNames.length?riverNames.join(", "):"None";
     const geography=String(record.geographyPath||"");
-    return "Hex "+key+(geography?" · "+geography:" · "+region)+"\n"+land+" · "+terrain+"\nDifficult: "+difficult+" · Peril: "+peril;
+    return "Hex "+key+(geography?" · "+geography:" · "+region)+"\n"+land+" · "+terrain+"\nDifficult: "+difficult+" · Peril: "+peril+"\nRiver: "+rivers;
   }
   function renderHexGrid(grid){
     hexLayer.clearLayers();hexRecords.clear();selectedHexInfoKey="";document.getElementById("tableHexInfo").hidden=true;
@@ -885,6 +967,7 @@
   document.getElementById("tableShowEventTerrain").addEventListener("change",function(){showEventTerrain=this.checked;setTerrainOverlay();});
   document.getElementById("tableShowDifficultGround").addEventListener("change",function(){showDifficultOverlay=this.checked;setTerrainOverlay();});
   document.getElementById("tableShowPerilAreas").addEventListener("change",function(){showPerilAreas=this.checked;setTerrainOverlay();});
+  document.getElementById("tableShowRivers").addEventListener("change",function(){showRivers=this.checked;renderRivers(currentPayload&&currentPayload.rivers);});
   document.getElementById("tableProposeRouteButton").addEventListener("click",function(){document.getElementById("tableRoutePlanner").hidden=false;beginRouteProposal();});
   document.getElementById("tableCloseRoutePlannerButton").addEventListener("click",function(){if(routeDrawing){routeDrawing=false;clearRouteProposal();}document.getElementById("tableRoutePlanner").hidden=true;});
   document.getElementById("tableUndoRouteHexButton").addEventListener("click",function(){if(routeDrawing&&proposedHexRoute.length>1){proposedHexRoute.pop();proposedDestination=null;drawProposalRoute();updateRoutePlanner();}});
