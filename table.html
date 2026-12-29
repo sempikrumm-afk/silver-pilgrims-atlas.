@@ -124,9 +124,13 @@
     </div>
     <div class="key-section"><h4>Travel Considerations</h4>
       <div class="key-row"><span class="key-swatch" style="background:#8d6642"></span><span><strong>Difficult Ground</strong> — counts as twice the travel effort and cannot be crossed on horseback.</span></div>
-      <p class="key-note">Perilous Areas and hidden encounters are not shown here. The Loremaster reveals dangers when the Company discovers them.</p>
+      <div class="key-row"><span class="key-swatch" style="background:#a94738"></span><span><strong>Perilous Areas</strong> — colored dashed boundaries identify marked danger zones when that layer is enabled. Their ratings determine the required Journey Events.</span></div>
     </div>
-    <div class="terrain-controls"><label><input type="checkbox" id="tableShowLandOverlay"> Show land classifications</label><label><input type="checkbox" id="tableShowEventTerrain"> Show event terrain</label><label><input type="checkbox" id="tableShowDifficultGround"> Show difficult ground</label></div>
+    <div class="key-section"><h4>Regional &amp; Journey Overlays</h4>
+      <div class="terrain-controls"><label><input type="checkbox" id="tableShowRealmOverlay"> Show Realm territories</label><label><input type="checkbox" id="tableShowLandOverlay"> Show land classifications</label><label><input type="checkbox" id="tableShowEventTerrain"> Show event terrain</label><label><input type="checkbox" id="tableShowDifficultGround"> Show difficult ground</label><label><input type="checkbox" id="tableShowPerilAreas"> Show Perilous Areas</label></div>
+      <p class="key-note">These layers are independent. Turn on several at once to compare Realm boundaries, land classification, Journey DC terrain, difficult ground, and Perilous Areas. Realm colors represent only the major lands; smaller regions inherit their Realm.</p>
+      <div class="key-section" id="tableRealmLegend" hidden><h4>Painted Realms</h4><div id="tableRealmLegendRows"></div></div>
+    </div>
     <p class="key-note">Click a hex to inspect its public travel information. Use the overlays to compare possible routes.</p>
   </section>
   <section class="route-planner" id="tableRoutePlanner" hidden>
@@ -178,6 +182,11 @@
   const lineLayer = L.layerGroup().addTo(map);
   const routeLayer = L.layerGroup().addTo(map);
   const companyLayer = L.layerGroup().addTo(map);
+  const realmOverlayLayer = L.layerGroup().addTo(map);
+  const landOverlayLayer = L.layerGroup().addTo(map);
+  const eventTerrainOverlayLayer = L.layerGroup().addTo(map);
+  const difficultOverlayLayer = L.layerGroup().addTo(map);
+  const perilOverlayLayer = L.layerGroup().addTo(map);
   const hexLayer = L.layerGroup().addTo(map);
   const proposalLayer = L.layerGroup().addTo(map);
   let imageOverlay = null;
@@ -192,7 +201,7 @@
   let proposedHexRoute = [];
   let proposedDestination = null;
   let submittedProposalId = null;
-  let showLandOverlay = false, showEventTerrain = false, showDifficultOverlay = false;
+  let showRealmOverlay = false, showLandOverlay = false, showEventTerrain = false, showDifficultOverlay = false, showPerilAreas = false;
   map.setView([0,0],0);
 
   function escapeHtml(value){return String(value==null?"":value).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -296,11 +305,50 @@
     hexRecords.forEach(function(record,key){const d=Math.hypot(record.x-x,record.y-y);if(d<distance){distance=d;best=key;}});
     return distance<=30?best:null;
   }
-  function terrainFill(record){
-    if(showDifficultOverlay&&record.difficult)return "#9a623b";
-    if(showEventTerrain){return record.eventTerrainId==="road"?"#c5a66e":record.eventTerrainId==="hard"?"#756e61":"#a99a78";}
-    if(showLandOverlay){return record.landId==="border"?"#809b77":record.landId==="dark"?"#756d68":record.landId==="impassable"?"#373b3b":"#b4a17a";}
-    return "#e8dcc0";
+  function landOverlayColor(record){
+    return record.landId==="border"?"#809b77":record.landId==="dark"?"#756d68":record.landId==="impassable"?"#373b3b":"#b4a17a";
+  }
+  function eventTerrainColor(record){
+    return record.eventTerrainId==="road"?"#c5a66e":record.eventTerrainId==="hard"?"#756e61":"#a99a78";
+  }
+  function addEffectPolygon(group,corners,style){
+    L.polygon(corners,Object.assign({interactive:false,bubblingMouseEvents:false,smoothFactor:0},style)).addTo(group);
+  }
+  function renderEffectOverlays(){
+    [realmOverlayLayer,landOverlayLayer,eventTerrainOverlayLayer,difficultOverlayLayer,perilOverlayLayer].forEach(function(group){group.clearLayers();});
+    const realms = new Map();
+    hexRecords.forEach(function(record){
+      if(record.realmName)realms.set(record.realmName,/^#[0-9a-f]{6}$/i.test(record.realmColor||"")?record.realmColor:"#7f9168");
+      const corners=hexCorners({x:Number(record.x),y:Number(record.y)},currentPayload&&currentPayload.grid&&currentPayload.grid.geometry||{});
+      if(showRealmOverlay&&record.realmName){
+        addEffectPolygon(realmOverlayLayer,corners,{stroke:false,fill:true,fillColor:/^#[0-9a-f]{6}$/i.test(record.realmColor||"")?record.realmColor:"#7f9168",fillOpacity:0.30});
+      }
+      if(showLandOverlay){
+        addEffectPolygon(landOverlayLayer,corners,{stroke:false,fill:true,fillColor:landOverlayColor(record),fillOpacity:0.19});
+      }
+      if(showEventTerrain){
+        addEffectPolygon(eventTerrainOverlayLayer,corners,{color:eventTerrainColor(record),weight:1.5,opacity:0.9,fill:false});
+      }
+      if(showDifficultOverlay&&record.difficult){
+        addEffectPolygon(difficultOverlayLayer,corners,{color:"#b47a49",weight:1.8,opacity:0.95,dashArray:"3 3",fill:true,fillColor:"#9a623b",fillOpacity:0.10});
+      }
+      if(showPerilAreas&&record.perilName){
+        addEffectPolygon(perilOverlayLayer,corners,{color:/^#[0-9a-f]{6}$/i.test(record.perilColor||"")?record.perilColor:"#a94738",weight:2.8,opacity:1,dashArray:"5 2",fill:false});
+      }
+    });
+    const legend=document.getElementById("tableRealmLegend"),legendRows=document.getElementById("tableRealmLegendRows");
+    legendRows.replaceChildren();
+    Array.from(realms.entries()).sort(function(a,b){return a[0].localeCompare(b[0]);}).forEach(function(entry){
+      const row=document.createElement("div");row.className="key-row";
+      const swatch=document.createElement("span");swatch.className="key-swatch";swatch.style.background=entry[1];
+      const label=document.createElement("span");label.textContent=entry[0];row.append(swatch,label);legendRows.appendChild(row);
+    });
+    legend.hidden=!showRealmOverlay||realms.size===0;
+    bringGroupToFront(hexLayer);
+    bringGroupToFront(proposalLayer);
+    bringGroupToFront(routeLayer);
+    bringGroupToFront(companyLayer,1000);
+    bringGroupToFront(markerLayer,1000);
   }
   function compactHexDescription(record,key){
     const region=record.regionLabel?"Near "+record.regionLabel+" (approx.)":"Region not mapped";
@@ -318,7 +366,7 @@
     grid.hexes.forEach(function(record){
       if(!Number.isFinite(Number(record.q))||!Number.isFinite(Number(record.r))||!Number.isFinite(Number(record.x))||!Number.isFinite(Number(record.y)))return;
       const key=record.q+","+record.r;hexRecords.set(key,record);
-      const polygon=L.polygon(hexCorners({x:Number(record.x),y:Number(record.y)},geometry),{color:"transparent",weight:0,opacity:0,fill:true,fillColor:terrainFill(record),fillOpacity:showLandOverlay||showEventTerrain||showDifficultOverlay?0.22:0.001,interactive:true,bubblingMouseEvents:false});
+      const polygon=L.polygon(hexCorners({x:Number(record.x),y:Number(record.y)},geometry),{color:"transparent",weight:0,opacity:0,fill:true,fillColor:"#000000",fillOpacity:0.001,interactive:true,bubblingMouseEvents:false});
       polygon._silverHexRecord=record;
       polygon.on("mouseover",function(){
         if(routeDrawing)polygon.setStyle({color:"#f4dfad",weight:1.5,opacity:.9,fillOpacity:.18});
@@ -326,7 +374,7 @@
         const readout=document.getElementById("tableHexInfo");readout.textContent=message;readout.hidden=false;
       });
       polygon.on("mouseout",function(){
-        polygon.setStyle({color:"transparent",weight:0,opacity:0,fillOpacity:showLandOverlay||showEventTerrain||showDifficultOverlay?0.22:0.001});
+        polygon.setStyle({color:"transparent",weight:0,opacity:0,fillOpacity:0.001});
         if(selectedHexInfoKey!==key)document.getElementById("tableHexInfo").hidden=true;
       });
       polygon.on("click",function(){
@@ -337,6 +385,7 @@
       polygon.addTo(hexLayer);
     });
     bringGroupToFront(hexLayer);
+    renderEffectOverlays();
   }
   function setRouteMessage(message,warning){const el=document.getElementById("tableRouteProposalStatus");el.textContent=message;el.style.borderLeftColor=warning?"#b65d43":"var(--gold)";}
   function routeAdjacent(a,b){const p=a.split(",").map(Number),q=b.split(",").map(Number),dq=q[0]-p[0],dr=q[1]-p[1];return [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]].some(function(v){return v[0]===dq&&v[1]===dr;});}
@@ -395,9 +444,7 @@
     if(response.status==="rejected"){setRouteMessage(response.message||"The Loremaster did not approve this route. You may propose another.",true);clearRouteProposal();}
     else if(response.status==="loaded"){proposalLayer.clearLayers();setRouteMessage(response.message||"The route has been sent to the Loremaster for review. It is not yet active.",false);}
   }
-  function setTerrainOverlay(){
-    hexLayer.eachLayer(function(layer){const record=layer._silverHexRecord;if(!record)return;layer.setStyle({fillColor:terrainFill(record),fillOpacity:showLandOverlay||showEventTerrain||showDifficultOverlay?0.22:0.001});});
-  }
+  function setTerrainOverlay(){ renderEffectOverlays(); }
   function renderLines(lines){
     lineLayer.clearLayers();
     (lines||[]).forEach(function(line){
@@ -669,9 +716,11 @@
   document.getElementById("tableCloseMusicButton").addEventListener("click",function(){document.getElementById("tableMusicPanel").hidden=true;document.getElementById("tableMusicButton").setAttribute("aria-expanded","false");});
   document.getElementById("tableEnableMusicButton").addEventListener("click",enableTableMusic);
   document.getElementById("tablePauseMusicButton").addEventListener("click",pauseTableMusic);
-  document.getElementById("tableShowLandOverlay").addEventListener("change",function(){showLandOverlay=this.checked;if(this.checked){showEventTerrain=false;showDifficultOverlay=false;document.getElementById("tableShowEventTerrain").checked=false;document.getElementById("tableShowDifficultGround").checked=false;}setTerrainOverlay();});
-  document.getElementById("tableShowEventTerrain").addEventListener("change",function(){showEventTerrain=this.checked;if(this.checked){showLandOverlay=false;showDifficultOverlay=false;document.getElementById("tableShowLandOverlay").checked=false;document.getElementById("tableShowDifficultGround").checked=false;}setTerrainOverlay();});
-  document.getElementById("tableShowDifficultGround").addEventListener("change",function(){showDifficultOverlay=this.checked;if(this.checked){showLandOverlay=false;showEventTerrain=false;document.getElementById("tableShowLandOverlay").checked=false;document.getElementById("tableShowEventTerrain").checked=false;}setTerrainOverlay();});
+  document.getElementById("tableShowRealmOverlay").addEventListener("change",function(){showRealmOverlay=this.checked;setTerrainOverlay();});
+  document.getElementById("tableShowLandOverlay").addEventListener("change",function(){showLandOverlay=this.checked;setTerrainOverlay();});
+  document.getElementById("tableShowEventTerrain").addEventListener("change",function(){showEventTerrain=this.checked;setTerrainOverlay();});
+  document.getElementById("tableShowDifficultGround").addEventListener("change",function(){showDifficultOverlay=this.checked;setTerrainOverlay();});
+  document.getElementById("tableShowPerilAreas").addEventListener("change",function(){showPerilAreas=this.checked;setTerrainOverlay();});
   document.getElementById("tableProposeRouteButton").addEventListener("click",function(){document.getElementById("tableRoutePlanner").hidden=false;beginRouteProposal();});
   document.getElementById("tableCloseRoutePlannerButton").addEventListener("click",function(){if(routeDrawing){routeDrawing=false;clearRouteProposal();}document.getElementById("tableRoutePlanner").hidden=true;});
   document.getElementById("tableUndoRouteHexButton").addEventListener("click",function(){if(routeDrawing&&proposedHexRoute.length>1){proposedHexRoute.pop();proposedDestination=null;drawProposalRoute();updateRoutePlanner();}});

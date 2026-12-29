@@ -1019,7 +1019,7 @@
 </section>
 <section class="workshop-tab-panel" hidden="" id="workshopTabRegions">
 <h3>Geographic Index &amp; Hex Painter</h3>
-<p>Define the geographic hierarchy independently of Points of Interest. Assign mapped hexes to the smallest appropriate area; parent realms and regions are inherited automatically. These assignments appear in hex information, drive regional Journey Events, and select realm music. No territorial overlay is shown on the Atlas.</p>
+<p>Define the geographic hierarchy independently of Points of Interest. Paint only major Realms / Kingdoms / Lands; smaller Regions and Local Areas inherit their Realm and do not need separate hex painting. Realm colors can be shown or hidden on the map. These assignments appear in hex information, drive Journey Events, and select Realm music.</p>
 <div class="geo-workbench">
   <div class="geo-editor-card">
     <div class="journey-boat-heading">Geographic areas</div>
@@ -1036,6 +1036,11 @@
     <p class="journey-muted-note">Area descriptions are included in the shared world-data file. Avoid private campaign secrets when the GitHub repository is public.</p>
     <div id="geoRealmMusicFields">
       <div class="journey-boat-heading">Realm music</div>
+      <label class="journey-field-label" for="geoAreaColor">Realm territory color</label>
+      <div class="journey-engine-grid" style="grid-template-columns:74px 1fr;align-items:center;gap:10px">
+        <input class="journey-field" id="geoAreaColor" type="color" value="#7f9168" aria-label="Realm territory color" style="height:42px;padding:4px"/>
+        <p class="journey-muted-note">Used for the optional map territory overlay and inherited by all hexes assigned to this Realm.</p>
+      </div>
       <label class="journey-field-label" for="geoRealmMusicTitle">Music label</label>
       <input class="journey-field" id="geoRealmMusicTitle" maxlength="100" placeholder="e.g. The White City"/>
       <label class="journey-field-label" for="geoRealmMusicUrl">YouTube video or playlist URL</label>
@@ -1051,15 +1056,16 @@
     <div class="workshop-region-list" id="geoAreaTree"></div>
   </div>
   <div class="geo-painter-card">
-    <div class="journey-boat-heading">Assign map hexes</div>
-    <p class="journey-muted-note">Choose an area, enable painting, then click hexes on the Western Lands map. Each click assigns that hex to the selected area. Click Erase Assignment to remove the selected hex's direct assignment. There is no coloured territory overlay.</p>
-    <label class="journey-field-label" for="geoPaintAreaSelect">Area to paint</label>
+    <div class="journey-boat-heading">Paint major Realm territories</div>
+    <p class="journey-muted-note">Only paint large Realm / Kingdom / Land areas here. Choose a Realm, start painting, then click its hexes. Smaller Regions and Local Areas remain in the geographic hierarchy and inherit the Realm; they do not need their own painted boundaries.</p>
+    <label class="workshop-live-sync-toggle"><input id="geoShowRealmTerritories" type="checkbox"/> Show Realm territory colors on the map</label>
+    <label class="journey-field-label" for="geoPaintAreaSelect">Realm to paint</label>
     <select class="journey-field" id="geoPaintAreaSelect"><option value="">Select a geographic area</option></select>
     <div class="journey-engine-grid">
       <button class="journey-engine-button" id="geoPaintToggleButton" type="button" aria-pressed="false">Start painting</button>
       <button class="journey-engine-button" id="geoEraseToggleButton" type="button" aria-pressed="false">Erase assignments</button>
     </div>
-    <div class="journey-engine-status" id="geoPaintStatus">Painting is off. Select an area and start painting to assign hexes.</div>
+    <div class="journey-engine-status" id="geoPaintStatus">Painting is off. Select a Realm and start painting to assign its territory hexes.</div>
     <div class="geo-assignment-summary" id="geoAssignmentSummary"></div>
   </div>
 </div>
@@ -4458,8 +4464,8 @@ function drawJourneyHexGrid() {
           weight: 0,
           opacity: 0,
           fill: true,
-          fillColor: journeyMapEditMode && baseStyle.fillColor ? baseStyle.fillColor : "#ead6a8",
-          fillOpacity: journeyMapEditMode ? Math.max(0.42, baseStyle.fillOpacity || 0) : 0.10
+          fillColor: baseStyle.fillColor || "#ead6a8",
+          fillOpacity: journeyMapEditMode ? Math.max(0.42, baseStyle.fillOpacity || 0) : (baseStyle.fillOpacity > 0.001 ? Math.min(0.52, baseStyle.fillOpacity + 0.12) : 0.10)
         });
       }
       document.getElementById("coordinateReadout").textContent =
@@ -5393,7 +5399,7 @@ function createSilverPilgrimsTablePayload() {
       regionLabel:String(nearestRegion && nearestRegion.place && nearestRegion.place.name || ""),
       eventTerrainId:String(terrain.id || "open"),eventTerrainLabel:String(terrain.label || "Open"),eventDc:Number(terrain.dc || 15),
       terrainManual:Boolean(terrain.manual),difficult:Boolean(terrain.difficult),difficultManual:Boolean(terrain.difficultyManual),
-      perilName:String(perilArea && perilArea.name || ""),perilRating:Number(perilArea && perilArea.rating || 0)
+      perilName:String(perilArea && perilArea.name || ""),perilRating:Number(perilArea && perilArea.rating || 0),perilColor:String(perilArea && perilArea.color || "#9a5744")
     };
   }) : [];
   return {
@@ -8301,6 +8307,7 @@ startSilverPilgrimsApplication().catch(function (error) {
   const legacyClearEventHandler = window.clearJourneyLibraryEventForm;
   const legacyRenderEventListHandler = window.renderJourneyEventLibraryList;
   const geoTypes = ["realm", "region", "local"];
+  const geoRealmPalette = ["#788f69","#b98b5e","#6f8998","#a66e61","#8b7b9e","#9d9c68","#5e8b83","#ad8b78"];
   let geoData = loadGeoData();
   let geoPaintMode = "off";
   let geoSelectedId = "";
@@ -8315,14 +8322,18 @@ startSilverPilgrimsApplication().catch(function (error) {
     const raw = value && typeof value === "object" ? value : {};
     const source = Array.isArray(raw.areas) ? raw.areas : [];
     const seen = new Set();
+    let realmColorIndex = 0;
     const areas = source.filter(function (area) {
       if (!area || typeof area.id !== "string" || !area.id || typeof area.name !== "string" || !area.name.trim() || seen.has(area.id)) return false;
       seen.add(area.id); return true;
     }).map(function (area) {
+      const areaType = geoTypes.includes(area.type) ? area.type : "region";
+      const defaultRealmColor = areaType === "realm" ? geoRealmPalette[realmColorIndex++ % geoRealmPalette.length] : "#7f9168";
       return {
-        id:area.id, name:area.name.trim().slice(0,100), type:geoTypes.includes(area.type) ? area.type : "region",
+        id:area.id, name:area.name.trim().slice(0,100), type:areaType,
         parentId:typeof area.parentId === "string" ? area.parentId : "",
         description:String(area.description || "").slice(0,1200),
+        color:/^#[0-9a-f]{6}$/i.test(String(area.color || "")) ? String(area.color) : defaultRealmColor,
         musicTitle:String(area.musicTitle || "").slice(0,100), musicUrl:validYoutubeUrl(area.musicUrl) ? String(area.musicUrl).slice(0,500) : "",
         updatedAt:String(area.updatedAt || "")
       };
@@ -8371,6 +8382,7 @@ startSilverPilgrimsApplication().catch(function (error) {
     renderGeoIndex();
     if (typeof fillJourneyRegionSelects === "function") fillJourneyRegionSelects();
     if (typeof publishSilverPilgrimsTableDisplay === "function") publishSilverPilgrimsTableDisplay(true);
+    if (typeof drawJourneyHexGrid === "function" && activeMapId === "world" && isJourneyGridVisible() && activeImageSize && activeLandSampler) drawJourneyHexGrid();
   }
   function getGeoArea(id) { return geoData.areas.find(function (area) { return area.id === id; }) || null; }
   function getGeoPath(areaId) {
@@ -8388,6 +8400,20 @@ startSilverPilgrimsApplication().catch(function (error) {
   function getGeoRealm(areaId) {
     const path = getGeoPath(areaId);
     return path.find(function (area) { return area.type === "realm"; }) || null;
+  }
+  function getGeoRealmForHex(hexKey) {
+    const path = getGeoPathForHex(hexKey);
+    return path.find(function (area) { return area.type === "realm"; }) || null;
+  }
+  function countRealmHexes(realmId) {
+    return Object.values(geoData.hexAssignments).filter(function (assignedId) {
+      const realm = getGeoRealm(assignedId);
+      return Boolean(realm && realm.id === realmId);
+    }).length;
+  }
+  function getNextRealmColor(excludeId) {
+    const used = new Set(geoData.areas.filter(function (area) { return area.type === "realm" && area.id !== excludeId; }).map(function (area) { return area.color; }));
+    return geoRealmPalette.find(function (color) { return !used.has(color); }) || geoRealmPalette[geoData.areas.filter(function (area) { return area.type === "realm"; }).length % geoRealmPalette.length];
   }
   function getGeoScopeLabel(areaId) {
     if (!areaId || areaId === "world") return "Entire World";
@@ -8411,12 +8437,12 @@ startSilverPilgrimsApplication().catch(function (error) {
     const node = document.getElementById(id); if (!node) return;
     node.textContent = text; node.classList.toggle("is-warning", Boolean(warning));
   }
-  function fillGeoSelect(select, includeWorld, emptyLabel, selected) {
+  function fillGeoSelect(select, includeWorld, emptyLabel, selected, typeFilter) {
     if (!select) return;
     select.replaceChildren();
     if (emptyLabel !== null) select.add(new Option(emptyLabel, ""));
     if (includeWorld) select.add(new Option("Entire World", "world"));
-    geoData.areas.slice().sort(function (a,b) { return (a.type === b.type ? a.name.localeCompare(b.name) : geoTypes.indexOf(a.type)-geoTypes.indexOf(b.type)); }).forEach(function (area) {
+    geoData.areas.filter(function (area) { return !typeFilter || area.type === typeFilter; }).slice().sort(function (a,b) { return (a.type === b.type ? a.name.localeCompare(b.name) : geoTypes.indexOf(a.type)-geoTypes.indexOf(b.type)); }).forEach(function (area) {
       const prefix = area.type === "realm" ? "Realm" : area.type === "region" ? "Region" : "Local";
       const option = new Option(prefix + " · " + area.name, "geo:" + area.id);
       select.add(option);
@@ -8438,7 +8464,7 @@ startSilverPilgrimsApplication().catch(function (error) {
       parent.add(new Option((area.type === "realm" ? "Realm" : area.type === "region" ? "Region" : "Local") + " · " + area.name, area.id));
     });
     if (currentParent && Array.from(parent.options).some(function (option) { return option.value === currentParent; })) parent.value = currentParent;
-    fillGeoSelect(paint, false, "Select a geographic area", paint.value || (selectedId ? "geo:" + selectedId : ""));
+    fillGeoSelect(paint, false, "Select a Realm", paint.value || (selectedId ? "geo:" + selectedId : ""), "realm");
     const tree = document.getElementById("geoAreaTree");
     if (tree) {
       tree.replaceChildren();
@@ -8448,8 +8474,8 @@ startSilverPilgrimsApplication().catch(function (error) {
         button.style.marginLeft = Math.min(depth,5)*13 + "px";
         button.textContent = (area.type === "realm" ? "◈ " : area.type === "region" ? "◇ " : "· ") + area.name;
         const meta = document.createElement("small");
-        const count = Object.values(geoData.hexAssignments).filter(function (id) { return id === area.id; }).length;
-        meta.textContent = ({realm:"Realm / Kingdom / Land",region:"Region / Province",local:"Local Area"}[area.type]) + " · " + count + " assigned hexes" + (area.type === "realm" && area.musicUrl ? " · music configured" : "");
+        const count = area.type === "realm" ? countRealmHexes(area.id) : 0;
+        meta.textContent = ({realm:"Realm / Kingdom / Land",region:"Region / Province",local:"Local Area"}[area.type]) + (area.type === "realm" ? " · " + count + " territory hexes" : " · inherits parent Realm") + (area.type === "realm" && area.musicUrl ? " · music configured" : "");
         button.appendChild(meta);
         button.addEventListener("click", function () { select.value = "geo:" + area.id; loadGeoArea(area.id); });
         tree.appendChild(button);
@@ -8463,13 +8489,14 @@ startSilverPilgrimsApplication().catch(function (error) {
       summary.replaceChildren();
       const counts = {};
       Object.values(geoData.hexAssignments).forEach(function (id) { counts[id] = (counts[id] || 0)+1; });
-      geoData.areas.filter(function (area) { return counts[area.id]; }).sort(function (a,b) { return a.name.localeCompare(b.name); }).forEach(function (area) {
+      geoData.areas.filter(function (area) { return area.type === "realm" && countRealmHexes(area.id); }).sort(function (a,b) { return a.name.localeCompare(b.name); }).forEach(function (area) {
         const row = document.createElement("div"); row.className="geo-assign-row";
-        const name = document.createElement("strong"); name.textContent=area.name;
-        const value = document.createElement("span"); value.textContent=counts[area.id]+" hexes";
+        const swatch = document.createElement("span"); swatch.style.cssText="display:inline-block;width:12px;height:12px;margin-right:7px;border:1px solid rgba(255,255,255,.5);background:"+area.color+"";
+        const name = document.createElement("strong"); name.textContent=area.name; name.prepend(swatch);
+        const value = document.createElement("span"); value.textContent=countRealmHexes(area.id)+" hexes";
         row.append(name,value); summary.appendChild(row);
       });
-      if (!summary.children.length) summary.textContent = "No hexes have been assigned yet.";
+      if (!summary.children.length) summary.textContent = "No major Realm territories have been painted yet.";
     }
     const type = document.getElementById("geoAreaType");
     const music = document.getElementById("geoRealmMusicFields");
@@ -8486,6 +8513,7 @@ startSilverPilgrimsApplication().catch(function (error) {
     renderGeoIndex();
     document.getElementById("geoAreaParent").value = area.parentId || "";
     document.getElementById("geoAreaDescription").value = area.description || "";
+    document.getElementById("geoAreaColor").value = area.color || "#7f9168";
     document.getElementById("geoRealmMusicTitle").value = area.musicTitle || "";
     document.getElementById("geoRealmMusicUrl").value = area.musicUrl || "";
     document.getElementById("geoDeleteAreaButton").disabled = false;
@@ -8498,6 +8526,7 @@ startSilverPilgrimsApplication().catch(function (error) {
     document.getElementById("geoAreaType").value = "realm";
     document.getElementById("geoAreaParent").value = "";
     document.getElementById("geoAreaDescription").value = "";
+    document.getElementById("geoAreaColor").value = getNextRealmColor();
     document.getElementById("geoRealmMusicTitle").value = "";
     document.getElementById("geoRealmMusicUrl").value = "";
     document.getElementById("geoDeleteAreaButton").disabled = true;
@@ -8526,14 +8555,14 @@ startSilverPilgrimsApplication().catch(function (error) {
     const existing = geoSelectedId ? getGeoArea(geoSelectedId) : null;
     const duplicate = geoData.areas.find(function (area) { return area.id !== geoSelectedId && area.name.toLowerCase() === name.toLowerCase() && area.parentId === parentId; });
     if (duplicate) { setGeoStatus("geoAreaStatus","An area with that name already exists under the selected parent.",true); return; }
-    const record = {id:existing ? existing.id : makeGeoId(name),name:name,type:type,parentId:parentId,description:document.getElementById("geoAreaDescription").value.trim(),musicTitle:type === "realm" ? document.getElementById("geoRealmMusicTitle").value.trim() : "",musicUrl:type === "realm" ? musicUrl : "",updatedAt:new Date().toISOString()};
+    const record = {id:existing ? existing.id : makeGeoId(name),name:name,type:type,parentId:parentId,description:document.getElementById("geoAreaDescription").value.trim(),color:type === "realm" ? document.getElementById("geoAreaColor").value : (existing && existing.color || "#7f9168"),musicTitle:type === "realm" ? document.getElementById("geoRealmMusicTitle").value.trim() : "",musicUrl:type === "realm" ? musicUrl : "",updatedAt:new Date().toISOString()};
     if (existing) Object.assign(existing,record); else geoData.areas.push(record);
     geoSelectedId = record.id;
     persistGeoData(true);
     document.getElementById("geoAreaSelect").value = "geo:" + record.id;
     document.getElementById("geoPaintAreaSelect").value = "geo:" + record.id;
     loadGeoArea(record.id);
-    setGeoStatus("geoAreaStatus","Saved " + name + ". Geographic music is only used for Realm-level areas.",false);
+    setGeoStatus("geoAreaStatus","Saved " + name + ". Territory color and music are set at the Realm level; smaller areas inherit the Realm.",false);
   }
   function deleteGeoArea() {
     if (!geoSelectedId) return;
@@ -8552,8 +8581,10 @@ startSilverPilgrimsApplication().catch(function (error) {
     paint.textContent = mode === "paint" ? "Stop painting" : "Start painting";
     erase.textContent = mode === "erase" ? "Stop erasing" : "Erase assignments";
     const selected = document.getElementById("geoPaintAreaSelect").value;
-    if (mode === "paint" && !selected) { geoPaintMode="off"; paint.setAttribute("aria-pressed","false"); paint.textContent="Start painting"; setGeoStatus("geoPaintStatus","Select an area before starting to paint.",true); return; }
-    setGeoStatus("geoPaintStatus", mode === "paint" ? "Painting " + getGeoScopeLabel(selected.slice(4)) + ". Click map hexes to assign them." : mode === "erase" ? "Erasing direct geographic assignments. Click assigned map hexes to clear them." : "Painting is off.", false);
+    const selectedArea = selected && selected.startsWith("geo:") ? getGeoArea(selected.slice(4)) : null;
+    if (mode === "paint" && (!selectedArea || selectedArea.type !== "realm")) { geoPaintMode="off"; paint.setAttribute("aria-pressed","false"); paint.textContent="Start painting"; setGeoStatus("geoPaintStatus","Select a Realm / Kingdom / Land. Smaller areas inherit its territory and are not painted separately.",true); return; }
+    if (mode !== "off") { document.getElementById("geoShowRealmTerritories").checked = true; localStorage.setItem("silverPilgrimsShowRealmTerritoriesV1","true"); }
+    setGeoStatus("geoPaintStatus", mode === "paint" ? "Painting " + selectedArea.name + ". Click hexes to add them to this Realm. Its color is shown on the map." : mode === "erase" ? "Erasing Realm assignments. Click hexes to remove their Realm assignment." : "Painting is off.", false);
     if (activeMapId !== "world") showMap("world");
     if (activeWorkspace !== "workshop") setWorkspaceMode("workshop");
     if (workshopActiveTab !== "regions") setWorkshopTab("regions");
@@ -8565,7 +8596,8 @@ startSilverPilgrimsApplication().catch(function (error) {
       const select = document.getElementById("geoPaintAreaSelect").value;
       if (!select || !select.startsWith("geo:")) { setGeoStatus("geoPaintStatus","Select an area before painting.",true); return true; }
       const id = select.slice(4);
-      if (!getGeoArea(id)) { setGeoStatus("geoPaintStatus","The selected area no longer exists.",true); return true; }
+      const targetArea = getGeoArea(id);
+      if (!targetArea || targetArea.type !== "realm") { setGeoStatus("geoPaintStatus","Only major Realms can be painted. Smaller regions inherit the Realm territory.",true); return true; }
       if (geoData.hexAssignments[hexKey] === id) setGeoStatus("geoPaintStatus","Hex " + hexKey + " already belongs to " + getGeoArea(id).name + ".",false);
       else { geoData.hexAssignments[hexKey] = id; persistGeoData(true); setGeoStatus("geoPaintStatus","Assigned hex " + hexKey + " to " + getGeoArea(id).name + ".",false); }
     } else {
@@ -8583,10 +8615,13 @@ startSilverPilgrimsApplication().catch(function (error) {
   }
   function areaPathForEvent(event) {
     let path = event && event.hexKey ? getGeoPathForHex(event.hexKey) : [];
-    if (!path.length) {
-      const name = String(event && (event.regionName || journeyEngineState.regionName) || "").trim();
-      const area = getAreaNameFallback(name);
-      if (area) path = getGeoPath(area.id);
+    const name = String(event && (event.regionName || journeyEngineState.regionName) || "").trim();
+    const area = getAreaNameFallback(name);
+    if (area) {
+      const fallbackPath = getGeoPath(area.id);
+      const paintedRealm = path.find(function (node) { return node.type === "realm"; });
+      const fallbackRealm = fallbackPath.find(function (node) { return node.type === "realm"; });
+      if (!path.length || (paintedRealm && fallbackRealm && paintedRealm.id === fallbackRealm.id && fallbackPath.length > path.length)) path = fallbackPath;
     }
     return path;
   }
@@ -8743,7 +8778,7 @@ startSilverPilgrimsApplication().catch(function (error) {
   const oldCreateTablePayload=createSilverPilgrimsTablePayload;
   createSilverPilgrimsTablePayload=function(){
     const payload=oldCreateTablePayload();
-    if(payload.grid&&Array.isArray(payload.grid.hexes))payload.grid.hexes=payload.grid.hexes.map(function(record){const path=getGeoPathForHex(record.q+","+record.r);return Object.assign({},record,{geographyPath:path.map(function(a){return a.name;}).join(" → "),realmName:(path.find(function(a){return a.type==="realm";})||{}).name||""});});
+    if(payload.grid&&Array.isArray(payload.grid.hexes))payload.grid.hexes=payload.grid.hexes.map(function(record){const path=getGeoPathForHex(record.q+","+record.r);const realm=path.find(function(a){return a.type==="realm";})||null;return Object.assign({},record,{geographyPath:path.map(function(a){return a.name;}).join(" → "),realmName:realm?realm.name:"",realmId:realm?realm.id:"",realmColor:realm?realm.color:""});});
     const position=companyContinuityState&&companyContinuityState.position;
     let path=position&&position.hexKey?getGeoPathForHex(position.hexKey):[];
     if(!path.length&&journeyEngineState.regionName){const area=getAreaNameFallback(journeyEngineState.regionName);if(area)path=getGeoPath(area.id);}
@@ -8757,7 +8792,21 @@ startSilverPilgrimsApplication().catch(function (error) {
     return payload;
   };
 
-  // Extend the hit-target grid to the new painter tab without displaying territory overlays.
+  // Paint only major Realms. The overlay is visible while painting and can
+  // also be switched on/off independently in the Geographic Index.
+  let showGeoRealmOverlay = localStorage.getItem("silverPilgrimsShowRealmTerritoriesV1") === "true";
+  const baseHexBaseStyle = getJourneyHexBaseStyle;
+  getJourneyHexBaseStyle = function(hexData) {
+    const base = baseHexBaseStyle(hexData);
+    if (activeMapId !== "world" || journeyMapEditMode) return base;
+    const overlayOn = showGeoRealmOverlay || geoPaintMode !== "off";
+    if (!overlayOn) return base;
+    const realm = getGeoRealmForHex(String(hexData.q)+","+String(hexData.r));
+    if (!realm) return base;
+    const selected = document.getElementById("geoPaintAreaSelect");
+    const selectedId = selected && selected.value.startsWith("geo:") ? selected.value.slice(4) : "";
+    return Object.assign({},base,{color:"transparent",weight:0,opacity:0,fill:true,fillColor:realm.color||"#7f9168",fillOpacity:geoPaintMode!=="off"&&realm.id===selectedId?0.48:0.30});
+  };
   const baseGridVisible=isJourneyGridVisible;
   isJourneyGridVisible=function(){return baseGridVisible()||(activeMapId==="world"&&activeWorkspace==="workshop"&&workshopActiveTab==="regions");};
   const oldHexDescription=getJourneyHexDetailDescription;
@@ -8779,13 +8828,17 @@ startSilverPilgrimsApplication().catch(function (error) {
     document.getElementById("geoSaveAreaButton").addEventListener("click",saveGeoArea);
     document.getElementById("geoNewAreaButton").addEventListener("click",clearGeoForm);
     document.getElementById("geoDeleteAreaButton").addEventListener("click",deleteGeoArea);
+    const showRealmToggle=document.getElementById("geoShowRealmTerritories");
+    showRealmToggle.checked=showGeoRealmOverlay;
+    showRealmToggle.addEventListener("change",function(){showGeoRealmOverlay=this.checked;localStorage.setItem("silverPilgrimsShowRealmTerritoriesV1",String(showGeoRealmOverlay));if(activeMapId==="world"&&activeImageSize&&activeLandSampler&&isJourneyGridVisible())drawJourneyHexGrid();});
     document.getElementById("geoPaintToggleButton").addEventListener("click",function(){setGeoPaintMode(geoPaintMode==="paint"?"off":"paint");});
     document.getElementById("geoEraseToggleButton").addEventListener("click",function(){setGeoPaintMode(geoPaintMode==="erase"?"off":"erase");});
-    document.getElementById("geoPaintAreaSelect").addEventListener("change",function(){if(geoPaintMode==="paint")setGeoStatus("geoPaintStatus","Painting "+getGeoScopeLabel(this.value.slice(4))+". Click map hexes to assign them.",false);});
+    document.getElementById("geoPaintAreaSelect").addEventListener("change",function(){if(geoPaintMode==="paint")setGeoStatus("geoPaintStatus","Painting "+getGeoScopeLabel(this.value.slice(4))+". Click map hexes to assign them.",false);if(activeMapId==="world"&&activeImageSize&&activeLandSampler&&isJourneyGridVisible())drawJourneyHexGrid();});
     const saveButton=document.getElementById("saveJourneyLibraryEventButton");if(legacySaveEventHandler)saveButton.removeEventListener("click",legacySaveEventHandler);saveButton.addEventListener("click",saveJourneyLibraryEvent);
     const oldClearButton=document.getElementById("newJourneyLibraryEventButton");if(legacyClearEventHandler)oldClearButton.removeEventListener("click",legacyClearEventHandler);oldClearButton.addEventListener("click",clearJourneyLibraryEventForm);
     const oldFilter=document.getElementById("journeyEventLibraryFilterRegion");if(oldFilter&&legacyRenderEventListHandler)oldFilter.removeEventListener("change",legacyRenderEventListHandler);
     renderGeoIndex();
+    if (activeMapId === "world" && activeImageSize && activeLandSampler && isJourneyGridVisible()) drawJourneyHexGrid();
   }
   document.addEventListener("DOMContentLoaded",initializeGeoUI);
   // If this script is loaded after DOMContentLoaded (for local development), initialize immediately.
