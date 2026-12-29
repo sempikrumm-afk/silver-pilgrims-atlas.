@@ -5483,15 +5483,23 @@ function applyTableRoleAssignmentRequest(request, replySource) {
       saveJourneyEngineState();
       renderJourneyCharacterRoster();
       publishSilverPilgrimsTableDisplay(true);
-      response = {type:"role-assignment-response",requestId:requestId,ok:true,message:"Journey Duty updated. The Company roster and assignments are synchronized."};
+      // Return the authoritative post-save state with the acknowledgement.
+      // The Table Display must not redraw from its older cached snapshot.
+      publishSilverPilgrimsTableDisplay(true);
+      response = {type:"role-assignment-response",requestId:requestId,ok:true,message:"Journey Duty updated. The Company roster and assignments are synchronized.",payload:createSilverPilgrimsTablePayload()};
     }
     if (requestId) {
       processedTableRoleAssignmentRequests.set(requestId, response);
       while (processedTableRoleAssignmentRequests.size > 150) processedTableRoleAssignmentRequests.delete(processedTableRoleAssignmentRequests.keys().next().value);
     }
   }
-  if (replySource && typeof replySource.postMessage === "function") { try { replySource.postMessage(response, window.location.origin); } catch (_) {} }
-  if (silverPilgrimsTableChannel) { try { silverPilgrimsTableChannel.postMessage(response); } catch (_) {} }
+  // Reply over the same transport that delivered the request. Sending the
+  // acknowledgement over both transports created duplicate response races.
+  if (replySource && typeof replySource.postMessage === "function") {
+    try { replySource.postMessage(response, window.location.origin); } catch (_) {}
+  } else if (silverPilgrimsTableChannel) {
+    try { silverPilgrimsTableChannel.postMessage(response); } catch (_) {}
+  }
   return response;
 }
 

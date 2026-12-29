@@ -800,11 +800,21 @@
     else if(data&&data.type==="silver-pilgrims-state"&&data.payload)renderPayload(data.payload);
     else if(data&&data.type==="route-proposal-response")receiveProposalResponse(data.response);
     else if(data&&data.type==="role-assignment-response"){
+      // Prefer the authoritative snapshot returned with the acknowledgement.
+      // Do not redraw from currentPayload before that snapshot is applied: it
+      // may still contain the pre-assignment roles and visually undo the click.
+      if(data.payload){
+        currentPayload=data.payload;
+        renderPayload(data.payload);
+      }
       if(data.requestId)pendingDutyRequests.delete(data.requestId);
       const status=document.getElementById("tableJourneyRoleActionStatus");if(status)status.textContent=data.message||(data.ok?"Duty assignment updated.":"Duty assignment was not saved.");
-      if(channel){try{channel.postMessage({type:"request-state"});}catch(error){}}
-      try{if(window.opener&&!window.opener.closed)window.opener.postMessage({type:"silver-pilgrims-table-request-state"},window.location.origin);}catch(error){}
       if(currentPayload)renderJourneyRoles(currentPayload.journey&&currentPayload.journey.roles,currentPayload.company,currentPayload.journey&&currentPayload.journey.rolesLocked,currentPayload.journey&&currentPayload.journey.pathfindingMethod);
+      // Only request a fresh state when the acknowledgement did not include one.
+      if(!data.payload){
+        if(channel){try{channel.postMessage({type:"request-state"});}catch(error){}}
+        try{if(window.opener&&!window.opener.closed)window.opener.postMessage({type:"silver-pilgrims-table-request-state"},window.location.origin);}catch(error){}
+      }
     }
   }
   function requestLorekeeperState(){
