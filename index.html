@@ -1019,7 +1019,7 @@
 </section>
 <section class="workshop-tab-panel" hidden="" id="workshopTabRegions">
 <h3>Geographic Index &amp; Hex Painter</h3>
-<p>Define the geographic hierarchy independently of Points of Interest. Paint only major Realms / Kingdoms / Lands; smaller Regions and Local Areas inherit their Realm and do not need separate hex painting. Realm colors can be shown or hidden on the map. These assignments appear in hex information, drive Journey Events, and select Realm music.</p>
+<p>Define the geographic hierarchy independently of Points of Interest. Paint only major Realms / Kingdoms / Lands; smaller Regions and Local Areas inherit their Realm and do not need separate hex painting. Realm territory colors appear on the Atlas only while Paint mode is active, then disappear when you stop painting or leave this editor. These assignments appear in hex information, drive Journey Events, and select Realm music.</p>
 <div class="geo-workbench">
   <div class="geo-editor-card">
     <div class="journey-boat-heading">Geographic areas</div>
@@ -1039,7 +1039,7 @@
       <label class="journey-field-label" for="geoAreaColor">Realm territory color</label>
       <div class="journey-engine-grid" style="grid-template-columns:74px 1fr;align-items:center;gap:10px">
         <input class="journey-field" id="geoAreaColor" type="color" value="#7f9168" aria-label="Realm territory color" style="height:42px;padding:4px"/>
-        <p class="journey-muted-note">Used for the optional map territory overlay and inherited by all hexes assigned to this Realm.</p>
+        <p class="journey-muted-note">Previewed on the map only while Realm painting is active; inherited by all hexes assigned to this Realm.</p>
       </div>
       <label class="journey-field-label" for="geoRealmMusicTitle">Music label</label>
       <input class="journey-field" id="geoRealmMusicTitle" maxlength="100" placeholder="e.g. The White City"/>
@@ -1058,7 +1058,7 @@
   <div class="geo-painter-card">
     <div class="journey-boat-heading">Paint major Realm territories</div>
     <p class="journey-muted-note">Only paint large Realm / Kingdom / Land areas here. Choose a Realm, start painting, then click its hexes. Smaller Regions and Local Areas remain in the geographic hierarchy and inherit the Realm; they do not need their own painted boundaries.</p>
-    <label class="workshop-live-sync-toggle"><input id="geoShowRealmTerritories" type="checkbox"/> Show Realm territory colors on the map</label>
+    <p class="journey-muted-note">Territory colors are a temporary editing preview. They are not displayed during ordinary Atlas browsing.</p>
     <label class="journey-field-label" for="geoPaintAreaSelect">Realm to paint</label>
     <select class="journey-field" id="geoPaintAreaSelect"><option value="">Select a geographic area</option></select>
     <div class="journey-engine-grid">
@@ -8574,7 +8574,7 @@ startSilverPilgrimsApplication().catch(function (error) {
     Object.keys(geoData.hexAssignments).forEach(function (key) { if (geoData.hexAssignments[key] === geoSelectedId) delete geoData.hexAssignments[key]; });
     clearGeoForm(); persistGeoData(true); setGeoStatus("geoAreaStatus","Area deleted.",false);
   }
-  function setGeoPaintMode(mode) {
+  function setGeoPaintMode(mode, options) {
     geoPaintMode = mode;
     const paint = document.getElementById("geoPaintToggleButton"), erase = document.getElementById("geoEraseToggleButton");
     paint.setAttribute("aria-pressed",String(mode === "paint")); erase.setAttribute("aria-pressed",String(mode === "erase"));
@@ -8583,12 +8583,13 @@ startSilverPilgrimsApplication().catch(function (error) {
     const selected = document.getElementById("geoPaintAreaSelect").value;
     const selectedArea = selected && selected.startsWith("geo:") ? getGeoArea(selected.slice(4)) : null;
     if (mode === "paint" && (!selectedArea || selectedArea.type !== "realm")) { geoPaintMode="off"; paint.setAttribute("aria-pressed","false"); paint.textContent="Start painting"; setGeoStatus("geoPaintStatus","Select a Realm / Kingdom / Land. Smaller areas inherit its territory and are not painted separately.",true); return; }
-    if (mode !== "off") { document.getElementById("geoShowRealmTerritories").checked = true; localStorage.setItem("silverPilgrimsShowRealmTerritoriesV1","true"); }
     setGeoStatus("geoPaintStatus", mode === "paint" ? "Painting " + selectedArea.name + ". Click hexes to add them to this Realm. Its color is shown on the map." : mode === "erase" ? "Erasing Realm assignments. Click hexes to remove their Realm assignment." : "Painting is off.", false);
-    if (activeMapId !== "world") showMap("world");
-    if (activeWorkspace !== "workshop") setWorkspaceMode("workshop");
-    if (workshopActiveTab !== "regions") setWorkshopTab("regions");
-    if (typeof drawJourneyHexGrid === "function" && activeImageSize && activeLandSampler) drawJourneyHexGrid();
+    if (!(options && options.navigationOnly)) {
+      if (activeMapId !== "world") showMap("world");
+      if (activeWorkspace !== "workshop") setWorkspaceMode("workshop");
+      if (workshopActiveTab !== "regions") setWorkshopTab("regions");
+      if (typeof drawJourneyHexGrid === "function" && activeImageSize && activeLandSampler) drawJourneyHexGrid();
+    }
   }
   function assignGeoHex(hexKey) {
     if (geoPaintMode === "off") return false;
@@ -8792,14 +8793,14 @@ startSilverPilgrimsApplication().catch(function (error) {
     return payload;
   };
 
-  // Paint only major Realms. The overlay is visible while painting and can
-  // also be switched on/off independently in the Geographic Index.
-  let showGeoRealmOverlay = localStorage.getItem("silverPilgrimsShowRealmTerritoriesV1") === "true";
+  // Realm territory colors are an editing preview only. They are never
+  // shown during ordinary Atlas browsing or on other Workshop tabs.
+  try { localStorage.removeItem("silverPilgrimsShowRealmTerritoriesV1"); } catch (_) {}
   const baseHexBaseStyle = getJourneyHexBaseStyle;
   getJourneyHexBaseStyle = function(hexData) {
     const base = baseHexBaseStyle(hexData);
     if (activeMapId !== "world" || journeyMapEditMode) return base;
-    const overlayOn = showGeoRealmOverlay || geoPaintMode !== "off";
+    const overlayOn = geoPaintMode === "paint" && activeWorkspace === "workshop" && workshopActiveTab === "regions";
     if (!overlayOn) return base;
     const realm = getGeoRealmForHex(String(hexData.q)+","+String(hexData.r));
     if (!realm) return base;
@@ -8816,6 +8817,23 @@ startSilverPilgrimsApplication().catch(function (error) {
     return "Hex "+hexData.q+", "+hexData.r+" · "+path+"\n"+base.split("\n").slice(1).join("\n");
   };
   // Paint handling is inserted before the existing terrain/peril/Atlas click behaviours.
+  // Leaving the Geographic Index or changing maps ends the editing session.
+  // This prevents a stale paint mode from reappearing in the ordinary Atlas.
+  const baseSetWorkspaceMode = window.setWorkspaceMode;
+  window.setWorkspaceMode = function(mode) {
+    if (mode !== "workshop" && geoPaintMode !== "off") setGeoPaintMode("off", {navigationOnly:true});
+    return baseSetWorkspaceMode.apply(this, arguments);
+  };
+  const baseSetWorkshopTab = window.setWorkshopTab;
+  window.setWorkshopTab = function(tab) {
+    if (tab !== "regions" && geoPaintMode !== "off") setGeoPaintMode("off", {navigationOnly:true});
+    return baseSetWorkshopTab.apply(this, arguments);
+  };
+  const baseShowMap = window.showMap;
+  window.showMap = function(mapId) {
+    if (mapId !== "world" && geoPaintMode !== "off") setGeoPaintMode("off", {navigationOnly:true});
+    return baseShowMap.apply(this, arguments);
+  };
   // Painting is activated through the existing map-hex click handler.
   function initializeGeoUI() {
     migrateLegacyRegions();
@@ -8828,9 +8846,6 @@ startSilverPilgrimsApplication().catch(function (error) {
     document.getElementById("geoSaveAreaButton").addEventListener("click",saveGeoArea);
     document.getElementById("geoNewAreaButton").addEventListener("click",clearGeoForm);
     document.getElementById("geoDeleteAreaButton").addEventListener("click",deleteGeoArea);
-    const showRealmToggle=document.getElementById("geoShowRealmTerritories");
-    showRealmToggle.checked=showGeoRealmOverlay;
-    showRealmToggle.addEventListener("change",function(){showGeoRealmOverlay=this.checked;localStorage.setItem("silverPilgrimsShowRealmTerritoriesV1",String(showGeoRealmOverlay));if(activeMapId==="world"&&activeImageSize&&activeLandSampler&&isJourneyGridVisible())drawJourneyHexGrid();});
     document.getElementById("geoPaintToggleButton").addEventListener("click",function(){setGeoPaintMode(geoPaintMode==="paint"?"off":"paint");});
     document.getElementById("geoEraseToggleButton").addEventListener("click",function(){setGeoPaintMode(geoPaintMode==="erase"?"off":"erase");});
     document.getElementById("geoPaintAreaSelect").addEventListener("change",function(){if(geoPaintMode==="paint")setGeoStatus("geoPaintStatus","Painting "+getGeoScopeLabel(this.value.slice(4))+". Click map hexes to assign them.",false);if(activeMapId==="world"&&activeImageSize&&activeLandSampler&&isJourneyGridVisible())drawJourneyHexGrid();});
